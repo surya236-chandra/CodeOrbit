@@ -87,7 +87,7 @@ Goal: **never risk the whole project**. Every change is small, verified, and rev
 | **Tag at every green gate** (`p2-editor-v1`) | Instant rollback point |
 | **No cross-module imports except through the module's `index.js` public API** | Prevents tangling |
 | **Vertical slice first, polish later** | Always have a running app |
-| **Runner isolated from day one** | Security cannot be bolted on later |
+| **Runner isolated from the start** | Security cannot be bolted on later |
 | **Fail closed** on Redis/DB failure for security limits | No silent bypass |
 | **Seed script + `docker compose up` reproducible from clean clone** | Environment never "works on my machine" |
 
@@ -170,14 +170,14 @@ I read all 33 sections. The spec is strong on features and security intent. Thes
 
 ## 5. Scope tiers (MVP → Full)
 
-| Tier | Contents | Target |
+| Tier | Contents | Phases |
 |---|---|---|
-| **MVP (must ship)** | Auth, dashboard, projects + files, Monaco editor, execution (JS/Java/Python/C++), DSA practice mode, GitHub import + commit/push | Days 1–40 |
-| **v1.0 (portfolio-ready)** | Goals/analytics, docs hub, AI assistant, admin dashboard, live preview (static HTML/JS) | Days 41–55 |
-| **v1.1 (differentiators)** | Interactive terminal, custom extensions (declarative), React preview via dev server | Days 56–70 |
+| **MVP (must ship)** | Auth, dashboard, projects + files, Monaco editor, execution (JS/Java/Python/C++), DSA practice mode, GitHub import + commit/push | Phases 0–4, plus 5.1 |
+| **v1.0 (portfolio-ready)** | Goals/analytics, docs hub, AI assistant, admin dashboard, live preview (static HTML/JS) | Phases 5–6 and 8 |
+| **v1.1 (differentiators)** | Interactive terminal, custom extensions (declarative), React preview via dev server | Phase 7 |
 | **v2 (optional)** | More languages, LSP, executable extensions, Google auth, 2FA | Later |
 
-> The original 60-day plan assumed everything ships by day 60. This plan **extends to ~70 days** because of conflict C3 (workspace sync) and testing/hardening time.
+> The original PDF roadmap had 7 phases. This plan uses 9 (Phase 0 to Phase 8) because of conflict C3 (workspace sync) and the extra testing and hardening work.
 
 ---
 
@@ -188,7 +188,7 @@ Format: **Decision → Why → Trade-off**. Append new ADRs here as the project 
 | ID | Decision | Why | Trade-off |
 |---|---|---|---|
 | ADR-001 | **Modular monolith** (single Express app, feature modules) + 2 workers (runner, terminal) | Matches spec §20; avoids microservice overhead | Must enforce module boundaries by convention + lint |
-| ADR-002 | **JavaScript with JSDoc + Zod** first; migrate shared types to TypeScript later *(or start in TS if comfortable)* | Faster for solo learning; Zod gives runtime safety | Less compile-time safety. **Recommended: use TypeScript on the server from day 1** if time allows |
+| ADR-002 | **JavaScript with JSDoc + Zod** first; migrate shared types to TypeScript later *(or start in TS if comfortable)* | Faster for solo learning; Zod gives runtime safety | Less compile-time safety. **Recommended: use TypeScript on the server from the start** if possible |
 | ADR-003 | **JWT access (15 min) + rotating refresh (7 d) in HTTP-only cookies** | Spec §6 | Needs CSRF defense (double-submit token) for cookie auth |
 | ADR-004 | **Runner as separate service with narrow HTTP/queue API**; API never touches Docker | Spec §11, gap G5 | More moving parts in dev |
 | ADR-005 | **Local Redis (Docker) for queue/locks; Upstash only for rate limit/cache** | Conflict C7 | Two Redis configs |
@@ -400,9 +400,9 @@ Original collections from the PDF (§22) plus the additions required by Section 
 ## 12. Phase-by-phase build plan
 
 > Each phase ends with a **Phase Gate** and a git tag. Each module inside follows the **Module Loop (§3.1)**.
-> "When" = order + estimated days (solo developer, ~4–6 h/day).
+> "When" = the order of the phases. A phase starts only when the previous phase gate is green.
 
-### PHASE 0 — Repository, tooling, guardrails (Days 0–2)
+### PHASE 0 — Repository, tooling, guardrails
 
 **What:** monorepo skeleton, linting, formatting, CI, Docker Compose (Mongo, Redis, Mailpit), env validation, `README`, this plan.
 **Why:** every later loop depends on fast, trustworthy verification. A broken pipeline makes every later step risky.
@@ -421,7 +421,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 1 — Foundation: auth, dashboard shell, design system (Days 3–10)
+### PHASE 1 — Foundation: auth, dashboard shell, design system
 
 #### 1.1 Design system & app shell
 - **What:** tokens (spec palette), Tailwind + shadcn/ui, layouts, router, error boundary, toasts, skeletons, 404.
@@ -453,7 +453,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 2 — Core IDE: projects, files, editor (Days 11–22)
+### PHASE 2 — Core IDE: projects, files, editor
 
 #### 2.1 Projects module
 - **What:** create/rename/duplicate/archive/delete, templates, quotas, ZIP export.
@@ -484,7 +484,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 3 — Execution engine (non-interactive) (Days 23–32)
+### PHASE 3 — Execution engine (non-interactive)
 
 #### 3.1 Language registry
 - **What:** seeded `Languages` with config per spec §10; only **verified** runtimes enabled.
@@ -514,7 +514,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 4 — DSA practice mode (Days 33–42) *(MVP feature, moved earlier than PDF)*
+### PHASE 4 — DSA practice mode *(MVP feature, moved earlier than PDF)*
 
 #### 4.1 Problems + admin authoring + seed
 - **What:** problem model, original seed set (≥30 problems across topics), editorial, hints.
@@ -539,7 +539,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 5 — Developer tools: GitHub, preview, docs hub (Days 43–52)
+### PHASE 5 — Developer tools: GitHub, preview, docs hub
 
 #### 5.1 GitHub integration
 - **What:** connect (GitHub App/OAuth), list repos, import, status/diff/stage/commit/push/pull, branches.
@@ -564,7 +564,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 6 — Goals, analytics, AI assistant (Days 53–62)
+### PHASE 6 — Goals, analytics, AI assistant
 
 #### 6.1 Goals, activity & analytics
 - **What:** goals, heartbeat tracker, heatmap, streak, weekly reports, dashboard widgets wired to real data.
@@ -582,7 +582,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 7 — Interactive terminal & extensions (Days 63–70)
+### PHASE 7 — Interactive terminal & extensions
 
 #### 7.1 Terminal service
 - **What:** xterm.js + Socket.IO + node-pty inside **isolated per-user containers** (never the host).
@@ -601,7 +601,7 @@ Original collections from the PDF (§22) plus the additions required by Section 
 
 ---
 
-### PHASE 8 — Admin, hardening, production polish (Days 71–80)
+### PHASE 8 — Admin, hardening, production polish
 
 #### 8.1 Admin dashboard
 - user list/suspend/restore, problem & test-case management, extension moderation, language availability, queue monitor, logs, reports, config.
