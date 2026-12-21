@@ -33,10 +33,16 @@ export class ApiClientError extends Error {
   }
 }
 
-const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(
-  /\/+$/,
-  ''
-);
+function resolveApiBase(): string {
+  // On Vercel production/preview, use first-party same-origin `/api/*` rewrite so auth cookies
+  // work reliably in Chrome Incognito, Safari ITP, Firefox Strict, and mobile browsers with zero CORS preflight.
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')) {
+    return '';
+  }
+  return ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(/\/+$/, '');
+}
+
+export const API_BASE = resolveApiBase();
 const CSRF_COOKIE_NAME = 'codeorbit_csrf';
 const AUTH_CHANNEL_NAME = 'codeorbit:auth';
 
@@ -45,6 +51,10 @@ let cachedCsrfToken = '';
 let cookieBlockedDetected = false;
 let onCookiesBlockedCallback: (() => void) | null = null;
 let onAuthBroadcastCallback: ((event: 'LOGOUT' | 'LOGIN') => void) | null = null;
+
+export function resetCookieBlockedState(): void {
+  cookieBlockedDetected = false;
+}
 
 const authChannel =
   typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_CHANNEL_NAME) : null;

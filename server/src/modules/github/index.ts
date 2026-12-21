@@ -142,7 +142,7 @@ export function registerGitHubModule(options: RegisterGitHubOptions): {
         res.cookie(GITHUB_OAUTH_STATE_COOKIE, started.stateCookieValue, {
           httpOnly: true,
           secure: isProd,
-          sameSite: oauthCookieSameSite,
+          sameSite: req.header('x-vercel-id') ? 'lax' : oauthCookieSameSite,
           maxAge: 10 * 60 * 1000,
           path: '/'
         });
@@ -169,7 +169,7 @@ export function registerGitHubModule(options: RegisterGitHubOptions): {
         res.clearCookie(GITHUB_OAUTH_STATE_COOKIE, {
           path: '/',
           secure: isProd,
-          sameSite: oauthCookieSameSite
+          sameSite: req.header('x-vercel-id') ? 'lax' : oauthCookieSameSite
         });
         const connection = await service.completeOAuth(req.auth.userId, req.body, rawCookie);
         sendSuccess(res, { connection }, 200);

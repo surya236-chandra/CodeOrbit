@@ -36,8 +36,13 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: loginUser,
-    onSuccess: () => {
+    onSuccess: (data) => {
       dispatch(setCookiesBlockedWarning(false));
+      // Hydrate auth cache immediately so ProtectedRoute never races and bounces back to /login
+      queryClient.setQueryData(AUTH_QUERY_KEY, {
+        user: data.user,
+        currentSessionId: ''
+      });
       void queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
     }
   });

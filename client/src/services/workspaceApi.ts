@@ -9,7 +9,7 @@ import type {
   UpdateFileBody,
   UpdateProjectBody
 } from '@codeorbit/shared';
-import { apiRequest } from './apiClient';
+import { API_BASE, apiRequest } from './apiClient';
 
 export async function fetchTemplates(): Promise<{ templates: ProjectTemplateSummary[] }> {
   return apiRequest<{ templates: ProjectTemplateSummary[] }>('/api/v1/templates');
@@ -112,9 +112,5 @@ export async function searchProjectFiles(
 }
 
 export function getProjectExportUrl(projectId: string): string {
-  const base = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(
-    /\/+$/,
-    ''
-  );
-  return `${base}/api/v1/projects/${projectId}/export`;
+  return `${API_BASE}/api/v1/projects/${projectId}/export`;
 }

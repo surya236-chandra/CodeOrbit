@@ -6,7 +6,12 @@ import type {
   ResetPasswordBody,
   SessionSummary
 } from '@codeorbit/shared';
-import { apiRequest, broadcastAuthEvent, setCachedCsrfToken } from './apiClient';
+import {
+  apiRequest,
+  broadcastAuthEvent,
+  resetCookieBlockedState,
+  setCachedCsrfToken
+} from './apiClient';
 
 export interface MeResponse {
   user: PublicUser;
@@ -22,6 +27,7 @@ export async function registerUser(body: RegisterBody): Promise<{ message: strin
 }
 
 export async function loginUser(body: LoginBody): Promise<{ user: PublicUser; csrfToken: string }> {
+  resetCookieBlockedState();
   const result = await apiRequest<{ user: PublicUser; csrfToken: string }>('/api/v1/auth/login', {
     method: 'POST',
     body,

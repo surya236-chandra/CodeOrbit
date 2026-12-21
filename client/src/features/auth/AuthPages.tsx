@@ -4,6 +4,7 @@ import {
   registerBodySchema,
   resetPasswordBodySchema
 } from '@codeorbit/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
   Bot,
@@ -480,6 +481,8 @@ const verifyEmailRequestCache = new Map<string, Promise<unknown>>();
 
 export function VerifyEmailPage(): ReactElement {
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuth();
   const token = searchParams.get('token') ?? '';
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>(
     token ? 'loading' : 'error'
@@ -502,6 +505,7 @@ export function VerifyEmailPage(): ReactElement {
         if (active) {
           setStatus('success');
           setMessage('Your email has been verified! You can now sign in.');
+          void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
         }
       })
       .catch((err: unknown) => {
@@ -518,7 +522,7 @@ export function VerifyEmailPage(): ReactElement {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [queryClient, token]);
 
   return (
     <AuthLayout title="Email verification" subtitle="Single-use account verification">
@@ -535,10 +539,10 @@ export function VerifyEmailPage(): ReactElement {
           {message}
         </p>
         <Link
-          to="/login"
-          className="block w-full rounded-lg bg-sky-500 px-4 py-2 text-center text-sm font-medium text-slate-950 hover:bg-sky-400"
+          to={isAuthenticated ? '/dashboard' : '/login'}
+          className="co-btn-primary block w-full rounded-lg px-4 py-2 text-center text-sm font-semibold transition"
         >
-          Go to Sign in
+          {isAuthenticated ? 'Open Dashboard' : 'Go to Sign in'}
         </Link>
       </div>
     </AuthLayout>

@@ -33,20 +33,35 @@ export class AuthController {
     this.cookieSameSite = crossSite ? 'none' : 'lax';
   }
 
-  private cookieDomainOption(): { domain?: string } {
-    // Do not pin a domain on cross-site deployments (e.g. vercel.app <-> up.railway.app)
-    if (this.cookieSameSite === 'none') return {};
+  private resolveSameSite(req?: Request): 'lax' | 'none' {
+    // When requests are proxied same-origin via Vercel (/api/* -> Railway), issue strict
+    // first-party SameSite=Lax cookies so Incognito/Safari never treat them as third-party.
+    if (req && req.header('x-vercel-id')) {
+      return 'lax';
+    }
+    return this.cookieSameSite;
+  }
+
+  private cookieDomainOption(sameSite: 'lax' | 'none'): { domain?: string } {
+    // Host-only cookies work safely both cross-site and via Vercel same-origin rewrites
+    if (sameSite === 'none' || this.cookieSameSite === 'none') return {};
     return this.env.COOKIE_DOMAIN && this.env.COOKIE_DOMAIN !== 'localhost'
       ? { domain: this.env.COOKIE_DOMAIN }
       : {};
   }
 
-  private setAuthCookies(res: Response, accessToken: string, refreshToken: string): string {
-    const domainOpt = this.cookieDomainOption();
+  private setAuthCookies(
+    req: Request,
+    res: Response,
+    accessToken: string,
+    refreshToken: string
+  ): string {
+    const sameSite = this.resolveSameSite(req);
+    const domainOpt = this.cookieDomainOption(sameSite);
     res.cookie(ACCESS_COOKIE_NAME, accessToken, {
       httpOnly: true,
       secure: this.isProd,
-      sameSite: this.cookieSameSite,
+      sameSite,
       path: '/',
       maxAge: this.env.ACCESS_TTL_MIN * 60 * 1000,
       ...domainOpt
@@ -55,7 +70,7 @@ export class AuthController {
     res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
       httpOnly: true,
       secure: this.isProd,
-      sameSite: this.cookieSameSite,
+      sameSite,
       path: '/api/v1/auth',
       maxAge: this.env.REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
       ...domainOpt
@@ -64,34 +79,37 @@ export class AuthController {
     const csrfToken = generateCsrfToken(this.env.CSRF_SECRET);
     setCsrfCookie(res, csrfToken, {
       secure: this.isProd,
-      sameSite: this.cookieSameSite,
-      domain: this.cookieSameSite === 'none' ? undefined : this.env.COOKIE_DOMAIN
+      sameSite,
+      domain: domainOpt.domain
     });
     return csrfToken;
   }
 
-  private clearAuthCookies(res: Response): void {
-    const domainOpt = this.cookieDomainOption();
+  private clearAuthCookies(req: Request, res: Response): void {
+    const sameSite = this.resolveSameSite(req);
+    const domainOpt = this.cookieDomainOption(sameSite);
     res.clearCookie(ACCESS_COOKIE_NAME, {
       path: '/',
       secure: this.isProd,
-      sameSite: this.cookieSameSite,
+      sameSite,
       ...domainOpt
     });
     res.clearCookie(REFRESH_COOKIE_NAME, {
       path: '/api/v1/auth',
       secure: this.isProd,
-      sameSite: this.cookieSameSite,
+      sameSite,
       ...domainOpt
     });
   }
 
-  csrf = (_req: Request, res: Response): void => {
+  csrf = (req: Request, res: Response): void => {
+    const sameSite = this.resolveSameSite(req);
+    const domainOpt = this.cookieDomainOption(sameSite);
     const csrfToken = generateCsrfToken(this.env.CSRF_SECRET);
     setCsrfCookie(res, csrfToken, {
       secure: this.isProd,
-      sameSite: this.cookieSameSite,
-      domain: this.cookieSameSite === 'none' ? undefined : this.env.COOKIE_DOMAIN
+      sameSite,
+      domain: domainOpt.domain
     });
     sendSuccess(res, { csrfToken }, 200);
   };
@@ -126,7 +144,7 @@ export class AuthController {
   login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const issued = await this.authService.login(req.body, extractMeta(req));
-      const csrfToken = this.setAuthCookies(res, issued.accessToken, issued.refreshToken);
+      const csrfToken = this.setAuthCookies(req, res, issued.accessToken, issued.refreshToken);
       sendSuccess(res, { user: issued.user, csrfToken }, 200);
     } catch (err) {
       next(err);
@@ -140,14 +158,14 @@ export class AuthController {
           ? req.cookies[REFRESH_COOKIE_NAME]
           : '';
       const issued = await this.authService.refresh(rawRefresh, extractMeta(req));
-      const csrfToken = this.setAuthCookies(res, issued.accessToken, issued.refreshToken);
+      const csrfToken = this.setAuthCookies(req, res, issued.accessToken, issued.refreshToken);
       sendSuccess(res, { user: issued.user, csrfToken }, 200);
     } catch (err) {
       if (
         err instanceof AppError &&
         (err.code === 'TOKEN_REUSED' || err.code === 'UNAUTHENTICATED')
       ) {
-        this.clearAuthCookies(res);
+        this.clearAuthCookies(req, res);
       }
       next(err);
     }
@@ -164,7 +182,7 @@ export class AuthController {
         Boolean(req.body?.all),
         extractMeta(req)
       );
-      this.clearAuthCookies(res);
+      this.clearAuthCookies(req, res);
       sendSuccess(res, result, 200);
     } catch (err) {
       next(err);
@@ -183,7 +201,7 @@ export class AuthController {
   resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const result = await this.authService.resetPassword(req.body, extractMeta(req));
-      this.clearAuthCookies(res);
+      this.clearAuthCookies(req, res);
       sendSuccess(res, result, 200);
     } catch (err) {
       next(err);
@@ -228,7 +246,7 @@ export class AuthController {
         extractMeta(req)
       );
       if (result.revokedCurrent) {
-        this.clearAuthCookies(res);
+        this.clearAuthCookies(req, res);
       }
       sendSuccess(res, result, 200);
     } catch (err) {
