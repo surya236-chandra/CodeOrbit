@@ -50,12 +50,14 @@ export const envSchema = z
         }
       }, 'ENCRYPTION_KEYS_PREVIOUS must be a valid JSON object'),
 
-    // Email (Dev = Mailpit, Prod = Brevo per Gap G1)
+    // Email (Dev = Mailpit / Gmail SMTP; Prod = Brevo or Resend HTTPS port 443 per Gap G1 — Railway blocks SMTP on Free/Hobby)
     SMTP_HOST: z.string().min(1),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535),
     SMTP_USER: z.string().optional().default(''),
     SMTP_PASS: z.string().optional().default(''),
     EMAIL_FROM: z.string().email(),
+    BREVO_API_KEY: z.string().optional().default(''),
+    RESEND_API_KEY: z.string().optional().default(''),
 
     // GitHub (Phase 5.1 optional until enabled)
     GITHUB_APP_ID: z.string().optional().default(''),

@@ -7,7 +7,7 @@ import { createLogger } from './config/logger.js';
 import { createErrorHandler } from './core/http/errorHandler.js';
 import { notFoundHandler } from './core/http/notFound.js';
 import { requestIdMiddleware } from './core/http/requestId.js';
-import { type Mailer, MemoryMailer, SmtpMailer } from './core/mail/mailer.js';
+import { type Mailer, createMailer } from './core/mail/mailer.js';
 import { createCorsMiddleware, createHelmetMiddleware } from './core/security/middleware.js';
 import { MemoryRateLimitStore, type RateLimitStore } from './core/security/rateLimit.js';
 import { noSqlSanitizeMiddleware } from './core/security/sanitize.js';
@@ -69,9 +69,14 @@ export function createAppWithServices(options: CreateAppOptions): AppWithService
   const app = express();
   const logger = options.logger ?? createLogger();
   const featureFlags = buildFeatureFlags(options.env);
-  const mailer =
-    options.mailer ??
-    (options.env.NODE_ENV === 'test' ? new MemoryMailer() : new SmtpMailer(options.env));
+  let mailer: Mailer;
+  if (options.mailer) {
+    mailer = options.mailer;
+  } else {
+    const resolvedMailer = createMailer(options.env);
+    mailer = resolvedMailer.mailer;
+    logger.info({ emailTransport: resolvedMailer.transport }, 'Outbound email transport ready');
+  }
   const rateLimitStore = options.rateLimitStore ?? new MemoryRateLimitStore();
 
   app.disable('x-powered-by');

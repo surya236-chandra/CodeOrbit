@@ -26,6 +26,8 @@ export const REDACT_PATHS = [
   'privateKey',
   '*.privateKey',
   'SMTP_PASS',
+  'BREVO_API_KEY',
+  'RESEND_API_KEY',
   'JWT_ACCESS_SECRET',
   'JWT_REFRESH_SECRET',
   'CSRF_SECRET',
