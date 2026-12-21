@@ -79,6 +79,18 @@ export class AuthService {
     }
   }
 
+  private async sendEmailSafely(payload: Parameters<Mailer['send']>[0]): Promise<void> {
+    try {
+      await this.mailer.send(payload);
+    } catch (err) {
+      // Graceful degrade: never fail account signup/reset with 500 if an SMTP host blocks egress or times out
+      console.error(
+        'Outbound email delivery failed (graceful degrade):',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+
   /**
    * Registers a user with anti-enumeration guarantee (EC-053):
    * Existing emails return the identical generic success message while sending an out-of-band notice.
@@ -97,7 +109,7 @@ export class AuthService {
         loginUrl: `${this.env.CLIENT_ORIGIN}/login`,
         forgotUrl: `${this.env.CLIENT_ORIGIN}/forgot-password`
       });
-      await this.mailer.send({
+      await this.sendEmailSafely({
         to: email,
         subject: tpl.subject,
         text: tpl.text,
@@ -141,7 +153,7 @@ export class AuthService {
 
     const verifyUrl = `${this.env.CLIENT_ORIGIN}/verify-email?token=${encodeURIComponent(rawToken)}`;
     const tpl = buildVerifyEmailTemplate({ name, email, verifyUrl });
-    await this.mailer.send({
+    await this.sendEmailSafely({
       to: email,
       subject: tpl.subject,
       text: tpl.text,
@@ -366,7 +378,7 @@ export class AuthService {
 
       const resetUrl = `${this.env.CLIENT_ORIGIN}/reset-password?token=${encodeURIComponent(rawToken)}`;
       const tpl = buildPasswordResetEmailTemplate({ email: user.email, resetUrl });
-      await this.mailer.send({
+      await this.sendEmailSafely({
         to: user.email,
         subject: tpl.subject,
         text: tpl.text,
