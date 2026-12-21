@@ -1,10 +1,14 @@
 import crypto from 'node:crypto';
 import {
   type ExecTerminalCommandBody,
+  type InstallTerminalPackagesBody,
   MAX_SHELLS_PER_CONTAINER,
+  type PushTerminalFilesBody,
   TERMINAL_DISCONNECT_GRACE_SEC,
   TERMINAL_MAX_LIFETIME_MIN,
   type TerminalExecResultDto,
+  type TerminalInstallPackagesResultDto,
+  type TerminalPushFilesResultDto,
   type TerminalSessionDto,
   type TerminalSyncResultDto
 } from '@codeorbit/shared';
@@ -272,6 +276,123 @@ export class TerminalService {
     await doc.save();
 
     return this.filesBridge.syncExternalFilesInternal(userId, doc.projectId.toString(), files);
+  }
+
+  /**
+   * Live-pushes edited Monaco files directly into the running Firecracker VM (/vercel/workspace)
+   * so Vite HMR / Next.js Fast Refresh / Express / Uvicorn reload immediately on save (TC-SEC-P9-02).
+   */
+  async pushFilesToSandbox(
+    userId: string,
+    sessionId: string,
+    body: PushTerminalFilesBody
+  ): Promise<TerminalPushFilesResultDto> {
+    this.assertEnabled();
+    if (!this.sandboxProvider) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Live cloud terminal sandbox is not configured on this server'
+      );
+    }
+
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      const files = this.filesBridge
+        ? await this.filesBridge.getProjectFilesForExportInternal(doc.projectId.toString())
+        : [];
+      await this.sandboxProvider.createWorkspaceSandbox(
+        sessionId,
+        files.map((f) => ({ path: f.path, content: f.content }))
+      );
+    }
+
+    const result = await this.sandboxProvider.writeWorkspaceFiles(sessionId, body.files);
+    doc.lastActiveAt = new Date();
+    await doc.save();
+    return result;
+  }
+
+  /**
+   * Installs validated npm/pnpm/pip packages inside the isolated Firecracker VM using strict argv arrays
+   * (zero shell injection — TC-SEC-P9-01) and syncs updated manifest files back into MongoDB.
+   */
+  async installPackagesInSandbox(
+    userId: string,
+    sessionId: string,
+    body: InstallTerminalPackagesBody
+  ): Promise<TerminalInstallPackagesResultDto> {
+    this.assertEnabled();
+    if (!this.sandboxProvider) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Live cloud terminal sandbox is not configured on this server'
+      );
+    }
+
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      const files = this.filesBridge
+        ? await this.filesBridge.getProjectFilesForExportInternal(doc.projectId.toString())
+        : [];
+      await this.sandboxProvider.createWorkspaceSandbox(
+        sessionId,
+        files.map((f) => ({ path: f.path, content: f.content }))
+      );
+    }
+
+    doc.status = 'active';
+    doc.disconnectedAt = null;
+    doc.lastActiveAt = new Date();
+    await doc.save();
+
+    const installed = await this.sandboxProvider.installPackages(sessionId, {
+      manager: body.manager,
+      packages: body.packages,
+      dev: body.dev
+    });
+
+    let synced: TerminalSyncResultDto | null = null;
+    if (installed.exitCode === 0 && this.filesBridge) {
+      try {
+        const files = await this.sandboxProvider.readWorkspaceFiles(
+          sessionId,
+          this.limits.maxFileKb
+        );
+        synced = await this.filesBridge.syncExternalFilesInternal(
+          userId,
+          doc.projectId.toString(),
+          files
+        );
+      } catch {
+        synced = null;
+      }
+    }
+
+    return {
+      manager: body.manager,
+      packages: body.packages,
+      stdout: installed.stdout,
+      stderr: installed.stderr,
+      exitCode: installed.exitCode,
+      durationMs: installed.durationMs,
+      synced
+    };
   }
 
   async recordDisconnect(userId: string, sessionId: string): Promise<void> {

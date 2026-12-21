@@ -244,6 +244,19 @@ paths:
       responses:
         '200': { description: Sync counts }
         '404': { description: NOT_FOUND }
+  /terminal/sessions/{sessionId}/push-files:
+    post:
+      summary: Live-push edited Monaco files into running Firecracker VM for HMR/reload (TC-SEC-P9-02)
+      responses:
+        '200': { description: Written file count }
+        '404': { description: NOT_FOUND }
+  /terminal/sessions/{sessionId}/packages:
+    post:
+      summary: Install validated npm/pnpm/pip packages via direct argv in Firecracker VM and auto-sync manifests (TC-SEC-P9-01)
+      responses:
+        '200': { description: Package install output and sync summary }
+        '400': { description: VALIDATION_FAILED }
+        '404': { description: NOT_FOUND }
   /extensions:
     get:
       summary: List declarative v1 extensions catalog (zero executable JS per ADR-007)

@@ -12,16 +12,34 @@ export const PROJECT_LANGUAGES = [
 
 export type ProjectLanguage = (typeof PROJECT_LANGUAGES)[number];
 
+export const TEMPLATE_CATEGORIES = [
+  'frontend',
+  'backend',
+  'fullstack',
+  'languages',
+  'web'
+] as const;
+
+export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
+
 export const TEMPLATE_IDS = [
+  'react-vite',
+  'react-ts',
+  'nextjs-starter',
+  'vue-vite',
+  'svelte-vite',
+  'tailwind-html',
+  'express-api',
+  'node-ts-api',
+  'python-fastapi',
+  'python-flask',
+  'mern-starter',
   'blank-js',
   'node-starter',
   'python-starter',
   'java-starter',
   'cpp-starter',
-  'web-html-css-js',
-  'react-vite',
-  'express-api',
-  'python-fastapi'
+  'web-html-css-js'
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -148,6 +166,14 @@ export interface ProjectTemplateSummary {
   id: TemplateId;
   name: string;
   language: ProjectLanguage;
+  category: TemplateCategory;
+  runtime: 'browser' | 'sandbox';
+  popular: boolean;
+  badge: string;
+  tags: string[];
+  defaultPort?: number;
+  installCommand?: string;
+  devCommand?: string;
   description: string;
   templateVersion: number;
   fileCount: number;

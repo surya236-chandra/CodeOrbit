@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { objectIdSchema } from './workspace.js';
+import { objectIdSchema, safeFilePathSchema } from './workspace.js';
 
 // ======================== TERMINAL (Phase 7.1, C4 & C5) ========================
 
@@ -96,6 +96,66 @@ export interface TerminalSyncResultDto {
   updatedCount: number;
   skippedCount: number;
   totalFiles: number;
+}
+
+export const PACKAGE_MANAGERS = ['npm', 'pnpm', 'pip'] as const;
+export type PackageManagerId = (typeof PACKAGE_MANAGERS)[number];
+
+const SAFE_PACKAGE_SPEC_RE =
+  /^(@[a-zA-Z0-9._-]{1,64}\/)?[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}(\[[a-zA-Z0-9,_-]{1,40}\])?((@|==)[a-zA-Z0-9._^~-]{1,40})?$/;
+
+export const safePackageSpecSchema = z
+  .string()
+  .trim()
+  .min(1, 'Package name is required')
+  .max(160, 'Package specification too long')
+  .refine((v) => !v.includes('..') && SAFE_PACKAGE_SPEC_RE.test(v), {
+    message: 'Invalid package name or unsupported shell characters'
+  });
+
+export const installTerminalPackagesBodySchema = z
+  .object({
+    manager: z.enum(PACKAGE_MANAGERS),
+    packages: z.array(safePackageSpecSchema).min(1).max(10),
+    dev: z.boolean().default(false)
+  })
+  .strict();
+
+export type InstallTerminalPackagesBody = z.infer<typeof installTerminalPackagesBodySchema>;
+
+export const pushTerminalFilesBodySchema = z
+  .object({
+    files: z
+      .array(
+        z
+          .object({
+            path: safeFilePathSchema,
+            content: z
+              .string()
+              .max(256 * 1024, 'File exceeds 256 KB live-push limit')
+              .refine((v) => !v.includes('\0'), 'File contains disallowed NUL bytes')
+          })
+          .strict()
+      )
+      .min(1)
+      .max(50)
+  })
+  .strict();
+
+export type PushTerminalFilesBody = z.infer<typeof pushTerminalFilesBodySchema>;
+
+export interface TerminalPushFilesResultDto {
+  writtenCount: number;
+}
+
+export interface TerminalInstallPackagesResultDto {
+  manager: PackageManagerId;
+  packages: string[];
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  durationMs: number;
+  synced: TerminalSyncResultDto | null;
 }
 
 // ======================== DECLARATIVE EXTENSIONS (Phase 7.2 / ADR-007) ========================

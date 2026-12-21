@@ -2,7 +2,11 @@ import type {
   ExecTerminalCommandBody,
   ExtensionCatalogDto,
   ExtensionConflict,
+  InstallTerminalPackagesBody,
+  PushTerminalFilesBody,
   TerminalExecResultDto,
+  TerminalInstallPackagesResultDto,
+  TerminalPushFilesResultDto,
   TerminalSessionDto,
   TerminalSyncResultDto
 } from '@codeorbit/shared';
@@ -46,6 +50,26 @@ export async function syncTerminalWorkspace(
   return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/sync`, {
     method: 'POST',
     body: {}
+  });
+}
+
+export async function pushTerminalFiles(
+  sessionId: string,
+  body: PushTerminalFilesBody
+): Promise<{ push: TerminalPushFilesResultDto }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/push-files`, {
+    method: 'POST',
+    body
+  });
+}
+
+export async function installTerminalPackages(
+  sessionId: string,
+  body: InstallTerminalPackagesBody
+): Promise<{ install: TerminalInstallPackagesResultDto }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/packages`, {
+    method: 'POST',
+    body
   });
 }
 

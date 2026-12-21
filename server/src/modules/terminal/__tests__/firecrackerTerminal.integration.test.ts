@@ -86,6 +86,30 @@ function createMockTerminalProvider() {
     async readWorkspaceFiles(sessionId) {
       return active.get(sessionId)?.files ?? [];
     },
+    async writeWorkspaceFiles(sessionId, files) {
+      const vm = active.get(sessionId);
+      if (!vm) throw new Error('Sandbox not found');
+      for (const f of files) {
+        const idx = vm.files.findIndex((x) => x.path === f.path);
+        if (idx >= 0) vm.files[idx] = f;
+        else vm.files.push(f);
+      }
+      return { writtenCount: files.length };
+    },
+    async installPackages(sessionId, input) {
+      const vm = active.get(sessionId);
+      if (!vm) throw new Error('Sandbox not found');
+      vm.files.push({
+        path: 'package-installed.txt',
+        content: `${input.manager}:${input.packages.join(',')}\n`
+      });
+      return {
+        stdout: `installed ${input.packages.join(' ')} via ${input.manager}\n`,
+        stderr: '',
+        exitCode: 0,
+        durationMs: 40
+      };
+    },
     getSessionMeta(sessionId) {
       const vm = active.get(sessionId);
       return vm ? { cwd: vm.cwd, previewUrls: vm.previewUrls } : null;
@@ -209,6 +233,41 @@ describe('Firecracker Terminal Exec, File Sync & Cross-User Isolation', () => {
     expect(
       syncRes.body.data.sync.updatedCount + syncRes.body.data.sync.createdCount
     ).toBeGreaterThanOrEqual(1);
+
+    // TC-SEC-P9-02: Live-push edited Monaco files into running VM & reject cross-user IDOR with 404
+    const pushRes = await request(app)
+      .post(`/api/v1/terminal/sessions/${sessionId}/push-files`)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        files: [{ path: 'src/App.jsx', content: 'export default function App(){ return null; }\n' }]
+      });
+    expect(pushRes.status).toBe(200);
+    expect(pushRes.body.data.push.writtenCount).toBe(1);
+
+    const foreignPush = await request(app)
+      .post(`/api/v1/terminal/sessions/${sessionId}/push-files`)
+      .set('Cookie', userB.cookie)
+      .set('X-CSRF-Token', userB.csrf)
+      .send({ files: [{ path: 'src/App.jsx', content: 'hijack' }] });
+    expect(foreignPush.status).toBe(404);
+
+    // TC-SEC-P9-01: Reject shell injection in package name (400 VALIDATION_FAILED) and allow safe package install
+    const badPkg = await request(app)
+      .post(`/api/v1/terminal/sessions/${sessionId}/packages`)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ manager: 'npm', packages: ['lodash; rm -rf /'] });
+    expect(badPkg.status).toBe(400);
+
+    const goodPkg = await request(app)
+      .post(`/api/v1/terminal/sessions/${sessionId}/packages`)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ manager: 'npm', packages: ['axios@^1.7.0'], dev: false });
+    expect(goodPkg.status).toBe(200);
+    expect(goodPkg.body.data.install.exitCode).toBe(0);
+    expect(goodPkg.body.data.install.synced?.createdCount).toBeGreaterThanOrEqual(1);
 
     // Terminate destroys underlying Firecracker VM
     const delRes = await request(app)

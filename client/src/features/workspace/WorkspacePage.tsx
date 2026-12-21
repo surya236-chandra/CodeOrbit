@@ -1,17 +1,26 @@
-import type { FileRecord, SearchMatch } from '@codeorbit/shared';
-import Editor from '@monaco-editor/react';
+import type { FileRecord, SearchMatch, TerminalSessionDto } from '@codeorbit/shared';
+import Editor, { type OnMount } from '@monaco-editor/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Bot,
+  ChevronRight,
   Columns2,
   Command,
+  Cpu,
   Download,
   Eye,
+  Files,
   GitBranch,
+  History,
+  Package,
+  PanelLeft,
   Save,
+  Search,
+  Sparkles,
   TerminalSquare,
   WifiOff,
+  WrapText,
   X
 } from 'lucide-react';
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -48,6 +57,7 @@ import {
   safeStorageSet
 } from '../../lib/offlineBuffer';
 import { ApiClientError } from '../../services/apiClient';
+import { fetchTerminalSessions, pushTerminalFiles } from '../../services/phase7Api';
 import {
   createProjectFile,
   deleteProjectFile,
@@ -68,12 +78,15 @@ import { useToast } from '../../shared-ui/ToastProvider';
 import { AiAssistantPanel } from './AiAssistantPanel';
 import { ConflictModal } from './ConflictModal';
 import { ExecutionPanel } from './ExecutionPanel';
-import { FileExplorer } from './FileExplorer';
+import { type ExplorerTab, FileExplorer } from './FileExplorer';
 import { GitHubSyncModal } from './GitHubSyncModal';
+import { PackagesPanel } from './PackagesPanel';
 import { PreviewPanel } from './PreviewPanel';
 import { TerminalPanel } from './TerminalPanel';
 
 const monacoInit = setupMonacoEnvironment();
+
+type SidebarMode = ExplorerTab | 'packages';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   javascript: 'JavaScript',
@@ -98,6 +111,25 @@ function formatLanguageLabel(lang: string): string {
   return LANGUAGE_LABELS[lang.toLowerCase()] ?? lang;
 }
 
+function inferDefaultPort(template: string): number | undefined {
+  if (
+    template === 'react-vite' ||
+    template === 'react-ts' ||
+    template === 'vue-vite' ||
+    template === 'svelte-vite' ||
+    template === 'mern-starter'
+  ) {
+    return 5173;
+  }
+  if (template === 'nextjs-starter' || template === 'express-api' || template === 'node-ts-api') {
+    return 3000;
+  }
+  if (template === 'python-fastapi' || template === 'python-flask') {
+    return 8000;
+  }
+  return undefined;
+}
+
 export default function WorkspacePage(): ReactElement {
   const { projectId = '' } = useParams();
   const dispatch = useDispatch();
@@ -112,11 +144,24 @@ export default function WorkspacePage(): ReactElement {
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [siblingTabNotice, setSiblingTabNotice] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('files');
   const [runPanelCollapsed, setRunPanelCollapsed] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showGitHubModal, setShowGitHubModal] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [showTerminal, setShowTerminal] = useState(false);
+  const [activeTerminalSession, setActiveTerminalSession] = useState<TerminalSessionDto | null>(
+    null
+  );
+  const [wordWrap, setWordWrap] = useState(true);
+  const [fontSize, setFontSize] = useState(14);
+  const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
+
+  // Editor instance ref for Format Document & cursor tracking
+  const monacoEditorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const activeTerminalRef = useRef<TerminalSessionDto | null>(null);
+  activeTerminalRef.current = activeTerminalSession;
 
   // Per-file serial save queue, live version/draft refs & debounce timers (Phase 2.4)
   const debounceTimersRef = useRef<Map<string, number>>(new Map());
@@ -138,6 +183,22 @@ export default function WorkspacePage(): ReactElement {
     enabled: projectId.length > 0
   });
 
+  // Discover any already-running Firecracker terminal session for this project
+  const terminalSessionsQuery = useQuery({
+    queryKey: ['terminal-sessions'],
+    queryFn: fetchTerminalSessions,
+    enabled: projectId.length > 0,
+    staleTime: 30_000
+  });
+
+  useEffect(() => {
+    if (activeTerminalSession || !terminalSessionsQuery.data) return;
+    const match = terminalSessionsQuery.data.sessions.find((s) => s.projectId === projectId);
+    if (match) {
+      setActiveTerminalSession(match);
+    }
+  }, [activeTerminalSession, projectId, terminalSessionsQuery.data]);
+
   // Active-tab coding heartbeat tracker (EC-043 / EC-141)
   useActivityHeartbeat({
     enabled: Boolean(projectId && projectQuery.data?.project),
@@ -148,7 +209,6 @@ export default function WorkspacePage(): ReactElement {
   const files = useMemo(() => filesQuery.data?.files ?? [], [filesQuery.data?.files]);
   const filesById = useMemo(() => new Map(files.map((f) => [f.id, f])), [files]);
 
-  // Keep live version ref synchronized with fetched server records (prevents stale-closure 409s while typing)
   useEffect(() => {
     for (const f of files) {
       const known = latestVersionRef.current.get(f.id) ?? 0;
@@ -177,9 +237,9 @@ export default function WorkspacePage(): ReactElement {
     const applyClamp = () => {
       const w = window.innerWidth;
       setIsMobileViewport(w < 768);
-      const savedWidth = Number(safeStorageGet('codeorbit:explorerWidth') ?? '260');
+      const savedWidth = Number(safeStorageGet('codeorbit:explorerWidth') ?? '250');
       dispatch(
-        setExplorerWidth(clampExplorerWidth(Number.isFinite(savedWidth) ? savedWidth : 260, w))
+        setExplorerWidth(clampExplorerWidth(Number.isFinite(savedWidth) ? savedWidth : 250, w))
       );
     };
     applyClamp();
@@ -216,7 +276,11 @@ export default function WorkspacePage(): ReactElement {
     }
     if (restoredTabs.length === 0 && files[0]) {
       const preferredEntry =
-        files.find((f) => /^(src\/)?(index|main)\.(js|ts|py|java|cpp|html)$/i.test(f.path)) ??
+        files.find((f) =>
+          /^(src\/|app\/)?(App|page|server|index|main)\.(tsx|jsx|ts|js|py|java|cpp|vue|svelte|html)$/i.test(
+            f.path
+          )
+        ) ??
         files.find((f) => !f.path.toLowerCase().endsWith('.md')) ??
         files[0];
       restoredTabs = [preferredEntry.id];
@@ -225,7 +289,6 @@ export default function WorkspacePage(): ReactElement {
 
     dispatch(initWorkspaceProject({ projectId, restoredTabs, activeTabId: restoredActive }));
 
-    // Hydrate any pending offline edits from IndexedDB (EC-001)
     void listOfflineEditsForProject(projectId).then((pending) => {
       for (const entry of pending) {
         if (files.some((f) => f.id === entry.fileId)) {
@@ -269,19 +332,7 @@ export default function WorkspacePage(): ReactElement {
     return () => window.removeEventListener('beforeunload', handler);
   }, [hasDirtyFiles]);
 
-  // Command palette shortcut Ctrl+K (avoids browser Ctrl+W/T/N clashes — EC-085)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        dispatch(setCommandPaletteOpen(!workspace.commandPaletteOpen));
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dispatch, workspace.commandPaletteOpen]);
-
-  // Serial per-file save pipeline (Phase 2.4): reads latest version & draft INSIDE the chain so typing never causes false 409s
+  // Serial per-file save pipeline + live hot-reload push to active Firecracker VM
   const flushSaveFile = useCallback(
     async (fileId: string, content: string, explicitBaseVersion?: number): Promise<void> => {
       if (!navigator.onLine) {
@@ -307,7 +358,6 @@ export default function WorkspacePage(): ReactElement {
               : (latestDraftRef.current.get(fileId) ?? content);
           const baseVersion = explicitBaseVersion ?? latestVersionRef.current.get(fileId) ?? 1;
 
-          // Skip redundant PATCH if an earlier queued save already persisted this exact content
           if (
             explicitBaseVersion === undefined &&
             lastSavedContentRef.current.get(fileId) === contentToSend
@@ -335,13 +385,20 @@ export default function WorkspacePage(): ReactElement {
                 old ? { files: old.files.map((f) => (f.id === fileId ? res.file : f)) } : old
             );
 
-            // Only clear dirty buffer if the user has not typed newer characters while this save was in flight
             const currentDraft = latestDraftRef.current.get(fileId);
             if (currentDraft === undefined || currentDraft === contentToSend) {
               latestDraftRef.current.delete(fileId);
               dispatch(clearDirtyContent(fileId));
             } else {
               dispatch(setSaveStatus({ fileId, status: 'dirty' }));
+            }
+
+            // Live HMR hot-reload: push updated file straight into active Firecracker VM
+            const liveTerm = activeTerminalRef.current;
+            if (liveTerm && liveTerm.sandboxMode === 'firecracker') {
+              void pushTerminalFiles(liveTerm.sessionId, {
+                files: [{ path: res.file.path, content: res.file.content }]
+              }).catch(() => undefined);
             }
 
             channelRef.current?.post({
@@ -403,6 +460,45 @@ export default function WorkspacePage(): ReactElement {
     });
   }, [flushSaveFile, isOnline, projectId]);
 
+  const handleFormatDocument = useCallback(() => {
+    const ed = monacoEditorRef.current;
+    if (!ed) return;
+    const action = ed.getAction('editor.action.formatDocument');
+    if (action) {
+      void action.run();
+      pushToast('Formatted active document.', 'info');
+    } else {
+      pushToast('Formatter is not available for this file type.', 'info');
+    }
+  }, [pushToast]);
+
+  // VS Code Keyboard Shortcuts: Ctrl+S, Ctrl+K / Ctrl+P, Ctrl+`, Ctrl+B
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === 'k' || key === 'p') {
+        e.preventDefault();
+        dispatch(setCommandPaletteOpen(!workspace.commandPaletteOpen));
+      } else if (key === 's') {
+        e.preventDefault();
+        if (activeFile) {
+          const content = workspace.dirtyByFileId[activeFile.id] ?? activeFile.content;
+          void flushSaveFile(activeFile.id, content);
+        }
+      } else if (key === 'b') {
+        e.preventDefault();
+        setSidebarOpen((v) => !v);
+      } else if (e.key === '`') {
+        e.preventDefault();
+        setShowTerminal((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeFile, dispatch, flushSaveFile, workspace.commandPaletteOpen, workspace.dirtyByFileId]);
+
   const handleEditorChange = (fileId: string, nextValue: string) => {
     latestDraftRef.current.set(fileId, nextValue);
     dispatch(setDirtyContent({ fileId, content: nextValue }));
@@ -417,11 +513,24 @@ export default function WorkspacePage(): ReactElement {
     debounceTimersRef.current.set(fileId, timer);
   };
 
+  const handleEditorMount: OnMount = (editor) => {
+    monacoEditorRef.current = editor;
+    editor.onDidChangeCursorPosition((ev) => {
+      setCursorPos({ line: ev.position.lineNumber, col: ev.position.column });
+    });
+  };
+
   const createFileMutation = useMutation({
     mutationFn: (path: string) => createProjectFile(projectId, { path, content: '' }),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['project-files', projectId] });
       dispatch(openTab(res.file.id));
+      const liveTerm = activeTerminalRef.current;
+      if (liveTerm && liveTerm.sandboxMode === 'firecracker') {
+        void pushTerminalFiles(liveTerm.sessionId, {
+          files: [{ path: res.file.path, content: res.file.content }]
+        }).catch(() => undefined);
+      }
       channelRef.current?.post({ type: 'FILE_CREATED', projectId, fileId: res.file.id });
       pushToast(`Created ${res.file.path}.`, 'success');
     },
@@ -489,6 +598,15 @@ export default function WorkspacePage(): ReactElement {
     }
   };
 
+  const openActivitySidebar = (mode: SidebarMode) => {
+    if (sidebarOpen && sidebarMode === mode) {
+      setSidebarOpen(false);
+    } else {
+      setSidebarMode(mode);
+      setSidebarOpen(true);
+    }
+  };
+
   if (projectQuery.isLoading || filesQuery.isLoading) {
     return (
       <div className="mx-auto max-w-5xl p-8">
@@ -524,6 +642,7 @@ export default function WorkspacePage(): ReactElement {
     ? (workspace.dirtyByFileId[activeFile.id] ?? activeFile.content)
     : '';
   const activeIsMinified = activeFile ? hasVeryLongLine(activeContent) : false;
+  const activeLang = activeFile ? detectMonacoLanguage(activeFile.path) : project.language;
 
   const statusBadgeText: Record<string, string> = {
     saved: 'Saved',
@@ -534,12 +653,71 @@ export default function WorkspacePage(): ReactElement {
     error: 'Save error'
   };
 
+  const paletteCommands: Array<{ id: string; label: string; shortcut?: string; run: () => void }> =
+    [
+      {
+        id: 'format',
+        label: 'Format Document',
+        run: handleFormatDocument
+      },
+      {
+        id: 'terminal',
+        label: showTerminal ? 'Hide Terminal' : 'Show Live Terminal',
+        shortcut: 'Ctrl+`',
+        run: () => setShowTerminal((v) => !v)
+      },
+      {
+        id: 'sidebar',
+        label: sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar',
+        shortcut: 'Ctrl+B',
+        run: () => setSidebarOpen((v) => !v)
+      },
+      {
+        id: 'packages',
+        label: 'Open Packages Manager (npm / pnpm / pip)',
+        run: () => {
+          setSidebarMode('packages');
+          setSidebarOpen(true);
+        }
+      },
+      {
+        id: 'preview',
+        label: showPreview ? 'Close Live Preview' : 'Open Live Preview',
+        run: () => setShowPreview((v) => !v)
+      },
+      {
+        id: 'split',
+        label: workspace.splitTabId ? 'Close Split Editor' : 'Split Editor Right',
+        run: () => {
+          if (activeFile) dispatch(setSplitTab(workspace.splitTabId ? null : activeFile.id));
+        }
+      },
+      {
+        id: 'wrap',
+        label: `Toggle Word Wrap (currently ${wordWrap ? 'On' : 'Off'})`,
+        run: () => setWordWrap((v) => !v)
+      },
+      {
+        id: 'github',
+        label: 'GitHub: Connect, Import & Push',
+        run: () => setShowGitHubModal(true)
+      },
+      {
+        id: 'ai',
+        label: showAiPanel ? 'Close AI Assistant' : 'Open AI Assistant',
+        run: () => setShowAiPanel((v) => !v)
+      }
+    ];
+
+  const isCommandMode = commandFilter.trim().startsWith('>');
+  const cleanCommandNeedle = commandFilter.trim().replace(/^>\s*/, '').toLowerCase();
+
   return (
     <WorkspaceLayout>
       <div className="flex h-full flex-col">
         {/* Top IDE Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-2 text-xs">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-1.5 text-xs">
+          <div className="flex items-center gap-2.5">
             <Link
               to="/dashboard"
               className="inline-flex items-center gap-1 rounded px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white"
@@ -547,15 +725,22 @@ export default function WorkspacePage(): ReactElement {
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dashboard</span>
             </Link>
+            <button
+              type="button"
+              aria-label="Toggle sidebar"
+              title="Toggle Sidebar (Ctrl+B)"
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            >
+              <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
             <span className="font-semibold text-white">{project.name}</span>
             <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-sky-300">
-              {formatLanguageLabel(
-                activeFile ? detectMonacoLanguage(activeFile.path) : project.language
-              )}
+              {formatLanguageLabel(activeLang)}
             </span>
             <span
               role="status"
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                 activeStatus === 'offline' || !isOnline
                   ? 'bg-amber-950 text-amber-300'
                   : activeStatus === 'conflict' || activeStatus === 'error'
@@ -565,20 +750,32 @@ export default function WorkspacePage(): ReactElement {
                       : 'bg-emerald-950 text-emerald-300'
               }`}
             >
-              {!isOnline ? 'Offline: changes saved locally' : statusBadgeText[activeStatus]}
+              {!isOnline ? 'Offline: saved locally' : statusBadgeText[activeStatus]}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {activeFile ? (
-              <Button
-                variant="ghost"
-                className="px-2 py-1 text-xs"
-                onClick={() => void flushSaveFile(activeFile.id, activeContent)}
-              >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Save</span>
-              </Button>
+              <>
+                <Button
+                  variant="ghost"
+                  className="px-2 py-1 text-xs"
+                  onClick={() => void flushSaveFile(activeFile.id, activeContent)}
+                  title="Save (Ctrl+S)"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Save</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="px-2 py-1 text-xs"
+                  onClick={handleFormatDocument}
+                  title="Format Document"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Format</span>
+                </Button>
+              </>
             ) : null}
             {!isMobileViewport && activeFile ? (
               <Button
@@ -591,7 +788,7 @@ export default function WorkspacePage(): ReactElement {
               </Button>
             ) : null}
             <Button
-              variant="ghost"
+              variant={showPreview ? 'secondary' : 'ghost'}
               className="px-2 py-1 text-xs"
               onClick={() => setShowPreview((p) => !p)}
             >
@@ -607,7 +804,7 @@ export default function WorkspacePage(): ReactElement {
               <span>GitHub</span>
             </Button>
             <Button
-              variant="ghost"
+              variant={showAiPanel ? 'secondary' : 'ghost'}
               className="px-2 py-1 text-xs"
               onClick={() => setShowAiPanel((p) => !p)}
             >
@@ -616,9 +813,10 @@ export default function WorkspacePage(): ReactElement {
             </Button>
             {!isMobileViewport ? (
               <Button
-                variant="ghost"
+                variant={showTerminal ? 'secondary' : 'ghost'}
                 className="px-2 py-1 text-xs"
                 onClick={() => setShowTerminal((p) => !p)}
+                title="Toggle Terminal (Ctrl+`)"
               >
                 <TerminalSquare className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Terminal</span>
@@ -628,6 +826,7 @@ export default function WorkspacePage(): ReactElement {
               variant="ghost"
               className="px-2 py-1 text-xs"
               onClick={() => dispatch(setCommandPaletteOpen(true))}
+              title="Command Palette & Quick Open (Ctrl+K / Ctrl+P)"
             >
               <Command className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Ctrl+K</span>
@@ -642,9 +841,9 @@ export default function WorkspacePage(): ReactElement {
           </div>
         </header>
 
-        {/* Resilience Banners (Offline, Multi-Tab, Worker Fallback, Minified File, Tab Cap) */}
+        {/* Resilience Banners */}
         {!isOnline ? (
-          <div className="flex items-center gap-2 bg-amber-950/70 px-4 py-1.5 text-xs text-amber-200">
+          <div className="flex items-center gap-2 bg-amber-950/70 px-4 py-1 text-xs text-amber-200">
             <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               You are offline. Edits are safely buffered in IndexedDB and will replay on reconnect.
@@ -652,7 +851,7 @@ export default function WorkspacePage(): ReactElement {
           </div>
         ) : null}
         {siblingTabNotice ? (
-          <div className="flex items-center justify-between bg-sky-950/70 px-4 py-1.5 text-xs text-sky-200">
+          <div className="flex items-center justify-between bg-sky-950/70 px-4 py-1 text-xs text-sky-200">
             <span>This project was updated in another browser tab.</span>
             <button type="button" className="underline" onClick={() => setSiblingTabNotice(false)}>
               Dismiss
@@ -670,31 +869,138 @@ export default function WorkspacePage(): ReactElement {
           </div>
         ) : null}
 
-        {/* Main Split Body: Explorer + Editor */}
+        {/* VS Code Main Workbench Body: Activity Bar + Sidebar + Editor + Panels */}
         <div className="flex flex-1 overflow-hidden">
-          <div
-            style={{ width: isMobileViewport ? '100%' : `${workspace.explorerWidth}px` }}
-            className={isMobileViewport && activeFile ? 'hidden' : 'h-full shrink-0'}
-          >
-            <ErrorBoundary label="File Explorer">
-              <FileExplorer
-                files={files}
-                activeFileId={workspace.activeTabId}
-                dirtyMap={workspace.dirtyByFileId}
-                revisions={revisionsQuery.data?.revisions ?? []}
-                searchMatches={searchMatches}
-                onSelectFile={(id) => dispatch(openTab(id))}
-                onCreateFile={(p) => createFileMutation.mutate(p)}
-                onRenameFile={(id, p) => renameFileMutation.mutate({ fileId: id, newPath: p })}
-                onDeleteFile={(id) => deleteFileMutation.mutate(id)}
-                onRestoreRevision={(fileId, revisionId) =>
-                  restoreRevisionMutation.mutate({ fileId, revisionId })
-                }
-                onSearch={(q, regex) => void handleSearch(q, regex)}
-              />
-            </ErrorBoundary>
-          </div>
+          {/* VS Code Activity Bar (Left Vertical Rail) */}
+          {!isMobileViewport ? (
+            <nav
+              aria-label="IDE Activity Bar"
+              className="flex w-11 shrink-0 flex-col items-center justify-between border-r border-slate-800 bg-[#090d16] py-2"
+            >
+              <div className="flex flex-col items-center gap-1.5">
+                {(
+                  [
+                    ['files', Files, 'Explorer (Files)'],
+                    ['search', Search, 'Search across workspace'],
+                    ['packages', Package, 'Packages (npm / pnpm / pip)'],
+                    ['revisions', History, 'File History']
+                  ] as const
+                ).map(([mode, Icon, label]) => {
+                  const active = sidebarOpen && sidebarMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      onClick={() => openActivitySidebar(mode)}
+                      className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                        active
+                          ? 'bg-sky-500/15 text-sky-400'
+                          : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                      }`}
+                    >
+                      {active ? (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-sky-400" />
+                      ) : null}
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  title="GitHub Sync & Import"
+                  aria-label="GitHub Sync"
+                  onClick={() => setShowGitHubModal(true)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800/80 hover:text-white"
+                >
+                  <GitBranch className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  title="Toggle Live Preview"
+                  aria-label="Toggle Live Preview"
+                  onClick={() => setShowPreview((v) => !v)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                    showPreview
+                      ? 'bg-sky-500/15 text-sky-400'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  title="Toggle AI Assistant"
+                  aria-label="Toggle AI Assistant"
+                  onClick={() => setShowAiPanel((v) => !v)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                    showAiPanel
+                      ? 'bg-sky-500/15 text-sky-400'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <Bot className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  title="Toggle Live Terminal (Ctrl+`)"
+                  aria-label="Toggle Terminal"
+                  onClick={() => setShowTerminal((v) => !v)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                    showTerminal
+                      ? 'bg-emerald-500/15 text-emerald-400'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <TerminalSquare className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </nav>
+          ) : null}
 
+          {/* Left Sidebar (Explorer / Search / Packages / History) */}
+          {sidebarOpen ? (
+            <div
+              style={{ width: isMobileViewport ? '100%' : `${workspace.explorerWidth}px` }}
+              className={isMobileViewport && activeFile ? 'hidden' : 'h-full shrink-0'}
+            >
+              {sidebarMode === 'packages' ? (
+                <ErrorBoundary label="Packages Manager">
+                  <PackagesPanel
+                    projectId={project.id}
+                    files={files}
+                    activeSession={activeTerminalSession}
+                    onSessionReady={(s) => setActiveTerminalSession(s)}
+                  />
+                </ErrorBoundary>
+              ) : (
+                <ErrorBoundary label="File Explorer">
+                  <FileExplorer
+                    files={files}
+                    activeFileId={workspace.activeTabId}
+                    dirtyMap={workspace.dirtyByFileId}
+                    revisions={revisionsQuery.data?.revisions ?? []}
+                    searchMatches={searchMatches}
+                    activeTab={sidebarMode}
+                    onTabChange={(t) => setSidebarMode(t)}
+                    onSelectFile={(id) => dispatch(openTab(id))}
+                    onCreateFile={(p) => createFileMutation.mutate(p)}
+                    onRenameFile={(id, p) => renameFileMutation.mutate({ fileId: id, newPath: p })}
+                    onDeleteFile={(id) => deleteFileMutation.mutate(id)}
+                    onRestoreRevision={(fileId, revisionId) =>
+                      restoreRevisionMutation.mutate({ fileId, revisionId })
+                    }
+                    onSearch={(q, regex) => void handleSearch(q, regex)}
+                  />
+                </ErrorBoundary>
+              )}
+            </div>
+          ) : null}
+
+          {/* Center Column: Tabs + Breadcrumbs + Monaco + Run + Terminal */}
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {/* Open Tabs Bar */}
             <div
@@ -713,8 +1019,10 @@ export default function WorkspacePage(): ReactElement {
                     key={tabId}
                     role="tab"
                     aria-selected={selected}
-                    className={`flex items-center gap-2 border-r border-slate-800 px-3 py-2 ${
-                      selected ? 'bg-[#1e1e1e] text-white' : 'text-slate-400 hover:bg-slate-800/60'
+                    className={`flex items-center gap-2 border-r border-slate-800 px-3 py-1.5 ${
+                      selected
+                        ? 'border-t-2 border-t-sky-400 bg-[#1e1e1e] text-white'
+                        : 'text-slate-400 hover:bg-slate-800/60'
                     }`}
                   >
                     <button
@@ -722,7 +1030,7 @@ export default function WorkspacePage(): ReactElement {
                       onClick={() => dispatch(setActiveTab(tabId))}
                       className="max-w-[160px] truncate"
                     >
-                      {file.path}
+                      {file.path.split('/').pop()}
                     </button>
                     {isDirty ? (
                       <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Unsaved" />
@@ -739,6 +1047,33 @@ export default function WorkspacePage(): ReactElement {
                 );
               })}
             </div>
+
+            {/* VS Code Breadcrumb Bar */}
+            {activeFile ? (
+              <div className="flex items-center justify-between border-b border-slate-800/70 bg-[#18181b] px-3 py-1 text-[11px] text-slate-400">
+                <div className="flex items-center gap-1 overflow-x-auto">
+                  <span>{project.name}</span>
+                  {activeFile.path.split('/').map((seg, i) => (
+                    <span key={`${seg}-${i}`} className="inline-flex items-center gap-1">
+                      <ChevronRight className="h-3 w-3 text-slate-600" aria-hidden="true" />
+                      <span
+                        className={
+                          i === activeFile.path.split('/').length - 1 ? 'text-slate-200' : ''
+                        }
+                      >
+                        {seg}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                {activeTerminalSession?.sandboxMode === 'firecracker' ? (
+                  <span className="hidden items-center gap-1 text-[10px] text-emerald-400 sm:inline-flex">
+                    <Cpu className="h-3 w-3" aria-hidden="true" />
+                    <span>Hot-reload sync active</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
 
             {activeIsMinified ? (
               <div className="bg-amber-950/60 px-4 py-1 text-xs text-amber-200">
@@ -758,14 +1093,17 @@ export default function WorkspacePage(): ReactElement {
                       path={activeFile.path}
                       language={detectMonacoLanguage(activeFile.path)}
                       value={activeContent}
+                      onMount={handleEditorMount}
                       onChange={(val) => handleEditorChange(activeFile.id, val ?? '')}
                       options={{
-                        fontSize: 14,
+                        fontSize,
                         minimap: { enabled: !activeIsMinified },
-                        wordWrap: activeIsMinified ? 'off' : 'on',
+                        wordWrap: activeIsMinified || !wordWrap ? 'off' : 'on',
                         automaticLayout: true,
                         tabSize: 2,
-                        scrollBeyondLastLine: false
+                        scrollBeyondLastLine: false,
+                        bracketPairColorization: { enabled: true },
+                        smoothScrolling: true
                       }}
                     />
                   </div>
@@ -785,7 +1123,7 @@ export default function WorkspacePage(): ReactElement {
                       value={workspace.dirtyByFileId[splitFile.id] ?? splitFile.content}
                       options={{
                         readOnly: true,
-                        fontSize: 14,
+                        fontSize,
                         minimap: { enabled: false },
                         automaticLayout: true
                       }}
@@ -820,6 +1158,8 @@ export default function WorkspacePage(): ReactElement {
                 <TerminalPanel
                   projectId={project.id}
                   files={files}
+                  externalSession={activeTerminalSession}
+                  onSessionChange={(s) => setActiveTerminalSession(s)}
                   onClose={() => setShowTerminal(false)}
                 />
               </ErrorBoundary>
@@ -828,7 +1168,12 @@ export default function WorkspacePage(): ReactElement {
 
           {!isMobileViewport && showPreview ? (
             <ErrorBoundary label="Live Preview">
-              <PreviewPanel projectId={project.id} onClose={() => setShowPreview(false)} />
+              <PreviewPanel
+                projectId={project.id}
+                livePreviewUrls={activeTerminalSession?.previewUrls ?? []}
+                defaultPort={inferDefaultPort(project.template)}
+                onClose={() => setShowPreview(false)}
+              />
             </ErrorBoundary>
           ) : null}
 
@@ -846,6 +1191,78 @@ export default function WorkspacePage(): ReactElement {
             </ErrorBoundary>
           ) : null}
         </div>
+
+        {/* VS Code Bottom Status Bar */}
+        <footer
+          aria-label="Editor status bar"
+          className="flex h-6 shrink-0 items-center justify-between border-t border-slate-800 bg-[#0b1220] px-3 text-[11px] text-slate-400"
+        >
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowGitHubModal(true)}
+              className="inline-flex items-center gap-1 hover:text-white"
+            >
+              <GitBranch className="h-3 w-3 text-sky-400" aria-hidden="true" />
+              <span>GitHub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowTerminal(true)}
+              className="inline-flex items-center gap-1 hover:text-white"
+            >
+              <Cpu
+                className={`h-3 w-3 ${
+                  activeTerminalSession?.sandboxMode === 'firecracker'
+                    ? 'text-emerald-400'
+                    : 'text-slate-500'
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {activeTerminalSession?.sandboxMode === 'firecracker'
+                  ? 'Firecracker VM Active'
+                  : 'Start Live VM'}
+              </span>
+            </button>
+          </div>
+          <div className="flex items-center gap-3">
+            <span>
+              Ln {cursorPos.line}, Col {cursorPos.col}
+            </span>
+            <span className="hidden sm:inline">Spaces: 2</span>
+            <span className="hidden sm:inline">UTF-8</span>
+            <span>{formatLanguageLabel(activeLang)}</span>
+            <button
+              type="button"
+              onClick={() => setWordWrap((v) => !v)}
+              className="inline-flex items-center gap-1 hover:text-white"
+              title="Toggle Word Wrap"
+            >
+              <WrapText className="h-3 w-3" aria-hidden="true" />
+              <span>{wordWrap ? 'Wrap' : 'No Wrap'}</span>
+            </button>
+            <div className="hidden items-center gap-1 sm:inline-flex">
+              <button
+                type="button"
+                aria-label="Decrease font size"
+                onClick={() => setFontSize((s) => Math.max(11, s - 1))}
+                className="rounded px-1 hover:bg-slate-800 hover:text-white"
+              >
+                -
+              </button>
+              <span>{fontSize}px</span>
+              <button
+                type="button"
+                aria-label="Increase font size"
+                onClick={() => setFontSize((s) => Math.min(22, s + 1))}
+                className="rounded px-1 hover:bg-slate-800 hover:text-white"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </footer>
 
         {showGitHubModal ? (
           <GitHubSyncModal projectId={project.id} onClose={() => setShowGitHubModal(false)} />
@@ -883,13 +1300,13 @@ export default function WorkspacePage(): ReactElement {
           />
         ) : null}
 
-        {/* Command Palette (Ctrl+K) */}
+        {/* VS Code Command Palette & Quick File Open (Ctrl+K / Ctrl+P) */}
         {workspace.commandPaletteOpen ? (
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Command palette"
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-24"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-20"
             onClick={() => dispatch(setCommandPaletteOpen(false))}
           >
             <div
@@ -898,29 +1315,67 @@ export default function WorkspacePage(): ReactElement {
             >
               <input
                 autoFocus
-                placeholder="Jump to file..."
+                placeholder='Jump to file or type ">" for IDE commands...'
                 value={commandFilter}
                 onChange={(e) => setCommandFilter(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
               />
-              <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto text-xs">
-                {files
-                  .filter((f) => f.path.toLowerCase().includes(commandFilter.toLowerCase()))
-                  .map((f) => (
-                    <li key={f.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          dispatch(openTab(f.id));
-                          dispatch(setCommandPaletteOpen(false));
-                          setCommandFilter('');
-                        }}
-                        className="w-full rounded px-3 py-2 text-left text-slate-200 hover:bg-sky-500/20"
-                      >
-                        {f.path}
-                      </button>
-                    </li>
-                  ))}
+              <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto text-xs">
+                {isCommandMode ? (
+                  paletteCommands
+                    .filter((cmd) => cmd.label.toLowerCase().includes(cleanCommandNeedle))
+                    .map((cmd) => (
+                      <li key={cmd.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            dispatch(setCommandPaletteOpen(false));
+                            setCommandFilter('');
+                            cmd.run();
+                          }}
+                          className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-slate-200 hover:bg-sky-500/20"
+                        >
+                          <span>{cmd.label}</span>
+                          {cmd.shortcut ? (
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                              {cmd.shortcut}
+                            </span>
+                          ) : null}
+                        </button>
+                      </li>
+                    ))
+                ) : (
+                  <>
+                    {files
+                      .filter((f) => f.path.toLowerCase().includes(commandFilter.toLowerCase()))
+                      .map((f) => (
+                        <li key={f.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              dispatch(openTab(f.id));
+                              dispatch(setCommandPaletteOpen(false));
+                              setCommandFilter('');
+                            }}
+                            className="w-full rounded px-3 py-2 text-left text-slate-200 hover:bg-sky-500/20"
+                          >
+                            {f.path}
+                          </button>
+                        </li>
+                      ))}
+                    {!commandFilter.trim() ? (
+                      <li className="border-t border-slate-800 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setCommandFilter('> ')}
+                          className="w-full rounded px-3 py-2 text-left text-sky-300 hover:bg-sky-500/20"
+                        >
+                          &gt; Show IDE Commands (Format, Terminal, Packages, Preview...)
+                        </button>
+                      </li>
+                    ) : null}
+                  </>
+                )}
               </ul>
             </div>
           </div>

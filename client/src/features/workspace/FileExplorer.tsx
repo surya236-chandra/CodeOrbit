@@ -4,9 +4,27 @@ import {
   type SearchMatch,
   pathSafe
 } from '@codeorbit/shared';
-import { FileCode2, FilePlus2, History, Pencil, RotateCcw, Search, Trash2 } from 'lucide-react';
-import { type FormEvent, type ReactElement, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronRight,
+  FileCode2,
+  FileJson,
+  FilePlus2,
+  FileText,
+  Folder,
+  FolderOpen,
+  FolderPlus,
+  History,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2
+} from 'lucide-react';
+import { type FormEvent, type ReactElement, useMemo, useState } from 'react';
 import { Button } from '../../shared-ui/Primitives';
+
+export type ExplorerTab = 'files' | 'search' | 'revisions';
 
 interface FileExplorerProps {
   files: FileRecord[];
@@ -14,6 +32,8 @@ interface FileExplorerProps {
   dirtyMap: Record<string, string>;
   revisions: FileRevisionRecord[];
   searchMatches: SearchMatch[];
+  activeTab?: ExplorerTab;
+  onTabChange?: (tab: ExplorerTab) => void;
   onSelectFile: (fileId: string) => void;
   onCreateFile: (path: string) => void;
   onRenameFile: (fileId: string, newPath: string) => void;
@@ -22,12 +42,97 @@ interface FileExplorerProps {
   onSearch: (q: string, isRegex: boolean) => void;
 }
 
+interface TreeFolderNode {
+  kind: 'folder';
+  name: string;
+  fullPath: string;
+  children: TreeNode[];
+}
+
+interface TreeFileNode {
+  kind: 'file';
+  name: string;
+  file: FileRecord;
+}
+
+type TreeNode = TreeFolderNode | TreeFileNode;
+
+function buildFileTree(files: FileRecord[]): TreeNode[] {
+  const root: TreeFolderNode = { kind: 'folder', name: '', fullPath: '', children: [] };
+
+  for (const file of files) {
+    const parts = file.path.split('/').filter(Boolean);
+    let current = root;
+    for (let i = 0; i < parts.length; i += 1) {
+      const part = parts[i]!;
+      const isLast = i === parts.length - 1;
+      if (isLast) {
+        current.children.push({ kind: 'file', name: part, file });
+      } else {
+        const folderPath = parts.slice(0, i + 1).join('/');
+        let folder = current.children.find(
+          (c): c is TreeFolderNode => c.kind === 'folder' && c.name === part
+        );
+        if (!folder) {
+          folder = { kind: 'folder', name: part, fullPath: folderPath, children: [] };
+          current.children.push(folder);
+        }
+        current = folder;
+      }
+    }
+  }
+
+  const sortNodes = (nodes: TreeNode[]): TreeNode[] => {
+    nodes.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    for (const n of nodes) {
+      if (n.kind === 'folder') sortNodes(n.children);
+    }
+    return nodes;
+  };
+
+  return sortNodes(root.children);
+}
+
+function renderFileIcon(fileName: string): ReactElement {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.json')) {
+    return <FileJson className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />;
+  }
+  if (lower.endsWith('.md') || lower.endsWith('.txt')) {
+    return <FileText className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />;
+  }
+  const colorClass =
+    lower.endsWith('.tsx') || lower.endsWith('.ts')
+      ? 'text-sky-400'
+      : lower.endsWith('.jsx') || lower.endsWith('.js') || lower.endsWith('.mjs')
+        ? 'text-yellow-400'
+        : lower.endsWith('.py')
+          ? 'text-indigo-400'
+          : lower.endsWith('.java')
+            ? 'text-red-400'
+            : lower.endsWith('.cpp') || lower.endsWith('.c')
+              ? 'text-purple-400'
+              : lower.endsWith('.html')
+                ? 'text-orange-400'
+                : lower.endsWith('.css') || lower.endsWith('.scss')
+                  ? 'text-pink-400'
+                  : lower.endsWith('.vue')
+                    ? 'text-emerald-400'
+                    : 'text-sky-300';
+  return <FileCode2 className={`h-3.5 w-3.5 shrink-0 ${colorClass}`} aria-hidden="true" />;
+}
+
 export function FileExplorer({
   files,
   activeFileId,
   dirtyMap,
   revisions,
   searchMatches,
+  activeTab,
+  onTabChange,
   onSelectFile,
   onCreateFile,
   onRenameFile,
@@ -35,18 +140,38 @@ export function FileExplorer({
   onRestoreRevision,
   onSearch
 }: FileExplorerProps): ReactElement {
-  const [tab, setTab] = useState<'files' | 'search' | 'revisions'>('files');
+  const [internalTab, setInternalTab] = useState<ExplorerTab>('files');
+  const tab = activeTab ?? internalTab;
+  const setTab = (next: ExplorerTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
+
   const [newPath, setNewPath] = useState('');
+  const [newFolderMode, setNewFolderMode] = useState(false);
   const [pathError, setPathError] = useState('');
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(() => new Set());
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isRegex, setIsRegex] = useState(false);
 
+  const tree = useMemo(() => buildFileTree(files), [files]);
+
+  const toggleFolder = (folderPath: string) => {
+    setCollapsedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderPath)) next.delete(folderPath);
+      else next.add(folderPath);
+      return next;
+    });
+  };
+
   const handleCreate = (e: FormEvent) => {
     e.preventDefault();
-    const trimmed = newPath.trim();
-    const check = pathSafe(trimmed);
+    const trimmed = newPath.trim().replace(/^\/+|\/+$/g, '');
+    const candidate = newFolderMode ? `${trimmed}/.gitkeep` : trimmed;
+    const check = pathSafe(candidate);
     if (!check.ok) {
       setPathError(check.reason);
       return;
@@ -54,6 +179,7 @@ export function FileExplorer({
     setPathError('');
     onCreateFile(check.normalized);
     setNewPath('');
+    setNewFolderMode(false);
   };
 
   const handleRenameSubmit = (e: FormEvent, fileId: string) => {
@@ -75,6 +201,128 @@ export function FileExplorer({
     }
   };
 
+  const renderTreeNodes = (nodes: TreeNode[], depth = 0): ReactElement[] =>
+    nodes.map((node) => {
+      const padLeft = 8 + depth * 14;
+      if (node.kind === 'folder') {
+        const isCollapsed = collapsedFolders.has(node.fullPath);
+        return (
+          <li key={`dir:${node.fullPath}`}>
+            <div
+              style={{ paddingLeft: `${padLeft}px` }}
+              className="group flex items-center justify-between rounded-md py-1 pr-1.5 text-slate-300 hover:bg-slate-800/70"
+            >
+              <button
+                type="button"
+                onClick={() => toggleFolder(node.fullPath)}
+                className="flex min-w-0 flex-1 items-center gap-1 text-left"
+              >
+                {isCollapsed ? (
+                  <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                )}
+                {isCollapsed ? (
+                  <Folder className="h-3.5 w-3.5 shrink-0 text-sky-400/80" aria-hidden="true" />
+                ) : (
+                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
+                )}
+                <span className="truncate font-medium">{node.name}</span>
+              </button>
+              <button
+                type="button"
+                title={`New file inside ${node.fullPath}/`}
+                aria-label={`New file in ${node.fullPath}`}
+                onClick={() => {
+                  setNewFolderMode(false);
+                  setNewPath(`${node.fullPath}/`);
+                }}
+                className="p-0.5 text-slate-400 opacity-0 hover:text-white group-hover:opacity-100 focus:opacity-100"
+              >
+                <Plus className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </div>
+            {!isCollapsed ? (
+              <ul className="space-y-0.5">{renderTreeNodes(node.children, depth + 1)}</ul>
+            ) : null}
+          </li>
+        );
+      }
+
+      const file = node.file;
+      const isSelected = file.id === activeFileId;
+      const isDirty = file.id in dirtyMap;
+
+      return (
+        <li key={file.id}>
+          {renamingId === file.id ? (
+            <form
+              onSubmit={(e) => handleRenameSubmit(e, file.id)}
+              style={{ paddingLeft: `${padLeft}px` }}
+              className="flex items-center gap-1 pr-1"
+            >
+              <input
+                aria-label="Rename file"
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                autoFocus
+                className="min-w-0 flex-1 rounded border border-sky-500 bg-slate-900 px-2 py-1 text-xs text-white"
+              />
+              <button
+                type="submit"
+                className="rounded bg-sky-500 px-2 py-1 text-[11px] font-medium text-slate-950"
+              >
+                OK
+              </button>
+            </form>
+          ) : (
+            <div
+              style={{ paddingLeft: `${padLeft + 12}px` }}
+              className={`group flex items-center justify-between rounded-md py-1 pr-1.5 ${
+                isSelected ? 'bg-sky-500/20 text-sky-200' : 'text-slate-300 hover:bg-slate-800/70'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onSelectFile(file.id)}
+                className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+              >
+                {renderFileIcon(node.name)}
+                <span className="truncate">{node.name}</span>
+                {isDirty ? (
+                  <span
+                    title="Unsaved changes"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+                  />
+                ) : null}
+              </button>
+              <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                <button
+                  type="button"
+                  aria-label={`Rename ${file.path}`}
+                  onClick={() => {
+                    setRenamingId(file.id);
+                    setRenameValue(file.path);
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-white"
+                >
+                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${file.path}`}
+                  onClick={() => onDeleteFile(file.id)}
+                  className="p-0.5 text-slate-400 hover:text-red-400"
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </li>
+      );
+    });
+
   return (
     <aside
       aria-label="Workspace Explorer"
@@ -84,7 +332,7 @@ export function FileExplorer({
         <button
           type="button"
           onClick={() => setTab('files')}
-          className={`flex-1 py-2.5 font-medium ${
+          className={`flex-1 py-2 font-medium ${
             tab === 'files'
               ? 'border-b-2 border-sky-400 text-white'
               : 'text-slate-400 hover:text-slate-200'
@@ -95,7 +343,7 @@ export function FileExplorer({
         <button
           type="button"
           onClick={() => setTab('search')}
-          className={`flex-1 py-2.5 font-medium ${
+          className={`flex-1 py-2 font-medium ${
             tab === 'search'
               ? 'border-b-2 border-sky-400 text-white'
               : 'text-slate-400 hover:text-slate-200'
@@ -106,7 +354,7 @@ export function FileExplorer({
         <button
           type="button"
           onClick={() => setTab('revisions')}
-          className={`flex-1 py-2.5 font-medium ${
+          className={`flex-1 py-2 font-medium ${
             tab === 'revisions'
               ? 'border-b-2 border-sky-400 text-white'
               : 'text-slate-400 hover:text-slate-200'
@@ -117,22 +365,44 @@ export function FileExplorer({
       </div>
 
       {tab === 'files' ? (
-        <div className="flex flex-1 flex-col overflow-hidden p-3">
+        <div className="flex flex-1 flex-col overflow-hidden p-2.5">
           <form onSubmit={handleCreate} className="space-y-1.5">
-            <div className="flex gap-1.5">
+            <div className="flex gap-1">
               <input
-                aria-label="New file path"
-                placeholder="src/utils.ts"
+                aria-label={newFolderMode ? 'New folder path' : 'New file path'}
+                placeholder={newFolderMode ? 'src/components' : 'src/utils.ts'}
                 value={newPath}
                 onChange={(e) => {
                   setNewPath(e.target.value);
                   setPathError('');
                 }}
-                className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+                className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 placeholder:text-slate-500"
               />
-              <Button type="submit" className="px-2.5 py-1.5 text-xs" aria-label="Add file">
-                <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Button
+                type="submit"
+                className="px-2 py-1 text-xs"
+                aria-label={newFolderMode ? 'Create folder' : 'Add file'}
+                title={newFolderMode ? 'Create folder' : 'Create file'}
+              >
+                {newFolderMode ? (
+                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
               </Button>
+              <button
+                type="button"
+                aria-label="Toggle folder mode"
+                title={newFolderMode ? 'Switch to New File' : 'Switch to New Folder'}
+                onClick={() => setNewFolderMode((v) => !v)}
+                className={`rounded-md border px-2 py-1 text-xs ${
+                  newFolderMode
+                    ? 'border-sky-500 bg-sky-500/20 text-sky-300'
+                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'
+                }`}
+              >
+                <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </div>
             {pathError ? (
               <p role="alert" className="text-[11px] text-red-400">
@@ -141,83 +411,8 @@ export function FileExplorer({
             ) : null}
           </form>
 
-          <ul className="mt-3 flex-1 space-y-1 overflow-y-auto text-xs">
-            {files.map((file) => {
-              const isSelected = file.id === activeFileId;
-              const isDirty = file.id in dirtyMap;
-
-              return (
-                <li key={file.id}>
-                  {renamingId === file.id ? (
-                    <form
-                      onSubmit={(e) => handleRenameSubmit(e, file.id)}
-                      className="flex items-center gap-1"
-                    >
-                      <input
-                        aria-label="Rename file"
-                        value={renameValue}
-                        onChange={(e) => setRenameValue(e.target.value)}
-                        autoFocus
-                        className="min-w-0 flex-1 rounded border border-sky-500 bg-slate-900 px-2 py-1 text-xs text-white"
-                      />
-                      <button
-                        type="submit"
-                        className="rounded bg-sky-500 px-2 py-1 text-[11px] font-medium text-slate-950"
-                      >
-                        OK
-                      </button>
-                    </form>
-                  ) : (
-                    <div
-                      className={`group flex items-center justify-between rounded-md px-2 py-1.5 ${
-                        isSelected
-                          ? 'bg-sky-500/20 text-sky-200'
-                          : 'text-slate-300 hover:bg-slate-800/70'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectFile(file.id)}
-                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                      >
-                        <FileCode2
-                          className="h-3.5 w-3.5 shrink-0 text-sky-400"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{file.path}</span>
-                        {isDirty ? (
-                          <span
-                            title="Unsaved changes"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
-                          />
-                        ) : null}
-                      </button>
-                      <div className="flex shrink-0 items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-                        <button
-                          type="button"
-                          aria-label={`Rename ${file.path}`}
-                          onClick={() => {
-                            setRenamingId(file.id);
-                            setRenameValue(file.path);
-                          }}
-                          className="p-0.5 text-slate-400 hover:text-white"
-                        >
-                          <Pencil className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${file.path}`}
-                          onClick={() => onDeleteFile(file.id)}
-                          className="p-0.5 text-slate-400 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+          <ul className="mt-2.5 flex-1 space-y-0.5 overflow-y-auto text-xs">
+            {renderTreeNodes(tree, 0)}
           </ul>
         </div>
       ) : tab === 'search' ? (

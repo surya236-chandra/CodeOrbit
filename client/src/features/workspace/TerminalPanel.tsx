@@ -148,18 +148,36 @@ function runSafeWorkspaceCommand(
 export function TerminalPanel({
   projectId,
   files,
+  externalSession,
+  onSessionChange,
   onClose
 }: {
   projectId: string;
   files: FileRecord[];
+  externalSession?: TerminalSessionDto | null;
+  onSessionChange?: (session: TerminalSessionDto | null) => void;
   onClose: () => void;
 }): ReactElement {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
-  const [session, setSession] = useState<TerminalSessionDto | null>(null);
+  const [session, setSession] = useState<TerminalSessionDto | null>(externalSession ?? null);
   const [activeShellIdx, setActiveShellIdx] = useState(0);
-  const [cwd, setCwd] = useState('/vercel/workspace');
-  const [previewUrls, setPreviewUrls] = useState<TerminalPreviewUrlDto[]>([]);
+  const [cwd, setCwd] = useState(externalSession?.cwd ?? '/vercel/workspace');
+  const [previewUrls, setPreviewUrls] = useState<TerminalPreviewUrlDto[]>(
+    externalSession?.previewUrls ?? []
+  );
+
+  useEffect(() => {
+    if (externalSession && (!session || session.sessionId !== externalSession.sessionId)) {
+      setSession(externalSession);
+      if (externalSession.cwd) setCwd(externalSession.cwd);
+      if (externalSession.previewUrls) setPreviewUrls(externalSession.previewUrls);
+    }
+  }, [externalSession, session]);
+
+  useEffect(() => {
+    onSessionChange?.(session);
+  }, [onSessionChange, session]);
   const [detachedMode, setDetachedMode] = useState(false);
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [commandInput, setCommandInput] = useState('');
@@ -207,6 +225,24 @@ export function TerminalPanel({
   useEffect(() => {
     outputEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [lines]);
+
+  const hasPackageJson = files.some((f) => f.path.toLowerCase() === 'package.json');
+  const hasRequirementsTxt = files.some((f) => f.path.toLowerCase() === 'requirements.txt');
+  const smartQuickCommands = [
+    ...QUICK_COMMANDS.filter((q) => {
+      if (q.label === 'npm install' || q.label === 'npm run dev') return hasPackageJson;
+      if (q.label === 'pip install -r') return hasRequirementsTxt;
+      return true;
+    }),
+    ...(hasRequirementsTxt
+      ? [
+          {
+            label: 'pip install --break',
+            cmd: 'pip3 install --break-system-packages -r requirements.txt'
+          }
+        ]
+      : [])
+  ];
 
   const isFirecracker = session?.sandboxMode === 'firecracker';
 
@@ -522,7 +558,7 @@ export function TerminalPanel({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/50 px-3 py-1 font-sans text-[11px]">
               <div className="flex flex-wrap items-center gap-1">
                 <span className="text-slate-500">Quick:</span>
-                {QUICK_COMMANDS.map((q) => (
+                {smartQuickCommands.map((q) => (
                   <button
                     key={q.label}
                     type="button"

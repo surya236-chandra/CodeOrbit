@@ -2,18 +2,20 @@ import type { GitHubRepoSummaryDto, ProjectLanguage, TemplateId } from '@codeorb
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
+  Box,
   Copy,
   Download,
   ExternalLink,
-  FolderPlus,
   GitBranch,
   Lock,
   MailCheck,
+  Plus,
+  Search,
   ShieldAlert,
   Smartphone,
   Trash2
 } from 'lucide-react';
-import { type FormEvent, type ReactElement, useState } from 'react';
+import { type ReactElement, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { ApiClientError } from '../../services/apiClient';
@@ -36,8 +38,9 @@ import {
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { ErrorBoundary } from '../../shared-ui/ErrorBoundary';
 import { AppLayout } from '../../shared-ui/Layouts';
-import { Button, Card, EmptyState, ErrorState, Input } from '../../shared-ui/Primitives';
+import { Button, Card, EmptyState, ErrorState } from '../../shared-ui/Primitives';
 import { useToast } from '../../shared-ui/ToastProvider';
+import { CreateSandboxModal } from './CreateSandboxModal';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   javascript: 'JavaScript',
@@ -58,6 +61,14 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function formatRelativeTime(isoDate: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000));
+  if (diffSec < 60) return 'just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
 export function DashboardPage(): ReactElement {
   const { user, logoutMutation } = useAuth();
   const { pushToast } = useToast();
@@ -65,11 +76,10 @@ export function DashboardPage(): ReactElement {
   const queryClient = useQueryClient();
 
   const [confirmSelfId, setConfirmSelfId] = useState<string | null>(null);
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [showGitHubImport, setShowGitHubImport] = useState(false);
   const [importingRepoName, setImportingRepoName] = useState<string | null>(null);
-  const [projectName, setProjectName] = useState('');
-  const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('node-starter');
+  const [workspaceSearch, setWorkspaceSearch] = useState('');
 
   const projectsQuery = useQuery({
     queryKey: ['projects'],
@@ -100,6 +110,23 @@ export function DashboardPage(): ReactElement {
     staleTime: 60_000
   });
 
+  const templatesById = useMemo(
+    () => new Map((templatesQuery.data?.templates ?? []).map((t) => [t.id, t])),
+    [templatesQuery.data?.templates]
+  );
+
+  const filteredProjects = useMemo(() => {
+    const list = projectsQuery.data?.projects ?? [];
+    const q = workspaceSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.language.toLowerCase().includes(q) ||
+        p.template.toLowerCase().includes(q)
+    );
+  }, [projectsQuery.data?.projects, workspaceSearch]);
+
   const importRepoMutation = useMutation({
     mutationFn: (repo: GitHubRepoSummaryDto) => {
       setImportingRepoName(repo.fullName);
@@ -121,14 +148,13 @@ export function DashboardPage(): ReactElement {
   const createProjectMutation = useMutation({
     mutationFn: createProject,
     onSuccess: (res) => {
-      setProjectName('');
-      setShowCreateForm(false);
-      pushToast(`Project "${res.project.name}" created.`, 'success');
+      setShowCreateModal(false);
+      pushToast(`Sandbox "${res.project.name}" created.`, 'success');
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
       navigate(`/workspace/${res.project.id}`);
     },
     onError: (err) => {
-      pushToast(err instanceof ApiClientError ? err.message : 'Could not create project.', 'error');
+      pushToast(err instanceof ApiClientError ? err.message : 'Could not create sandbox.', 'error');
     }
   });
 
@@ -193,16 +219,13 @@ export function DashboardPage(): ReactElement {
     }
   };
 
-  const handleCreateSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const tpl = templatesQuery.data?.templates.find((t) => t.id === selectedTemplate);
-    const language: ProjectLanguage = tpl?.language ?? 'javascript';
-    createProjectMutation.mutate({
-      name: projectName.trim() || 'Untitled Project',
-      language,
-      template: selectedTemplate,
-      visibility: 'private'
-    });
+  const handleCreateFromModal = (payload: {
+    name: string;
+    language: ProjectLanguage;
+    template: TemplateId;
+    visibility: 'private' | 'public';
+  }) => {
+    createProjectMutation.mutate(payload);
   };
 
   const handleResendVerification = async () => {
@@ -226,30 +249,96 @@ export function DashboardPage(): ReactElement {
       onLogout={() => void handleLogout(false)}
     >
       <div className="space-y-6">
+        {/* CodeSandbox-inspired Workspace Header */}
         <section className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white">Welcome{user ? `, ${user.name}` : ''}</h1>
             <p className="mt-1 text-sm text-slate-400">
-              {user?.email} · Timezone: {user?.timezone ?? 'UTC'} · Source storage:{' '}
+              {user?.email} · Timezone: {user?.timezone ?? 'UTC'} · Storage:{' '}
               <span className="text-slate-200">
                 {formatBytes(usedBytes)} / {formatBytes(limitBytes)} ({usedPct}%)
               </span>
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setShowCreateForm((v) => !v)}>
-              <FolderPlus className="h-4 w-4" aria-hidden="true" />
-              <span>New Project</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500"
+                aria-hidden="true"
+              />
+              <input
+                aria-label="Search in workspace"
+                placeholder="Search in workspace..."
+                value={workspaceSearch}
+                onChange={(e) => setWorkspaceSearch(e.target.value)}
+                className="w-48 rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none sm:w-56"
+              />
+            </div>
+            <Button onClick={() => setShowCreateModal(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Create</span>
             </Button>
             <Button variant="secondary" onClick={() => setShowGitHubImport((v) => !v)}>
               <GitBranch className="h-4 w-4" aria-hidden="true" />
-              <span>Import from GitHub</span>
+              <span>Import GitHub</span>
             </Button>
-            <Button variant="secondary" onClick={() => void handleLogout(true)}>
-              Sign out all devices
+            <Button variant="ghost" onClick={() => void handleLogout(true)}>
+              Sign out all
             </Button>
           </div>
         </section>
+
+        {/* Quick Launch Popular Frameworks Bar */}
+        {(templatesQuery.data?.templates ?? []).length > 0 ? (
+          <section
+            aria-label="Quick create templates"
+            className="rounded-2xl border border-slate-800/90 bg-slate-900/50 p-4"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Quick Start Frameworks & Runtimes
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                className="text-xs text-sky-400 hover:underline"
+              >
+                Browse all {templatesQuery.data?.templates.length} templates →
+              </button>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              {(templatesQuery.data?.templates ?? [])
+                .filter((t) => t.popular)
+                .slice(0, 6)
+                .map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    disabled={createProjectMutation.isPending}
+                    onClick={() =>
+                      handleCreateFromModal({
+                        name: `${tpl.id}-app`,
+                        language: tpl.language,
+                        template: tpl.id,
+                        visibility: 'private'
+                      })
+                    }
+                    className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-left transition hover:border-sky-500/60 hover:bg-slate-900"
+                  >
+                    <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                      {tpl.badge}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-white">{tpl.name}</p>
+                      <p className="truncate text-[10px] text-slate-400">
+                        {tpl.defaultPort ? `Port :${tpl.defaultPort}` : tpl.runtime}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+            </div>
+          </section>
+        ) : null}
 
         {user && !user.emailVerified ? (
           <div
@@ -360,60 +449,17 @@ export function DashboardPage(): ReactElement {
           </Card>
         ) : null}
 
-        {showCreateForm ? (
-          <Card>
-            <h2 className="text-base font-semibold text-white">Create New Project</h2>
-            <form onSubmit={handleCreateSubmit} className="mt-4 grid gap-4 sm:grid-cols-3">
-              <Input
-                id="new-project-name"
-                label="Project name"
-                placeholder="e.g. Two Sum Playground"
-                required
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-              />
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="new-project-template"
-                  className="block text-sm font-medium text-slate-200"
-                >
-                  Starter template
-                </label>
-                <select
-                  id="new-project-template"
-                  value={selectedTemplate}
-                  onChange={(e) => setSelectedTemplate(e.target.value as TemplateId)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-                >
-                  {(templatesQuery.data?.templates ?? []).map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>
-                      {tpl.name} ({formatProjectLanguage(tpl.language)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-end gap-2">
-                <Button type="submit" disabled={createProjectMutation.isPending}>
-                  {createProjectMutation.isPending ? 'Creating...' : 'Create & Open'}
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setShowCreateForm(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </Card>
-        ) : null}
-
         <div className="grid gap-6 lg:grid-cols-3">
           <ErrorBoundary label="Projects panel">
             <Card className="lg:col-span-2">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-white">Your Projects</h2>
-                <span className="text-xs text-slate-400">
-                  {projectsQuery.data?.projects.length ?? 0} active
-                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-white">Recent Sandboxes</h2>
+                  <p className="text-xs text-slate-400">Pick up where you left off</p>
+                </div>
+                <span className="text-xs text-slate-400">{filteredProjects.length} active</span>
               </div>
-              <div className="mt-4 space-y-3">
+              <div className="mt-4">
                 {projectsQuery.isLoading ? (
                   <DelayedSkeleton lines={4} />
                 ) : projectsQuery.isError ? (
@@ -425,77 +471,100 @@ export function DashboardPage(): ReactElement {
                     }
                     onRetry={() => void projectsQuery.refetch()}
                   />
-                ) : (projectsQuery.data?.projects.length ?? 0) === 0 ? (
+                ) : filteredProjects.length === 0 ? (
                   <EmptyState
-                    title="No projects yet"
-                    description="Create your first project from a starter template to launch the Monaco workspace."
+                    title={workspaceSearch ? 'No matching sandboxes' : 'No sandboxes yet'}
+                    description={
+                      workspaceSearch
+                        ? `No project matched "${workspaceSearch}".`
+                        : 'Launch React, Next.js, Vue, Express, FastAPI, Python, Java, or C++ in one click.'
+                    }
                     action={
-                      <Button onClick={() => setShowCreateForm(true)}>
-                        <FolderPlus className="h-4 w-4" aria-hidden="true" />
-                        <span>Create Project</span>
+                      <Button onClick={() => setShowCreateModal(true)}>
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Create Sandbox</span>
                       </Button>
                     }
                   />
                 ) : (
-                  projectsQuery.data?.projects.map((proj) => (
-                    <div
-                      key={proj.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4"
-                    >
-                      <div>
-                        <Link
-                          to={`/workspace/${proj.id}`}
-                          className="text-sm font-semibold text-sky-300 hover:underline"
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {filteredProjects.map((proj) => {
+                      const tplMeta = templatesById.get(proj.template);
+                      return (
+                        <div
+                          key={proj.id}
+                          className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/75 p-4 transition hover:border-slate-700"
                         >
-                          {proj.name}
-                        </Link>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {formatProjectLanguage(proj.language)} · {proj.template} ·{' '}
-                          {formatBytes(proj.storageBytes)}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Link
-                          to={`/workspace/${proj.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Open IDE</span>
-                        </Link>
-                        <Button
-                          variant="ghost"
-                          className="px-2 py-1.5 text-xs"
-                          aria-label={`Duplicate ${proj.name}`}
-                          onClick={() => duplicateMutation.mutate(proj.id)}
-                        >
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                        <a
-                          href={getProjectExportUrl(proj.id)}
-                          className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
-                          aria-label={`Export ${proj.name} as ZIP`}
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                        <Button
-                          variant="ghost"
-                          className="px-2 py-1.5 text-xs"
-                          aria-label={`Archive ${proj.name}`}
-                          onClick={() => archiveMutation.mutate(proj.id)}
-                        >
-                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className="px-2 py-1.5 text-xs text-red-400 hover:text-red-300"
-                          aria-label={`Delete ${proj.name}`}
-                          onClick={() => deleteMutation.mutate(proj.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                                  {tplMeta?.badge ?? formatProjectLanguage(proj.language)}
+                                </span>
+                                <Link
+                                  to={`/workspace/${proj.id}`}
+                                  className="truncate text-sm font-semibold text-white hover:text-sky-300"
+                                >
+                                  {proj.name}
+                                </Link>
+                              </div>
+                              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-slate-500">
+                                <Box className="h-3 w-3" aria-hidden="true" />
+                                <span>Sandbox</span>
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-xs text-slate-400">
+                              {tplMeta?.name ?? proj.template} · {formatBytes(proj.storageBytes)} ·{' '}
+                              {formatRelativeTime(proj.updatedAt)}
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+                            <Link
+                              to={`/workspace/${proj.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Open IDE</span>
+                            </Link>
+                            <div className="flex items-center gap-0.5">
+                              <Button
+                                variant="ghost"
+                                className="px-2 py-1 text-xs"
+                                aria-label={`Duplicate ${proj.name}`}
+                                onClick={() => duplicateMutation.mutate(proj.id)}
+                              >
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                              <a
+                                href={getProjectExportUrl(proj.id)}
+                                className="inline-flex items-center rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+                                aria-label={`Export ${proj.name} as ZIP`}
+                              >
+                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              </a>
+                              <Button
+                                variant="ghost"
+                                className="px-2 py-1 text-xs"
+                                aria-label={`Archive ${proj.name}`}
+                                onClick={() => archiveMutation.mutate(proj.id)}
+                              >
+                                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                className="px-2 py-1 text-xs text-red-400 hover:text-red-300"
+                                aria-label={`Delete ${proj.name}`}
+                                onClick={() => deleteMutation.mutate(proj.id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             </Card>
@@ -588,6 +657,15 @@ export function DashboardPage(): ReactElement {
           </ErrorBoundary>
         </div>
       </div>
+
+      {showCreateModal ? (
+        <CreateSandboxModal
+          templates={templatesQuery.data?.templates ?? []}
+          isSubmitting={createProjectMutation.isPending}
+          onClose={() => setShowCreateModal(false)}
+          onCreate={handleCreateFromModal}
+        />
+      ) : null}
     </AppLayout>
   );
 }

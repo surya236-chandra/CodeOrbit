@@ -1,4 +1,5 @@
 import {
+  type PackageManagerId,
   type TerminalExecResultDto,
   type TerminalPreviewUrlDto,
   pathSafe,
@@ -39,6 +40,14 @@ export interface TerminalSandboxProvider {
     input: { command: string; cwd?: string; detached?: boolean }
   ): Promise<TerminalExecResultDto>;
   readWorkspaceFiles(sessionId: string, maxFileKb: number): Promise<TerminalWorkspaceFile[]>;
+  writeWorkspaceFiles(
+    sessionId: string,
+    files: TerminalWorkspaceFile[]
+  ): Promise<{ writtenCount: number }>;
+  installPackages(
+    sessionId: string,
+    input: { manager: PackageManagerId; packages: string[]; dev: boolean }
+  ): Promise<{ stdout: string; stderr: string; exitCode: number | null; durationMs: number }>;
   getSessionMeta(sessionId: string): TerminalSandboxHandle | null;
   destroyWorkspaceSandbox(sessionId: string): Promise<void>;
 }
@@ -331,6 +340,114 @@ export class VercelTerminalSandboxProvider implements TerminalSandboxProvider {
       }
     }
     return files;
+  }
+
+  async writeWorkspaceFiles(
+    sessionId: string,
+    files: TerminalWorkspaceFile[]
+  ): Promise<{ writtenCount: number }> {
+    const vm = this.sessions.get(sessionId);
+    if (!vm) {
+      throw new Error('Terminal sandbox session is no longer running.');
+    }
+    const writes: Array<{ path: string; content: Buffer }> = [];
+    for (const file of files) {
+      const safe = pathSafe(toPosixPath(file.path));
+      if (!safe.ok) continue;
+      writes.push({
+        path: `${SANDBOX_WORKSPACE_DIR}/${safe.normalized}`,
+        content: Buffer.from(file.content, 'utf8')
+      });
+    }
+    if (writes.length > 0) {
+      await vm.sandbox.writeFiles(writes);
+    }
+    void vm.sandbox.extendTimeout(10 * 60 * 1000).catch(() => undefined);
+    return { writtenCount: writes.length };
+  }
+
+  /**
+   * Executes package installation strictly via direct argv arrays (NO shell interpolation — TC-SEC-P9-01).
+   */
+  async installPackages(
+    sessionId: string,
+    input: { manager: PackageManagerId; packages: string[]; dev: boolean }
+  ): Promise<{ stdout: string; stderr: string; exitCode: number | null; durationMs: number }> {
+    const vm = this.sessions.get(sessionId);
+    if (!vm) {
+      throw new Error('Terminal sandbox session is no longer running.');
+    }
+    const startMs = Date.now();
+    void vm.sandbox.extendTimeout(10 * 60 * 1000).catch(() => undefined);
+
+    const cmdSpec = (() => {
+      if (input.manager === 'pnpm') {
+        return {
+          cmd: 'pnpm',
+          args: ['add', ...(input.dev ? ['-D'] : []), ...input.packages]
+        };
+      }
+      if (input.manager === 'pip') {
+        return {
+          cmd: 'pip3',
+          args: ['install', '--break-system-packages', ...input.packages]
+        };
+      }
+      return {
+        cmd: 'npm',
+        args: ['install', ...(input.dev ? ['--save-dev'] : []), ...input.packages]
+      };
+    })();
+
+    const res = await vm.sandbox.runCommand({
+      cmd: cmdSpec.cmd,
+      args: cmdSpec.args,
+      cwd: SANDBOX_WORKSPACE_DIR,
+      timeoutMs: COMMAND_TIMEOUT_MS
+    });
+
+    // For pip installs, persist newly installed specs cleanly into requirements.txt
+    if (input.manager === 'pip' && res.exitCode === 0) {
+      try {
+        const existingBuf = await vm.sandbox.readFileToBuffer({
+          path: `${SANDBOX_WORKSPACE_DIR}/requirements.txt`
+        });
+        const existingLines = existingBuf
+          ? existingBuf
+              .toString('utf8')
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean)
+          : [];
+        const lineSet = new Set(existingLines.map((l) => l.toLowerCase()));
+        for (const pkg of input.packages) {
+          if (!lineSet.has(pkg.toLowerCase())) {
+            existingLines.push(pkg);
+            lineSet.add(pkg.toLowerCase());
+          }
+        }
+        await vm.sandbox.writeFiles([
+          {
+            path: `${SANDBOX_WORKSPACE_DIR}/requirements.txt`,
+            content: Buffer.from(`${existingLines.join('\n')}\n`, 'utf8')
+          }
+        ]);
+      } catch {
+        // Non-fatal if requirements.txt update skipped
+      }
+    }
+
+    const [rawOut, rawErr] = await Promise.all([
+      res.stdout().catch(() => ''),
+      res.stderr().catch(() => '')
+    ]);
+
+    return {
+      stdout: sanitizeExecutionOutput(rawOut, MAX_TERMINAL_OUTPUT_BYTES).text,
+      stderr: sanitizeExecutionOutput(rawErr, MAX_TERMINAL_OUTPUT_BYTES).text,
+      exitCode: res.exitCode,
+      durationMs: Math.max(0, Date.now() - startMs)
+    };
   }
 
   async destroyWorkspaceSandbox(sessionId: string): Promise<void> {

@@ -1,7 +1,9 @@
 import {
   createTerminalSessionBodySchema,
   execTerminalCommandBodySchema,
+  installTerminalPackagesBodySchema,
   openTerminalShellBodySchema,
+  pushTerminalFilesBodySchema,
   terminalSessionIdParamsSchema
 } from '@codeorbit/shared';
 import {
@@ -155,6 +157,48 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
           String(req.params.sessionId)
         );
         sendSuccess(res, { sync }, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/terminal/sessions/:sessionId/push-files',
+    options.requireAuth,
+    requireCsrf,
+    execLimit,
+    validate({ params: terminalSessionIdParamsSchema, body: pushTerminalFilesBodySchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const push = await service.pushFilesToSandbox(
+          req.auth.userId,
+          String(req.params.sessionId),
+          req.body
+        );
+        sendSuccess(res, { push }, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/terminal/sessions/:sessionId/packages',
+    options.requireAuth,
+    requireCsrf,
+    writeLimit,
+    validate({ params: terminalSessionIdParamsSchema, body: installTerminalPackagesBodySchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const install = await service.installPackagesInSandbox(
+          req.auth.userId,
+          String(req.params.sessionId),
+          req.body
+        );
+        sendSuccess(res, { install }, 200);
       } catch (err) {
         next(err);
       }
