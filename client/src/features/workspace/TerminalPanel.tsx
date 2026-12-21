@@ -25,6 +25,7 @@ import {
   execTerminalCommand,
   fetchTerminalSessions,
   openTerminalShell,
+  startTerminalDevServer,
   syncTerminalWorkspace,
   terminateTerminalSession
 } from '../../services/phase7Api';
@@ -36,15 +37,19 @@ interface TerminalLine {
   text: string;
 }
 
+function commandLikelyMutatesFiles(cmd: string): boolean {
+  return /\b(npm|pnpm|bun|yarn|pip|pip3|uv|touch|mkdir|rm|mv|cp|npx|git|create-)\b|>/.test(cmd);
+}
+
 const QUICK_COMMANDS: ReadonlyArray<{ label: string; cmd: string; detached?: boolean }> = [
   {
     label: 'Runtimes',
     cmd: 'node -v && python3 --version && javac -version && g++ --version | head -n 1'
   },
   { label: 'ls -la', cmd: 'ls -la' },
+  { label: 'npm init -y', cmd: 'npm init -y' },
   { label: 'npm install', cmd: 'npm install' },
-  { label: 'pip install -r', cmd: 'pip3 install -r requirements.txt' },
-  { label: 'npm run dev', cmd: 'npm run dev', detached: true }
+  { label: 'pip install -r', cmd: 'pip3 install -r requirements.txt' }
 ];
 
 /**
@@ -228,21 +233,12 @@ export function TerminalPanel({
 
   const hasPackageJson = files.some((f) => f.path.toLowerCase() === 'package.json');
   const hasRequirementsTxt = files.some((f) => f.path.toLowerCase() === 'requirements.txt');
-  const smartQuickCommands = [
-    ...QUICK_COMMANDS.filter((q) => {
-      if (q.label === 'npm install' || q.label === 'npm run dev') return hasPackageJson;
-      if (q.label === 'pip install -r') return hasRequirementsTxt;
-      return true;
-    }),
-    ...(hasRequirementsTxt
-      ? [
-          {
-            label: 'pip install --break',
-            cmd: 'pip3 install --break-system-packages -r requirements.txt'
-          }
-        ]
-      : [])
-  ];
+  const smartQuickCommands = QUICK_COMMANDS.filter((q) => {
+    if (q.label === 'npm install') return hasPackageJson;
+    if (q.label === 'npm init -y') return !hasPackageJson;
+    if (q.label === 'pip install -r') return hasRequirementsTxt;
+    return true;
+  });
 
   const isFirecracker = session?.sandboxMode === 'firecracker';
 
@@ -306,7 +302,8 @@ export function TerminalPanel({
       execTerminalCommand(session!.sessionId, {
         command: payload.command,
         cwd,
-        detached: payload.detached
+        detached: payload.detached,
+        autoSync: !payload.detached && commandLikelyMutatesFiles(payload.command)
       }),
     onSuccess: (res, vars) => {
       const r = res.result;
@@ -317,10 +314,24 @@ export function TerminalPanel({
       const nextLines: TerminalLine[] = [];
       if (r.stdout) nextLines.push({ kind: 'output', text: r.stdout });
       if (r.stderr) nextLines.push({ kind: 'error', text: r.stderr });
-      if (r.detached) {
+      if (/^\s*npm\s+(i|install)\s+init(\s|$)/i.test(vars.command)) {
         nextLines.push({
           kind: 'system',
-          text: `Background server started for "${vars.command}". Use the Port links above to preview.`
+          text: 'Tip: "npm i init" installs a tiny npm package named "init". To generate a full package.json, run "npm init -y" instead.'
+        });
+      }
+      if (r.synced && (r.synced.createdCount > 0 || r.synced.updatedCount > 0)) {
+        void queryClient.invalidateQueries({ queryKey: ['project-files', projectId] });
+        nextLines.push({
+          kind: 'system',
+          text: `[auto-synced ${r.synced.createdCount} added, ${r.synced.updatedCount} updated file(s) to Editor]`
+        });
+      }
+      if (r.detached) {
+        void queryClient.invalidateQueries({ queryKey: ['terminal-ports'] });
+        nextLines.push({
+          kind: 'system',
+          text: `Background server started for "${vars.command}". Open Live Preview once listening.`
         });
       } else if (r.exitCode !== 0 && r.exitCode !== null) {
         nextLines.push({
@@ -334,6 +345,36 @@ export function TerminalPanel({
     },
     onError: (err) => {
       const msg = err instanceof ApiClientError ? err.message : 'Command execution failed.';
+      setLines((prev) => [...prev, { kind: 'error', text: msg }]);
+      pushToast(msg, 'error');
+    }
+  });
+
+  const startDevMutation = useMutation({
+    mutationFn: () => startTerminalDevServer(session!.sessionId, {}),
+    onSuccess: (res) => {
+      const dev = res.dev;
+      void queryClient.invalidateQueries({ queryKey: ['terminal-ports'] });
+      if (dev.synced && (dev.synced.createdCount > 0 || dev.synced.updatedCount > 0)) {
+        void queryClient.invalidateQueries({ queryKey: ['project-files', projectId] });
+      }
+      setLines((prev) => [
+        ...prev,
+        { kind: 'output', text: dev.logs },
+        {
+          kind: 'system',
+          text: dev.ready
+            ? `Dev server LIVE on port :${dev.port} (${dev.url ?? ''}). Click Preview in the toolbar!`
+            : `Dev server launched (${dev.command}) — port :${dev.port} still starting.`
+        }
+      ]);
+      pushToast(
+        dev.ready ? `Dev server live on :${dev.port}!` : 'Dev server launched.',
+        dev.ready ? 'success' : 'info'
+      );
+    },
+    onError: (err) => {
+      const msg = err instanceof ApiClientError ? err.message : 'Unable to start dev server.';
       setLines((prev) => [...prev, { kind: 'error', text: msg }]);
       pushToast(msg, 'error');
     }
@@ -558,6 +599,16 @@ export function TerminalPanel({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/50 px-3 py-1 font-sans text-[11px]">
               <div className="flex flex-wrap items-center gap-1">
                 <span className="text-slate-500">Quick:</span>
+                {hasPackageJson || hasRequirementsTxt ? (
+                  <button
+                    type="button"
+                    disabled={execMutation.isPending || startDevMutation.isPending}
+                    onClick={() => startDevMutation.mutate()}
+                    className="rounded border border-emerald-500/50 bg-emerald-950/70 px-2 py-0.5 font-medium text-emerald-300 hover:bg-emerald-900 hover:text-white disabled:opacity-50"
+                  >
+                    {startDevMutation.isPending ? 'Starting Dev...' : 'Install & Start Dev'}
+                  </button>
+                ) : null}
                 {smartQuickCommands.map((q) => (
                   <button
                     key={q.label}

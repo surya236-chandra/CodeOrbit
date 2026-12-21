@@ -4,10 +4,14 @@ import {
   type InstallTerminalPackagesBody,
   MAX_SHELLS_PER_CONTAINER,
   type PushTerminalFilesBody,
+  type RemoveTerminalPackagesBody,
+  type StartDevServerBody,
   TERMINAL_DISCONNECT_GRACE_SEC,
   TERMINAL_MAX_LIFETIME_MIN,
+  type TerminalDevServerResultDto,
   type TerminalExecResultDto,
   type TerminalInstallPackagesResultDto,
+  type TerminalPortStatusDto,
   type TerminalPushFilesResultDto,
   type TerminalSessionDto,
   type TerminalSyncResultDto
@@ -42,7 +46,7 @@ function toTerminalDto(
     meta?: TerminalSandboxHandle | null;
   }
 ): TerminalSessionDto {
-  const isFirecracker = options.sandboxProvider !== null && options.meta !== null;
+  const isFirecracker = options.sandboxProvider !== null;
   return {
     sessionId: doc.sessionId,
     projectId: doc.projectId.toString(),
@@ -232,15 +236,181 @@ export class TerminalService {
     await doc.save();
 
     try {
-      return await this.sandboxProvider.execCommand(sessionId, {
+      const res = await this.sandboxProvider.execCommand(sessionId, {
         command: body.command,
         cwd: body.cwd,
         detached: body.detached
       });
+      if (body.autoSync && !body.detached && res.exitCode === 0 && this.filesBridge) {
+        try {
+          const files = await this.sandboxProvider.readWorkspaceFiles(
+            sessionId,
+            this.limits.maxFileKb
+          );
+          const synced = await this.filesBridge.syncExternalFilesInternal(
+            userId,
+            doc.projectId.toString(),
+            files
+          );
+          return { ...res, synced };
+        } catch {
+          return res;
+        }
+      }
+      return res;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Terminal command execution failed';
       throw new AppError('SERVICE_UNAVAILABLE', msg);
     }
+  }
+
+  async getPortStatus(
+    userId: string,
+    sessionId: string
+  ): Promise<{ ports: TerminalPortStatusDto[] }> {
+    this.assertEnabled();
+    if (!this.sandboxProvider) {
+      return { ports: [] };
+    }
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      return { ports: [] };
+    }
+    const ports = await this.sandboxProvider.checkListeningPorts(sessionId);
+    return { ports };
+  }
+
+  async startDevServer(
+    userId: string,
+    sessionId: string,
+    body: StartDevServerBody
+  ): Promise<TerminalDevServerResultDto> {
+    this.assertEnabled();
+    if (!this.sandboxProvider) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Live cloud terminal sandbox is not configured on this server'
+      );
+    }
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      const files = this.filesBridge
+        ? await this.filesBridge.getProjectFilesForExportInternal(doc.projectId.toString())
+        : [];
+      await this.sandboxProvider.createWorkspaceSandbox(
+        sessionId,
+        files.map((f) => ({ path: f.path, content: f.content }))
+      );
+    }
+
+    doc.status = 'active';
+    doc.disconnectedAt = null;
+    doc.lastActiveAt = new Date();
+    await doc.save();
+
+    const started = await this.sandboxProvider.startDevServer(sessionId, {
+      port: body.port,
+      forceInstall: body.forceInstall
+    });
+
+    let synced: TerminalSyncResultDto | null = null;
+    if (started.installedDeps && this.filesBridge) {
+      try {
+        const files = await this.sandboxProvider.readWorkspaceFiles(
+          sessionId,
+          this.limits.maxFileKb
+        );
+        synced = await this.filesBridge.syncExternalFilesInternal(
+          userId,
+          doc.projectId.toString(),
+          files
+        );
+      } catch {
+        synced = null;
+      }
+    }
+
+    return { ...started, synced };
+  }
+
+  async removePackagesInSandbox(
+    userId: string,
+    sessionId: string,
+    body: RemoveTerminalPackagesBody
+  ): Promise<TerminalInstallPackagesResultDto> {
+    this.assertEnabled();
+    if (!this.sandboxProvider) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Live cloud terminal sandbox is not configured on this server'
+      );
+    }
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      const files = this.filesBridge
+        ? await this.filesBridge.getProjectFilesForExportInternal(doc.projectId.toString())
+        : [];
+      await this.sandboxProvider.createWorkspaceSandbox(
+        sessionId,
+        files.map((f) => ({ path: f.path, content: f.content }))
+      );
+    }
+
+    doc.lastActiveAt = new Date();
+    await doc.save();
+
+    const removed = await this.sandboxProvider.uninstallPackages(sessionId, {
+      manager: body.manager,
+      packages: body.packages
+    });
+
+    let synced: TerminalSyncResultDto | null = null;
+    if (removed.exitCode === 0 && this.filesBridge) {
+      try {
+        const files = await this.sandboxProvider.readWorkspaceFiles(
+          sessionId,
+          this.limits.maxFileKb
+        );
+        synced = await this.filesBridge.syncExternalFilesInternal(
+          userId,
+          doc.projectId.toString(),
+          files
+        );
+      } catch {
+        synced = null;
+      }
+    }
+
+    return {
+      manager: body.manager,
+      packages: body.packages,
+      stdout: removed.stdout,
+      stderr: removed.stderr,
+      exitCode: removed.exitCode,
+      durationMs: removed.durationMs,
+      synced
+    };
   }
 
   async syncWorkspaceFromSandbox(

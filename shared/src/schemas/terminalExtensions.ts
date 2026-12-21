@@ -52,7 +52,8 @@ export const execTerminalCommandBodySchema = z
         'Working directory must remain inside /vercel/workspace'
       )
       .optional(),
-    detached: z.boolean().default(false)
+    detached: z.boolean().default(false),
+    autoSync: z.boolean().default(false)
   })
   .strict();
 
@@ -89,6 +90,33 @@ export interface TerminalExecResultDto {
   truncated: boolean;
   detached: boolean;
   previewUrls: TerminalPreviewUrlDto[];
+  synced?: TerminalSyncResultDto | null;
+}
+
+export const startDevServerBodySchema = z
+  .object({
+    port: z.number().int().min(1024).max(65535).optional(),
+    forceInstall: z.boolean().default(false)
+  })
+  .strict();
+
+export type StartDevServerBody = z.infer<typeof startDevServerBodySchema>;
+
+export interface TerminalPortStatusDto {
+  port: number;
+  url: string;
+  listening: boolean;
+}
+
+export interface TerminalDevServerResultDto {
+  ready: boolean;
+  port: number;
+  url: string | null;
+  installedDeps: boolean;
+  command: string;
+  logs: string;
+  ports: TerminalPortStatusDto[];
+  synced?: TerminalSyncResultDto | null;
 }
 
 export interface TerminalSyncResultDto {
@@ -157,6 +185,15 @@ export interface TerminalInstallPackagesResultDto {
   durationMs: number;
   synced: TerminalSyncResultDto | null;
 }
+
+export const removeTerminalPackagesBodySchema = z
+  .object({
+    manager: z.enum(PACKAGE_MANAGERS),
+    packages: z.array(safePackageSpecSchema).min(1).max(10)
+  })
+  .strict();
+
+export type RemoveTerminalPackagesBody = z.infer<typeof removeTerminalPackagesBodySchema>;
 
 // ======================== DECLARATIVE EXTENSIONS (Phase 7.2 / ADR-007) ========================
 

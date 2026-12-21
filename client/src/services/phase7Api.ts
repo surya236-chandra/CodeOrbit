@@ -4,8 +4,12 @@ import type {
   ExtensionConflict,
   InstallTerminalPackagesBody,
   PushTerminalFilesBody,
+  RemoveTerminalPackagesBody,
+  StartDevServerBody,
+  TerminalDevServerResultDto,
   TerminalExecResultDto,
   TerminalInstallPackagesResultDto,
+  TerminalPortStatusDto,
   TerminalPushFilesResultDto,
   TerminalSessionDto,
   TerminalSyncResultDto
@@ -68,6 +72,32 @@ export async function installTerminalPackages(
   body: InstallTerminalPackagesBody
 ): Promise<{ install: TerminalInstallPackagesResultDto }> {
   return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/packages`, {
+    method: 'POST',
+    body
+  });
+}
+
+export async function removeTerminalPackages(
+  sessionId: string,
+  body: RemoveTerminalPackagesBody
+): Promise<{ remove: TerminalInstallPackagesResultDto }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/packages`, {
+    method: 'DELETE',
+    body
+  });
+}
+
+export async function fetchTerminalPorts(
+  sessionId: string
+): Promise<{ ports: TerminalPortStatusDto[] }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/ports`);
+}
+
+export async function startTerminalDevServer(
+  sessionId: string,
+  body: Partial<StartDevServerBody> = {}
+): Promise<{ dev: TerminalDevServerResultDto }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/start-dev`, {
     method: 'POST',
     body
   });

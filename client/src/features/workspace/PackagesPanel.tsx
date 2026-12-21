@@ -1,13 +1,15 @@
 import type { FileRecord, PackageManagerId, TerminalSessionDto } from '@codeorbit/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Package, Plus } from 'lucide-react';
+import { Loader2, Package, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, type ReactElement, useMemo, useState } from 'react';
 import { ApiClientError } from '../../services/apiClient';
 import {
   createTerminalSession,
+  execTerminalCommand,
+  fetchTerminalSessions,
   installTerminalPackages,
-  terminateTerminalSession,
-  fetchTerminalSessions
+  removeTerminalPackages,
+  terminateTerminalSession
 } from '../../services/phase7Api';
 import { Button } from '../../shared-ui/Primitives';
 import { useToast } from '../../shared-ui/ToastProvider';
@@ -18,6 +20,7 @@ const POPULAR_PY_PACKAGES = ['fastapi', 'uvicorn', 'requests', 'flask', 'pydanti
 interface ParsedDeps {
   npmDeps: Array<{ name: string; version: string; dev: boolean }>;
   pyDeps: string[];
+  hasPackageJson: boolean;
 }
 
 function parseProjectDependencies(files: FileRecord[]): ParsedDeps {
@@ -52,7 +55,7 @@ function parseProjectDependencies(files: FileRecord[]): ParsedDeps {
     }
   }
 
-  return { npmDeps, pyDeps };
+  return { npmDeps, pyDeps, hasPackageJson: Boolean(pkgFile) };
 }
 
 export function PackagesPanel({
@@ -83,23 +86,43 @@ export function PackagesPanel({
 
   const parsed = useMemo(() => parseProjectDependencies(files), [files]);
 
+  const ensureSession = async (): Promise<TerminalSessionDto> => {
+    if (activeSession) return activeSession;
+    const existing = await fetchTerminalSessions();
+    const sameProj = existing.sessions.find((s) => s.projectId === projectId);
+    if (sameProj) {
+      onSessionReady(sameProj);
+      return sameProj;
+    }
+    for (const other of existing.sessions) {
+      await terminateTerminalSession(other.sessionId);
+    }
+    const created = await createTerminalSession(projectId);
+    onSessionReady(created.session);
+    return created.session;
+  };
+
+  const initPkgMutation = useMutation({
+    mutationFn: async () => {
+      const sess = await ensureSession();
+      return execTerminalCommand(sess.sessionId, {
+        command: 'npm init -y',
+        autoSync: true
+      });
+    },
+    onSuccess: () => {
+      setLastLog('Initialized complete package.json via npm init -y.');
+      void queryClient.invalidateQueries({ queryKey: ['project-files', projectId] });
+      pushToast('Created package.json cleanly.', 'success');
+    },
+    onError: (err) => {
+      pushToast(err instanceof ApiClientError ? err.message : 'npm init failed.', 'error');
+    }
+  });
+
   const installMutation = useMutation({
     mutationFn: async (specs: string[]) => {
-      let targetSession = activeSession;
-      if (!targetSession) {
-        const existing = await fetchTerminalSessions();
-        const sameProj = existing.sessions.find((s) => s.projectId === projectId);
-        if (sameProj) {
-          targetSession = sameProj;
-        } else {
-          for (const other of existing.sessions) {
-            await terminateTerminalSession(other.sessionId);
-          }
-          const created = await createTerminalSession(projectId);
-          targetSession = created.session;
-        }
-        onSessionReady(targetSession);
-      }
+      const targetSession = await ensureSession();
       return installTerminalPackages(targetSession.sessionId, {
         manager,
         packages: specs,
@@ -130,6 +153,25 @@ export function PackagesPanel({
     }
   });
 
+  const removeMutation = useMutation({
+    mutationFn: async ({ mgr, pkg }: { mgr: PackageManagerId; pkg: string }) => {
+      const targetSession = await ensureSession();
+      return removeTerminalPackages(targetSession.sessionId, {
+        manager: mgr,
+        packages: [pkg]
+      });
+    },
+    onSuccess: (res) => {
+      const out = res.remove;
+      setLastLog(`Removed ${out.packages.join(', ')} (${out.durationMs}ms)`);
+      void queryClient.invalidateQueries({ queryKey: ['project-files', projectId] });
+      pushToast(`Removed ${out.packages.join(', ')}.`, 'info');
+    },
+    onError: (err) => {
+      pushToast(err instanceof ApiClientError ? err.message : 'Package removal failed.', 'error');
+    }
+  });
+
   const handleInstall = (e: FormEvent) => {
     e.preventDefault();
     const specs = pkgInput
@@ -141,6 +183,7 @@ export function PackagesPanel({
   };
 
   const quickChips = manager === 'pip' ? POPULAR_PY_PACKAGES : POPULAR_JS_PACKAGES;
+  const busy = installMutation.isPending || removeMutation.isPending || initPkgMutation.isPending;
 
   return (
     <aside
@@ -164,20 +207,31 @@ export function PackagesPanel({
         </select>
       </div>
 
+      {!parsed.hasPackageJson && manager !== 'pip' ? (
+        <Button
+          variant="secondary"
+          className="mt-2.5 w-full py-1.5 text-xs"
+          disabled={busy}
+          onClick={() => initPkgMutation.mutate()}
+        >
+          {initPkgMutation.isPending ? 'Initializing...' : 'Initialize package.json (npm init -y)'}
+        </Button>
+      ) : null}
+
       <form onSubmit={handleInstall} className="mt-3 space-y-2">
         <div className="flex gap-1">
           <input
             aria-label="Add package"
             placeholder={manager === 'pip' ? 'e.g. requests, numpy' : 'e.g. axios, lucide-react'}
             value={pkgInput}
-            disabled={installMutation.isPending}
+            disabled={busy}
             onChange={(e) => setPkgInput(e.target.value)}
             className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white placeholder:text-slate-500"
           />
           <Button
             type="submit"
             className="px-2 py-1.5 text-xs"
-            disabled={installMutation.isPending || !pkgInput.trim()}
+            disabled={busy || !pkgInput.trim()}
             aria-label="Install package"
           >
             {installMutation.isPending ? (
@@ -204,7 +258,7 @@ export function PackagesPanel({
             <button
               key={chip}
               type="button"
-              disabled={installMutation.isPending}
+              disabled={busy}
               onClick={() => installMutation.mutate([chip])}
               className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300 hover:border-sky-500 hover:text-white disabled:opacity-50"
             >
@@ -230,13 +284,29 @@ export function PackagesPanel({
               {parsed.npmDeps.map((d) => (
                 <li
                   key={`${d.dev ? 'dev' : 'prod'}:${d.name}`}
-                  className="flex items-center justify-between rounded bg-slate-900/70 px-2 py-1 text-[11px]"
+                  className="group flex items-center justify-between rounded bg-slate-900/70 px-2 py-1 text-[11px]"
                 >
                   <span className="truncate font-medium text-slate-200">{d.name}</span>
-                  <span className="ml-2 shrink-0 font-mono text-[10px] text-slate-400">
-                    {d.version}
-                    {d.dev ? ' (dev)' : ''}
-                  </span>
+                  <div className="ml-2 flex shrink-0 items-center gap-1.5">
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {d.version}
+                      {d.dev ? ' (dev)' : ''}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Remove ${d.name}`}
+                      onClick={() =>
+                        removeMutation.mutate({
+                          mgr: manager === 'pnpm' ? 'pnpm' : 'npm',
+                          pkg: d.name
+                        })
+                      }
+                      className="text-slate-500 opacity-0 hover:text-red-400 group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -249,24 +319,34 @@ export function PackagesPanel({
               requirements.txt ({parsed.pyDeps.length})
             </p>
             <ul className="space-y-1">
-              {parsed.pyDeps.map((line) => (
-                <li
-                  key={line}
-                  className="truncate rounded bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-200"
-                >
-                  {line}
-                </li>
-              ))}
+              {parsed.pyDeps.map((line) => {
+                const basePkg = line.split(/[=<>~![\s]/)[0] ?? line;
+                return (
+                  <li
+                    key={line}
+                    className="group flex items-center justify-between rounded bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-200"
+                  >
+                    <span className="truncate">{line}</span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Remove ${basePkg}`}
+                      onClick={() => removeMutation.mutate({ mgr: 'pip', pkg: basePkg })}
+                      className="ml-2 shrink-0 text-slate-500 opacity-0 hover:text-red-400 group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ) : null}
 
-        {parsed.npmDeps.length === 0 && parsed.pyDeps.length === 0 ? (
-          <p className="text-[11px] text-slate-500">
-            No dependencies declared yet. Add any npm, pnpm, or pip package above to install
-            directly in your Firecracker sandbox.
-          </p>
-        ) : null}
+        <p className="text-[10px] leading-relaxed text-slate-500">
+          Full installed modules live inside <code>node_modules</code> / Python site-packages inside
+          your Firecracker VM (excluded from your 25 MB source-file explorer for speed).
+        </p>
       </div>
     </aside>
   );

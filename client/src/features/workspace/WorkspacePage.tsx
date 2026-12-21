@@ -191,6 +191,23 @@ export default function WorkspacePage(): ReactElement {
     staleTime: 30_000
   });
 
+  // Reset project-scoped terminal handle & apply smart layout when switching projects
+  const layoutInitializedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    setActiveTerminalSession(null);
+  }, [projectId]);
+
+  useEffect(() => {
+    const project = projectQuery.data?.project;
+    if (!project || layoutInitializedForRef.current === project.id) return;
+    layoutInitializedForRef.current = project.id;
+    const isFramework = inferDefaultPort(project.template) !== undefined;
+    if (isFramework && !isMobileViewport) {
+      setRunPanelCollapsed(true);
+      setShowPreview(true);
+    }
+  }, [isMobileViewport, projectQuery.data?.project]);
+
   useEffect(() => {
     if (activeTerminalSession || !terminalSessionsQuery.data) return;
     const match = terminalSessionsQuery.data.sessions.find((s) => s.projectId === projectId);
@@ -1142,6 +1159,10 @@ export default function WorkspacePage(): ReactElement {
                 activeFilePath={activeFile?.path ?? null}
                 collapsed={runPanelCollapsed}
                 onToggleCollapse={() => setRunPanelCollapsed((prev) => !prev)}
+                onOpenLivePreview={() => {
+                  setShowPreview(true);
+                  setShowTerminal(true);
+                }}
                 onBeforeRun={async () => {
                   if (activeFile && activeFile.id in workspace.dirtyByFileId) {
                     await flushSaveFile(
@@ -1170,8 +1191,10 @@ export default function WorkspacePage(): ReactElement {
             <ErrorBoundary label="Live Preview">
               <PreviewPanel
                 projectId={project.id}
-                livePreviewUrls={activeTerminalSession?.previewUrls ?? []}
+                files={files}
+                activeSession={activeTerminalSession}
                 defaultPort={inferDefaultPort(project.template)}
+                onSessionReady={(s) => setActiveTerminalSession(s)}
                 onClose={() => setShowPreview(false)}
               />
             </ErrorBoundary>

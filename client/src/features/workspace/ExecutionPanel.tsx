@@ -37,6 +37,7 @@ export interface ExecutionPanelProps {
   files: FileRecord[];
   activeFilePath: string | null;
   onBeforeRun?: () => Promise<void>;
+  onOpenLivePreview?: () => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
 }
@@ -92,6 +93,7 @@ export function ExecutionPanel({
   files,
   activeFilePath,
   onBeforeRun,
+  onOpenLivePreview,
   collapsed,
   onToggleCollapse
 }: ExecutionPanelProps): ReactElement {
@@ -136,6 +138,21 @@ export function ExecutionPanel({
 
   const executionFeatureEnabled = featuresQuery.data?.FEATURE_EXECUTION ?? false;
 
+  const isWebFrameworkProject = useMemo(
+    () =>
+      files.some((f) => {
+        const lower = f.path.toLowerCase();
+        if (lower === 'package.json') {
+          return /"(vite|next|react|vue|svelte|express)"/i.test(f.content);
+        }
+        if (lower === 'requirements.txt') {
+          return /(fastapi|uvicorn|flask)/i.test(f.content);
+        }
+        return false;
+      }),
+    [files]
+  );
+
   // Auto-align selected language when user switches to a .py/.java/.cpp/.js file
   useEffect(() => {
     const inferred = detectLanguageFromFilePath(activeFilePath);
@@ -144,9 +161,14 @@ export function ExecutionPanel({
     }
   }, [activeFilePath]);
 
-  // Keep entryFile synchronized to a runnable code file (never defaulting to README.md if code files exist)
+  // Keep entryFile synchronized to a runnable code file (skipping README.md & bundler configs)
   useEffect(() => {
-    const isCodeFile = (p: string) => /\.(js|mjs|cjs|ts|tsx|py|java|cpp|cc|cxx)$/i.test(p);
+    const isConfigFile = (p: string) =>
+      /(^|\/)(vite|next|tailwind|postcss|eslint|prettier|babel|jest|vitest)\.config\.[a-z]+$/i.test(
+        p
+      );
+    const isCodeFile = (p: string) =>
+      /\.(js|mjs|cjs|jsx|ts|tsx|py|java|cpp|cc|cxx)$/i.test(p) && !isConfigFile(p);
     if (
       selectedEntryFile &&
       files.some((f) => f.path === selectedEntryFile) &&
@@ -163,7 +185,7 @@ export function ExecutionPanel({
       return;
     }
     const preferred =
-      files.find((f) => /^(src\/)?(index|main)\.(js|py|java|cpp)$/i.test(f.path)) ??
+      files.find((f) => /^(src\/)?(index|main|server|app)\.(js|ts|py|java|cpp)$/i.test(f.path)) ??
       files.find((f) => isCodeFile(f.path)) ??
       files[0];
     if (preferred) {
@@ -378,6 +400,21 @@ export function ExecutionPanel({
       {!collapsed ? (
         <div className="flex flex-1 flex-col overflow-hidden">
           {/* Status Notices */}
+          {isWebFrameworkProject && onOpenLivePreview ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-950/60 px-3 py-1.5 text-sky-200">
+              <span>
+                Web framework project detected (uses npm/pip packages & dev server). Launch Live
+                Preview for hot-reload, or use Run for standalone single-file scripts.
+              </span>
+              <Button
+                variant="secondary"
+                className="px-2 py-0.5 text-[11px]"
+                onClick={onOpenLivePreview}
+              >
+                Open Live Preview
+              </Button>
+            </div>
+          ) : null}
           {!executionFeatureEnabled ? (
             <div className="flex items-center gap-2 bg-amber-950/60 px-3 py-1.5 text-amber-200">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -448,9 +485,21 @@ export function ExecutionPanel({
             ) : null}
 
             {activeTab === 'stderr' ? (
-              <pre className="whitespace-pre-wrap break-words text-red-300">
-                {currentJob?.stderr || '(no compiler or runtime errors)'}
-              </pre>
+              <div className="space-y-2">
+                <pre className="whitespace-pre-wrap break-words text-red-300">
+                  {currentJob?.stderr || '(no compiler or runtime errors)'}
+                </pre>
+                {currentJob?.stderr &&
+                /(ERR_MODULE_NOT_FOUND|Cannot find package|ModuleNotFoundError|Cannot find module)/i.test(
+                  currentJob.stderr
+                ) ? (
+                  <p className="rounded border border-sky-500/30 bg-sky-950/40 p-2 font-sans text-sky-200">
+                    Tip: Installed npm/pip packages live inside your Workspace Terminal Firecracker
+                    VM. Run your file from <strong>Terminal</strong> or click{' '}
+                    <strong>Preview → Install &amp; Start Dev Server</strong>.
+                  </p>
+                ) : null}
+              </div>
             ) : null}
 
             {activeTab === 'stdin' ? (

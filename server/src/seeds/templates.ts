@@ -230,6 +230,33 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
           '/** @type {import("next").NextConfig} */\nconst nextConfig = {};\nexport default nextConfig;\n'
       },
       {
+        path: 'tsconfig.json',
+        content:
+          JSON.stringify(
+            {
+              compilerOptions: {
+                target: 'ES2022',
+                lib: ['dom', 'dom.iterable', 'esnext'],
+                allowJs: true,
+                skipLibCheck: true,
+                strict: false,
+                noEmit: true,
+                esModuleInterop: true,
+                module: 'esnext',
+                moduleResolution: 'bundler',
+                resolveJsonModule: true,
+                isolatedModules: true,
+                jsx: 'preserve',
+                plugins: [{ name: 'next' }]
+              },
+              include: ['next-env.d.ts', '**/*.ts', '**/*.tsx'],
+              exclude: ['node_modules']
+            },
+            null,
+            2
+          ) + '\n'
+      },
+      {
         path: 'app/layout.tsx',
         content:
           "import type { ReactNode } from 'react';\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body style={{ margin: 0, fontFamily: 'system-ui', background: '#090d16', color: '#f8fafc' }}>\n        {children}\n      </body>\n    </html>\n  );\n}\n"
@@ -569,7 +596,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
               version: '0.1.0',
               type: 'module',
               scripts: {
-                dev: 'vite --host 0.0.0.0 --port 5173',
+                dev: "sh -c 'node server/index.js & exec vite --host 0.0.0.0 --port 5173'",
                 api: 'node server/index.js',
                 build: 'vite build'
               },

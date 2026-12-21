@@ -1,11 +1,33 @@
-import type { PreviewTokenDto, TerminalPreviewUrlDto } from '@codeorbit/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ExternalLink, Eye, Globe, RefreshCw, X } from 'lucide-react';
+import type {
+  FileRecord,
+  PreviewTokenDto,
+  TerminalPortStatusDto,
+  TerminalSessionDto
+} from '@codeorbit/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  ExternalLink,
+  Eye,
+  Loader2,
+  Play,
+  RefreshCw,
+  Rocket,
+  X
+} from 'lucide-react';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiClientError } from '../../services/apiClient';
 import { createPreviewToken } from '../../services/devtoolsApi';
 import { fetchFeatureFlags } from '../../services/executionApi';
+import {
+  createTerminalSession,
+  fetchTerminalPorts,
+  fetchTerminalSessions,
+  startTerminalDevServer,
+  terminateTerminalSession
+} from '../../services/phase7Api';
 import { Button } from '../../shared-ui/Primitives';
+import { useToast } from '../../shared-ui/ToastProvider';
 
 interface ConsoleEntry {
   level: string;
@@ -28,45 +50,42 @@ function sanitizeLivePreviewBase(rawUrl: string): string | null {
 
 export function PreviewPanel({
   projectId,
-  livePreviewUrls = [],
+  files = [],
+  activeSession,
   defaultPort,
+  onSessionReady,
   onClose
 }: {
   projectId: string;
-  livePreviewUrls?: TerminalPreviewUrlDto[];
+  files?: FileRecord[];
+  activeSession: TerminalSessionDto | null;
   defaultPort?: number;
+  onSessionReady?: (session: TerminalSessionDto) => void;
   onClose: () => void;
 }): ReactElement {
-  const verifiedLiveUrls = useMemo(
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
+
+  const isFrameworkProject = useMemo(
     () =>
-      livePreviewUrls
-        .map((p) => {
-          const safeOrigin = sanitizeLivePreviewBase(p.url);
-          return safeOrigin ? { port: p.port, url: safeOrigin } : null;
-        })
-        .filter((p): p is TerminalPreviewUrlDto => p !== null),
-    [livePreviewUrls]
+      Boolean(defaultPort) ||
+      files.some((f) => {
+        const lower = f.path.toLowerCase();
+        return lower === 'package.json' || lower === 'requirements.txt';
+      }),
+    [defaultPort, files]
   );
 
   const [mode, setMode] = useState<'live' | 'static'>(() =>
-    verifiedLiveUrls.length > 0 ? 'live' : 'static'
+    isFrameworkProject ? 'live' : 'static'
   );
-  const [selectedPort, setSelectedPort] = useState<number>(
-    () => defaultPort ?? verifiedLiveUrls[0]?.port ?? 5173
-  );
+  const [selectedPort, setSelectedPort] = useState<number>(() => defaultPort ?? 5173);
   const [livePath, setLivePath] = useState('/');
   const [preview, setPreview] = useState<PreviewTokenDto | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [consoleLogs, setConsoleLogs] = useState<ConsoleEntry[]>([]);
+  const [startupLogs, setStartupLogs] = useState<string>('');
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-
-  useEffect(() => {
-    if (verifiedLiveUrls.length > 0 && !verifiedLiveUrls.some((p) => p.port === selectedPort)) {
-      const preferred =
-        verifiedLiveUrls.find((p) => p.port === defaultPort) ?? verifiedLiveUrls[0]!;
-      setSelectedPort(preferred.port);
-    }
-  }, [defaultPort, selectedPort, verifiedLiveUrls]);
 
   const featuresQuery = useQuery({
     queryKey: ['feature-flags'],
@@ -74,6 +93,96 @@ export function PreviewPanel({
     staleTime: 60_000
   });
   const previewEnabled = featuresQuery.data?.FEATURE_PREVIEW ?? false;
+  const terminalEnabled = featuresQuery.data?.FEATURE_TERMINAL ?? false;
+
+  const portsQuery = useQuery({
+    queryKey: ['terminal-ports', activeSession?.sessionId],
+    queryFn: () => fetchTerminalPorts(activeSession!.sessionId),
+    enabled: mode === 'live' && Boolean(activeSession?.sessionId),
+    refetchInterval: (query) => {
+      const list = query.state.data?.ports ?? [];
+      return list.some((p) => p.listening) ? 15_000 : 4_000;
+    }
+  });
+
+  const verifiedPorts = useMemo<TerminalPortStatusDto[]>(() => {
+    const polled = portsQuery.data?.ports ?? [];
+    if (polled.length > 0) {
+      return polled
+        .map((p) => {
+          const safeOrigin = sanitizeLivePreviewBase(p.url);
+          return safeOrigin ? { ...p, url: safeOrigin } : null;
+        })
+        .filter((p): p is TerminalPortStatusDto => p !== null);
+    }
+    return (activeSession?.previewUrls ?? [])
+      .map((p) => {
+        const safeOrigin = sanitizeLivePreviewBase(p.url);
+        return safeOrigin ? { port: p.port, url: safeOrigin, listening: false } : null;
+      })
+      .filter((p): p is TerminalPortStatusDto => p !== null);
+  }, [activeSession?.previewUrls, portsQuery.data?.ports]);
+
+  // Automatically snap selectedPort to an actually listening port (or template's defaultPort)
+  useEffect(() => {
+    if (verifiedPorts.length === 0) return;
+    const current = verifiedPorts.find((p) => p.port === selectedPort);
+    if (current?.listening) return;
+    const anyListening = verifiedPorts.find((p) => p.listening);
+    if (anyListening) {
+      setSelectedPort(anyListening.port);
+      return;
+    }
+    if (defaultPort && verifiedPorts.some((p) => p.port === defaultPort)) {
+      setSelectedPort(defaultPort);
+    }
+  }, [defaultPort, selectedPort, verifiedPorts]);
+
+  const startDevMutation = useMutation({
+    mutationFn: async (forceInstall: boolean) => {
+      let target = activeSession;
+      if (!target) {
+        const existing = await fetchTerminalSessions();
+        const match = existing.sessions.find((s) => s.projectId === projectId);
+        if (match) {
+          target = match;
+        } else {
+          for (const other of existing.sessions) {
+            await terminateTerminalSession(other.sessionId);
+          }
+          const created = await createTerminalSession(projectId);
+          target = created.session;
+        }
+        onSessionReady?.(target);
+      }
+      return startTerminalDevServer(target.sessionId, {
+        ...(defaultPort ? { port: defaultPort } : {}),
+        forceInstall
+      });
+    },
+    onSuccess: (res) => {
+      const dev = res.dev;
+      setStartupLogs(dev.logs);
+      setSelectedPort(dev.port);
+      setReloadNonce((n) => n + 1);
+      void queryClient.invalidateQueries({ queryKey: ['terminal-ports'] });
+      void queryClient.invalidateQueries({ queryKey: ['terminal-sessions'] });
+      if (dev.synced && (dev.synced.createdCount > 0 || dev.synced.updatedCount > 0)) {
+        void queryClient.invalidateQueries({ queryKey: ['project-files', projectId] });
+      }
+      pushToast(
+        dev.ready
+          ? `Live dev server ready on port :${dev.port}!`
+          : `Dev server started (${dev.command}) — check startup logs below.`,
+        dev.ready ? 'success' : 'info'
+      );
+    },
+    onError: (err) => {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to start dev server.';
+      setStartupLogs(msg);
+      pushToast(msg, 'error');
+    }
+  });
 
   const mintMutation = useMutation({
     mutationFn: () => createPreviewToken(projectId),
@@ -121,9 +230,13 @@ export function PreviewPanel({
   }, [preview]);
 
   const activeLiveEntry =
-    verifiedLiveUrls.find((p) => p.port === selectedPort) ?? verifiedLiveUrls[0];
+    verifiedPorts.find((p) => p.port === selectedPort) ??
+    verifiedPorts.find((p) => p.listening) ??
+    verifiedPorts[0] ??
+    null;
   const normalizedPath = livePath.startsWith('/') ? livePath : `/${livePath}`;
   const fullLiveUrl = activeLiveEntry ? `${activeLiveEntry.url}${normalizedPath}` : null;
+  const isPortListening = Boolean(activeLiveEntry?.listening);
 
   return (
     <aside
@@ -160,6 +273,7 @@ export function PreviewPanel({
             className="px-2 py-1 text-xs"
             onClick={() => {
               if (mode === 'live') {
+                void portsQuery.refetch();
                 setReloadNonce((n) => n + 1);
               } else if (previewEnabled) {
                 mintMutation.mutate();
@@ -181,9 +295,9 @@ export function PreviewPanel({
       </div>
 
       {mode === 'live' ? (
-        fullLiveUrl ? (
-          <>
-            {/* Live Dev Server Address Bar (TC-SEC-P9-03: origin locked to verified *.vercel.run VM port) */}
+        <>
+          {/* Address & Port Bar (TC-SEC-P9-03: origin strictly locked to verified *.vercel.run VM port) */}
+          {verifiedPorts.length > 0 ? (
             <div className="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900/70 px-2.5 py-1.5">
               <select
                 aria-label="Preview port"
@@ -191,9 +305,9 @@ export function PreviewPanel({
                 onChange={(e) => setSelectedPort(Number(e.target.value))}
                 className="rounded border border-slate-700 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-sky-300"
               >
-                {verifiedLiveUrls.map((p) => (
+                {verifiedPorts.map((p) => (
                   <option key={p.port} value={p.port}>
-                    :{p.port}
+                    :{p.port} {p.listening ? '● Live' : '(idle)'}
                   </option>
                 ))}
               </select>
@@ -204,16 +318,21 @@ export function PreviewPanel({
                 placeholder="/"
                 className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-slate-200"
               />
-              <a
-                href={fullLiveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-                title="Open live preview in new tab"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              {fullLiveUrl && isPortListening ? (
+                <a
+                  href={fullLiveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  title="Open live preview in new tab"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
             </div>
+          ) : null}
+
+          {fullLiveUrl && isPortListening ? (
             <iframe
               key={`${fullLiveUrl}-${reloadNonce}`}
               title="CodeOrbit Firecracker Dev Server Preview"
@@ -221,26 +340,68 @@ export function PreviewPanel({
               referrerPolicy="no-referrer"
               className="flex-1 bg-white"
             />
-          </>
-        ) : (
-          <div className="space-y-3 p-4 text-slate-300">
-            <div className="flex items-center gap-2 font-semibold text-white">
-              <Globe className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              <span>Start your dev server in Terminal</span>
+          ) : (
+            <div className="flex flex-1 flex-col justify-between overflow-y-auto p-5">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Rocket className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  <span>
+                    {startDevMutation.isPending
+                      ? 'Starting Live Dev Server...'
+                      : 'Launch Live Dev Server'}
+                  </span>
+                </div>
+                <p className="leading-relaxed text-slate-400">
+                  {startDevMutation.isPending
+                    ? 'Booting Firecracker VM, installing dependencies (npm / pip), and waiting for the port to bind cleanly...'
+                    : `No server is listening on port :${selectedPort} yet. Click below to automatically install dependencies and start your dev server — edits saved in Monaco will hot-reload live!`}
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="primary"
+                    disabled={!terminalEnabled || startDevMutation.isPending}
+                    onClick={() => startDevMutation.mutate(false)}
+                  >
+                    {startDevMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <span>Installing & Starting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Install & Start Dev Server</span>
+                      </>
+                    )}
+                  </Button>
+                  {activeSession && !startDevMutation.isPending ? (
+                    <Button variant="secondary" onClick={() => startDevMutation.mutate(true)}>
+                      Reinstall & Restart
+                    </Button>
+                  ) : null}
+                </div>
+
+                {startupLogs ? (
+                  <div className="rounded-lg border border-slate-800 bg-[#070b14] p-2.5">
+                    <div className="mb-1 text-[10px] font-semibold uppercase text-slate-400">
+                      Dev Server Startup Logs
+                    </div>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-slate-300">
+                      {startupLogs}
+                    </pre>
+                  </div>
+                ) : null}
+              </div>
+
+              <p className="mt-4 text-[11px] text-slate-500">
+                Supports React / Vite / Vue / Svelte (<code>:5173</code>), Next.js / Express (
+                <code>:3000</code>), and Python FastAPI / Flask (<code>:8000</code>). For plain
+                HTML/CSS/JS files, switch to <strong>Static HTML</strong> above.
+              </p>
             </div>
-            <p className="text-slate-400">
-              Open <strong>Terminal</strong>, click <strong>Start Live Terminal</strong>, install
-              dependencies (<code>npm install</code> or{' '}
-              <code>pip3 install -r requirements.txt</code>
-              ), and start your server in <strong>Background (Dev Server)</strong> mode.
-            </p>
-            <p className="text-[11px] text-slate-500">
-              Ports <code>:5173</code> (Vite / React / Vue / Svelte), <code>:3000</code> (Next.js /
-              Express), and <code>:8000</code> (FastAPI / Flask) will automatically appear here for
-              live preview!
-            </p>
-          </div>
-        )
+          )}
+        </>
       ) : !previewEnabled ? (
         <div className="flex items-start gap-2 bg-amber-950/60 p-3 text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

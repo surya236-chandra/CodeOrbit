@@ -95,7 +95,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  const server = createHttpServer(app, { requestTimeoutMs: 120000 });
+  const server = createHttpServer(app, { requestTimeoutMs: 180000 });
   const executionSocket = attachExecutionSocket({
     httpServer: server,
     clientOrigin: env.CLIENT_ORIGIN,

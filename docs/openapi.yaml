@@ -257,6 +257,23 @@ paths:
         '200': { description: Package install output and sync summary }
         '400': { description: VALIDATION_FAILED }
         '404': { description: NOT_FOUND }
+    delete:
+      summary: Uninstall validated npm/pnpm/pip packages from Firecracker VM and auto-sync manifests
+      responses:
+        '200': { description: Package removal output }
+        '404': { description: NOT_FOUND }
+  /terminal/sessions/{sessionId}/ports:
+    get:
+      summary: Probe live TCP listening status of exposed Firecracker dev-server ports (3000, 5173, 8000)
+      responses:
+        '200': { description: Port listening statuses }
+        '404': { description: NOT_FOUND }
+  /terminal/sessions/{sessionId}/start-dev:
+    post:
+      summary: Auto-install missing dependencies, launch framework dev server, and wait until port is listening
+      responses:
+        '200': { description: Ready status, port, live URL, and startup logs }
+        '404': { description: NOT_FOUND }
   /extensions:
     get:
       summary: List declarative v1 extensions catalog (zero executable JS per ADR-007)

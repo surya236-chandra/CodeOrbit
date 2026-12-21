@@ -4,6 +4,8 @@ import {
   installTerminalPackagesBodySchema,
   openTerminalShellBodySchema,
   pushTerminalFilesBodySchema,
+  removeTerminalPackagesBodySchema,
+  startDevServerBodySchema,
   terminalSessionIdParamsSchema
 } from '@codeorbit/shared';
 import {
@@ -184,6 +186,43 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
     }
   );
 
+  router.get(
+    '/terminal/sessions/:sessionId/ports',
+    options.requireAuth,
+    readLimit,
+    validate({ params: terminalSessionIdParamsSchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const status = await service.getPortStatus(req.auth.userId, String(req.params.sessionId));
+        sendSuccess(res, status, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/terminal/sessions/:sessionId/start-dev',
+    options.requireAuth,
+    requireCsrf,
+    writeLimit,
+    validate({ params: terminalSessionIdParamsSchema, body: startDevServerBodySchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const dev = await service.startDevServer(
+          req.auth.userId,
+          String(req.params.sessionId),
+          req.body
+        );
+        sendSuccess(res, { dev }, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   router.post(
     '/terminal/sessions/:sessionId/packages',
     options.requireAuth,
@@ -199,6 +238,27 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
           req.body
         );
         sendSuccess(res, { install }, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.delete(
+    '/terminal/sessions/:sessionId/packages',
+    options.requireAuth,
+    requireCsrf,
+    writeLimit,
+    validate({ params: terminalSessionIdParamsSchema, body: removeTerminalPackagesBodySchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const remove = await service.removePackagesInSandbox(
+          req.auth.userId,
+          String(req.params.sessionId),
+          req.body
+        );
+        sendSuccess(res, { remove }, 200);
       } catch (err) {
         next(err);
       }

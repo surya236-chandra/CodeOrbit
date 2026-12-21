@@ -110,6 +110,38 @@ function createMockTerminalProvider() {
         durationMs: 40
       };
     },
+    async uninstallPackages(_sessionId, input) {
+      return {
+        stdout: `removed ${input.packages.join(' ')} via ${input.manager}\n`,
+        stderr: '',
+        exitCode: 0,
+        durationMs: 20
+      };
+    },
+    async checkListeningPorts(sessionId) {
+      const vm = active.get(sessionId);
+      if (!vm) return [];
+      return vm.previewUrls.map((p) => ({ port: p.port, url: p.url, listening: p.port === 5173 }));
+    },
+    async startDevServer(sessionId, opts) {
+      const vm = active.get(sessionId);
+      if (!vm) throw new Error('Sandbox not found');
+      const port = opts?.port ?? 5173;
+      const entry = vm.previewUrls.find((p) => p.port === port) ?? vm.previewUrls[0]!;
+      return {
+        ready: true,
+        port: entry.port,
+        url: entry.url,
+        installedDeps: true,
+        command: 'npm run dev',
+        logs: 'VITE ready in 250ms',
+        ports: vm.previewUrls.map((p) => ({
+          port: p.port,
+          url: p.url,
+          listening: p.port === entry.port
+        }))
+      };
+    },
     getSessionMeta(sessionId) {
       const vm = active.get(sessionId);
       return vm ? { cwd: vm.cwd, previewUrls: vm.previewUrls } : null;
@@ -268,6 +300,30 @@ describe('Firecracker Terminal Exec, File Sync & Cross-User Isolation', () => {
     expect(goodPkg.status).toBe(200);
     expect(goodPkg.body.data.install.exitCode).toBe(0);
     expect(goodPkg.body.data.install.synced?.createdCount).toBeGreaterThanOrEqual(1);
+
+    // One-click start-dev & port listening probe (prevents 502 SANDBOX_NOT_LISTENING)
+    const devRes = await request(app)
+      .post(`/api/v1/terminal/sessions/${sessionId}/start-dev`)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ port: 5173 });
+    expect(devRes.status).toBe(200);
+    expect(devRes.body.data.dev.ready).toBe(true);
+    expect(devRes.body.data.dev.port).toBe(5173);
+
+    const portsRes = await request(app)
+      .get(`/api/v1/terminal/sessions/${sessionId}/ports`)
+      .set('Cookie', userA.cookie);
+    expect(portsRes.status).toBe(200);
+    expect(portsRes.body.data.ports.some((p: { listening: boolean }) => p.listening)).toBe(true);
+
+    const rmPkg = await request(app)
+      .delete(`/api/v1/terminal/sessions/${sessionId}/packages`)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ manager: 'npm', packages: ['axios'] });
+    expect(rmPkg.status).toBe(200);
+    expect(rmPkg.body.data.remove.exitCode).toBe(0);
 
     // Terminate destroys underlying Firecracker VM
     const delRes = await request(app)
