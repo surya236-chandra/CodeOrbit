@@ -8,7 +8,7 @@ import { createAppWithServices } from './app.js';
 import { loadEnvOrExit } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import { connectMongo, disconnectMongo, pingMongo } from './core/db/mongo.js';
-import { SmtpMailer } from './core/mail/mailer.js';
+import { createMailer } from './core/mail/mailer.js';
 import { createRedisClient, pingRedis } from './core/redis/client.js';
 import { resolveVercelSandboxConfig } from './core/sandbox/vercelSandboxBase.js';
 import { RedisRateLimitStore } from './core/security/rateLimit.js';
@@ -47,7 +47,8 @@ async function bootstrap(): Promise<void> {
   const env = loadEnvOrExit();
   const logger = createLogger();
   const redis = createRedisClient(env.REDIS_URL);
-  const mailer = new SmtpMailer(env);
+  const { mailer, transport: emailTransport } = createMailer(env);
+  logger.info({ emailTransport }, 'Outbound email transport configured');
   const sandboxConfig = resolveVercelSandboxConfig(env);
   const runnerClient = sandboxConfig
     ? new VercelSandboxRunnerClient(sandboxConfig)
