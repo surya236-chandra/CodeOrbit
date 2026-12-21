@@ -1,0 +1,13 @@
+title = "CodeOrbit Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic dummy secret fixtures inside automated secret-scanner and redaction unit tests only"
+paths = [
+  '''shared/src/utils/__tests__/secretScanner\.test\.ts''',
+  '''shared/src/utils/__tests__/aiSafety\.test\.ts''',
+  '''server/src/modules/github/__tests__/devtools\.integration\.test\.ts''',
+  '''server/src/modules/goals/__tests__/goalsAi\.integration\.test\.ts'''
+]

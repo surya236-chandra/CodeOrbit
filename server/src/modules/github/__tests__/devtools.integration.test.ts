@@ -269,12 +269,13 @@ describe('Phase 5 DevTools: GitHub Security, Isolated Live Preview & Curated Doc
     expect(impRes.body.data.skipped.length).toBe(2);
     const projectId = impRes.body.data.project.id as string;
 
-    // Add a file containing a leaked AWS key
+    // Add a file containing a synthetic AWS key fixture
+    const syntheticAws = ['AKIA', 'IOSFODNN7EXAMPLE'].join('');
     await request(app)
       .post(`/api/v1/projects/${projectId}/files`)
       .set('Cookie', user.cookie)
       .set('X-CSRF-Token', user.csrf)
-      .send({ path: 'secrets.js', content: 'export const AWS = "AKIAIOSFODNN7EXAMPLE";\n' });
+      .send({ path: 'secrets.js', content: `export const AWS = "${syntheticAws}";\n` });
 
     // Push without confirmPush -> 400 VALIDATION_FAILED (TC-AH-P5-01)
     const noConfirm = await request(app)
@@ -302,7 +303,7 @@ describe('Phase 5 DevTools: GitHub Security, Isolated Live Preview & Curated Doc
       });
     expect(blockedSecret.status).toBe(422);
     expect(blockedSecret.body.error.code).toBe('SECRET_DETECTED');
-    expect(JSON.stringify(blockedSecret.body)).not.toContain('AKIAIOSFODNN7EXAMPLE');
+    expect(JSON.stringify(blockedSecret.body)).not.toContain(syntheticAws);
 
     // Explicit acknowledgeSecrets: true -> pushes with force: false and writes AuditLogs
     const overridePush = await request(app)

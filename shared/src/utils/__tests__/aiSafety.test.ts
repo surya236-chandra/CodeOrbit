@@ -23,12 +23,14 @@ describe('Phase 6.2 AI Context Safety, Secret Redaction & Hallucinated Path Reje
       'certs/prod.pem'
     ]);
 
+    const fakeAws = ['AKIA', 'IOSFODNN7EXAMPLE'].join('');
+    const fakeGh = ['ghp_', '1234567890abcdefghijklmnopqrstuvwxyz'].join('');
     const redacted = redactSecretsInChatText(
-      'My key is AKIAIOSFODNN7EXAMPLE and token ghp_1234567890abcdefghijklmnopqrstuvwxyz please debug'
+      `My key is ${fakeAws} and token ${fakeGh} please debug`
     );
     expect(redacted.redactedCount).toBe(2);
-    expect(redacted.redactedText).not.toContain('AKIAIOSFODNN7EXAMPLE');
-    expect(redacted.redactedText).not.toContain('ghp_1234567890');
+    expect(redacted.redactedText).not.toContain(fakeAws);
+    expect(redacted.redactedText).not.toContain(fakeGh.slice(0, 14));
     expect(redacted.redactedText).toContain('[REDACTED:aws-access-key]');
 
     // Priority truncation: selection preserved before activeFile and openTabs

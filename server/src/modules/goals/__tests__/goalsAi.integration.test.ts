@@ -234,6 +234,7 @@ describe('Phase 6 Goals, Heartbeat Abuse, Analytics & Provider-Independent AI Se
 
     // Pasted AWS key in prompt is redacted BEFORE provider call and DB storage (EC-130)
     // AND DSA hint passes ZERO hidden TestCases (EC-036 / C9)
+    const syntheticAws = ['AKIA', 'IOSFODNN7EXAMPLE'].join('');
     const chat1 = await request(app)
       .post('/api/v1/ai/chat')
       .set('Cookie', user.cookie)
@@ -242,16 +243,16 @@ describe('Phase 6 Goals, Heartbeat Abuse, Analytics & Provider-Independent AI Se
         action: 'dsa-hint',
         problemSlug: 'prefix-elevation-peak',
         dsaHintLevel: 1,
-        prompt: 'My AWS key AKIAIOSFODNN7EXAMPLE failed; give me a hint'
+        prompt: `My AWS key ${syntheticAws} failed; give me a hint`
       });
     expect(chat1.status).toBe(200);
     expect(chat1.body.data.redactedSecretCount).toBe(1);
     const sentPrompt = JSON.stringify(gateway.capturedRequests[0]?.messages ?? []);
-    expect(sentPrompt).not.toContain('AKIAIOSFODNN7EXAMPLE');
+    expect(sentPrompt).not.toContain(syntheticAws);
     // Hidden test case of prefix-elevation-peak ("4 3 -2 5") NEVER enters AI context (EC-036)
     expect(sentPrompt).not.toContain('4 3 -2 5');
     const savedConv = await AiConversationModel.findById(chat1.body.data.conversationId).exec();
-    expect(JSON.stringify(savedConv?.messages)).not.toContain('AKIAIOSFODNN7EXAMPLE');
+    expect(JSON.stringify(savedConv?.messages)).not.toContain(syntheticAws);
 
     // BYO key stored encrypted (AES-256-GCM) and never returned in responses (EC-132)
     const saveKeyRes = await request(app)
