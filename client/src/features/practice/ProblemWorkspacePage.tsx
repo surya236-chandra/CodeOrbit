@@ -12,6 +12,8 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  GraduationCap,
   History,
   Lightbulb,
   Play,
@@ -21,7 +23,9 @@ import {
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { setupMonacoEnvironment } from '../../lib/monaco/setup';
+import { DSA_TOPIC_STUDY_GUIDES } from '../../lib/officialDocs';
 import { safeStorageGet, safeStorageSet } from '../../lib/offlineBuffer';
+import { useTheme } from '../../lib/theme';
 import { ApiClientError } from '../../services/apiClient';
 import { fetchFeatureFlags, fetchLanguages } from '../../services/executionApi';
 import {
@@ -34,11 +38,12 @@ import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { ErrorBoundary } from '../../shared-ui/ErrorBoundary';
 import { WorkspaceLayout } from '../../shared-ui/Layouts';
 import { Button, ErrorState } from '../../shared-ui/Primitives';
+import { ThemeSwitcher } from '../../shared-ui/ThemeSwitcher';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 setupMonacoEnvironment();
 
-type LeftTab = 'description' | 'hints' | 'editorial' | 'submissions';
+type LeftTab = 'description' | 'study' | 'hints' | 'editorial' | 'submissions';
 
 const MONACO_LANG_MAP: Record<MvpLanguageId, string> = {
   javascript: 'javascript',
@@ -90,6 +95,7 @@ export default function ProblemWorkspacePage(): ReactElement {
   const { slug = '' } = useParams();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
+  const { monacoTheme } = useTheme();
 
   const [language, setLanguage] = useState<MvpLanguageId>('javascript');
   const [code, setCode] = useState<string>('');
@@ -221,6 +227,15 @@ export default function ProblemWorkspacePage(): ReactElement {
     !submitMutation.isPending;
 
   const activeResult = lastSubmission ?? lastSampleRun;
+  const topicStudyGuide = DSA_TOPIC_STUDY_GUIDES[problem.topic];
+  const languageStudyDocs = topicStudyGuide ? topicStudyGuide.languageDocs[language] : [];
+
+  const diffChipClass =
+    problem.difficulty === 'easy'
+      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+      : problem.difficulty === 'medium'
+        ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+        : 'border-rose-500/40 bg-rose-500/15 text-rose-300';
 
   return (
     <WorkspaceLayout>
@@ -236,10 +251,10 @@ export default function ProblemWorkspacePage(): ReactElement {
               <span>Problems</span>
             </Link>
             <h1 className="font-semibold text-white">{problem.title}</h1>
-            <span className="rounded-full bg-slate-800 px-2 py-0.5 capitalize text-slate-300">
+            <span className={`rounded-full border px-2 py-0.5 capitalize ${diffChipClass}`}>
               {problem.difficulty}
             </span>
-            <span className="rounded bg-slate-800/80 px-2 py-0.5 text-slate-400">
+            <span className="rounded border border-violet-500/35 bg-violet-500/15 px-2 py-0.5 text-violet-200">
               {problem.topic}
             </span>
             {problem.solved ? (
@@ -251,6 +266,7 @@ export default function ProblemWorkspacePage(): ReactElement {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeSwitcher compact />
             <select
               aria-label="Solution language"
               value={language}
@@ -312,6 +328,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                 {(
                   [
                     ['description', 'Description'],
+                    ['study', 'Study Docs'],
                     ['hints', `Hints (${problem.hints.length})`],
                     ['editorial', 'Editorial'],
                     ['submissions', 'Submissions']
@@ -323,7 +340,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                     onClick={() => setLeftTab(key)}
                     className={`border-b-2 px-3 py-2 font-medium ${
                       leftTab === key
-                        ? 'border-sky-400 text-white'
+                        ? 'border-[var(--co-accent)] text-white'
                         : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -371,9 +388,157 @@ export default function ProblemWorkspacePage(): ReactElement {
                       ))}
                     </div>
 
+                    {topicStudyGuide ? (
+                      <section
+                        aria-label="Topic study suggestions"
+                        className="rounded-xl border border-violet-500/30 bg-violet-950/20 p-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-200">
+                            <GraduationCap className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                            <span>
+                              Suggested Topics &amp; Official Docs ({topicStudyGuide.label})
+                            </span>
+                          </h2>
+                          <button
+                            type="button"
+                            onClick={() => setLeftTab('study')}
+                            className="text-xs font-medium text-[var(--co-accent)] hover:underline"
+                          >
+                            All Study Links →
+                          </button>
+                        </div>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {topicStudyGuide.keyConcepts.map((concept) => (
+                            <span
+                              key={concept}
+                              className="rounded-md border border-slate-700 bg-slate-900/90 px-2 py-0.5 text-[11px] text-slate-200"
+                            >
+                              {concept}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {[...topicStudyGuide.officialGuides, ...languageStudyDocs].map((doc) => (
+                            <a
+                              key={doc.id}
+                              href={doc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition hover:brightness-110 ${doc.accentClass}`}
+                            >
+                              <span>{doc.title}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            </a>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+
                     <div className="border-t border-slate-800 pt-3 text-xs text-slate-500">
                       Limits: {problem.timeLimitSec}s · {problem.memoryLimitMb} MB · Checker:{' '}
                       {problem.checkerMode} · License: {problem.license}
+                    </div>
+                  </div>
+                ) : null}
+
+                {leftTab === 'study' && topicStudyGuide ? (
+                  <div className="space-y-5">
+                    <div>
+                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-violet-300">
+                        <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                        <span>{topicStudyGuide.label}</span>
+                      </div>
+                      <p className="mt-1.5 text-sm text-slate-300">{topicStudyGuide.summary}</p>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Core Concepts to Revise
+                      </h3>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {topicStudyGuide.keyConcepts.map((concept) => (
+                          <span
+                            key={concept}
+                            className="rounded-lg border border-violet-500/35 bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-200"
+                          >
+                            {concept}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Official Algorithm &amp; Topic Guides
+                      </h3>
+                      <div className="mt-2 space-y-2.5">
+                        {topicStudyGuide.officialGuides.map((doc) => (
+                          <a
+                            key={doc.id}
+                            href={doc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 transition hover:border-slate-700"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-sky-300">
+                                <span>{doc.title}</span>
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              </span>
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${doc.accentClass}`}
+                              >
+                                {doc.source}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-slate-400">{doc.summary}</p>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Official {language.toUpperCase()} Standard Library Docs
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Automatically updates when you switch your coding language above.
+                      </p>
+                      <div className="mt-2 space-y-2.5">
+                        {languageStudyDocs.map((doc) => (
+                          <a
+                            key={doc.id}
+                            href={doc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 transition hover:border-slate-700"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
+                                <span>{doc.title}</span>
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              </span>
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${doc.accentClass}`}
+                              >
+                                {doc.source}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-slate-400">{doc.summary}</p>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs text-slate-400">
+                      Need more language or framework references?{' '}
+                      <Link
+                        to="/docs"
+                        className="font-semibold text-[var(--co-accent)] hover:underline"
+                      >
+                        Open Full Docs Hub →
+                      </Link>
                     </div>
                   </div>
                 ) : null}
@@ -466,7 +631,7 @@ export default function ProblemWorkspacePage(): ReactElement {
               <div className="flex-1 overflow-hidden">
                 <Editor
                   height="100%"
-                  theme="vs-dark"
+                  theme={monacoTheme}
                   path={`dsa://${problem.slug}/${language}`}
                   language={MONACO_LANG_MAP[language]}
                   value={code}

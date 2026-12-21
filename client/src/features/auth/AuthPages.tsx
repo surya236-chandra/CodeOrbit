@@ -4,7 +4,18 @@ import {
   registerBodySchema,
   resetPasswordBodySchema
 } from '@codeorbit/shared';
-import { Code2, ShieldCheck, Terminal } from 'lucide-react';
+import {
+  BookOpen,
+  Bot,
+  Code2,
+  Cpu,
+  GitBranch,
+  Globe,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Trophy
+} from 'lucide-react';
 import { type FormEvent, type ReactElement, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -12,6 +23,7 @@ import type { RootState } from '../../app/store';
 import { ApiClientError } from '../../services/apiClient';
 import { AuthLayout } from '../../shared-ui/Layouts';
 import { Button, Card, Input } from '../../shared-ui/Primitives';
+import { ThemeSwitcher } from '../../shared-ui/ThemeSwitcher';
 import { useToast } from '../../shared-ui/ToastProvider';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -35,36 +47,51 @@ function CookiesBlockedAlert(): ReactElement | null {
   );
 }
 
+const LANDING_STACK_BADGES = [
+  { label: 'React 19', cls: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200' },
+  { label: 'Next.js', cls: 'border-violet-400/35 bg-violet-500/15 text-violet-200' },
+  { label: 'Vue 3', cls: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200' },
+  { label: 'Svelte 5', cls: 'border-orange-400/35 bg-orange-500/15 text-orange-200' },
+  { label: 'TypeScript', cls: 'border-sky-400/35 bg-sky-500/15 text-sky-200' },
+  { label: 'Express API', cls: 'border-lime-400/35 bg-lime-500/15 text-lime-200' },
+  { label: 'Python FastAPI', cls: 'border-teal-400/35 bg-teal-500/15 text-teal-200' },
+  { label: 'Java 21', cls: 'border-rose-400/35 bg-rose-500/15 text-rose-200' },
+  { label: 'C++ 17', cls: 'border-purple-400/35 bg-purple-500/15 text-purple-200' }
+] as const;
+
 export function LandingPage(): ReactElement {
   const { isAuthenticated } = useAuth();
 
   return (
-    <div className="min-h-screen bg-[#0b1020] text-slate-100">
-      <header className="border-b border-slate-800/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link to="/" className="flex items-center gap-2 text-lg font-bold text-white">
-            <Code2 className="h-6 w-6 text-sky-400" aria-hidden="true" />
+    <div className="co-hero-canvas min-h-screen text-[var(--co-text-primary)]">
+      <header className="co-header-bar sticky top-0 z-20 border-b backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold text-white">
+            <span className="co-brand-pill flex h-8 w-8 items-center justify-center rounded-lg shadow">
+              <Code2 className="h-4 w-4" aria-hidden="true" />
+            </span>
             <span>CodeOrbit IDE</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <Link to="/dev/ui" className="text-sm text-slate-400 hover:text-white">
-              UI States
-            </Link>
+          <div className="flex items-center gap-2.5">
+            <ThemeSwitcher compact />
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
+                className="co-btn-primary rounded-lg px-4 py-2 text-sm font-semibold transition"
               >
                 Open Dashboard
               </Link>
             ) : (
               <>
-                <Link to="/login" className="text-sm text-slate-200 hover:text-white">
+                <Link
+                  to="/login"
+                  className="rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-slate-800/70 hover:text-white"
+                >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
+                  className="co-btn-primary rounded-lg px-4 py-2 text-sm font-semibold transition"
                 >
                   Create account
                 </Link>
@@ -74,61 +101,201 @@ export function LandingPage(): ReactElement {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-20">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-sky-400 uppercase">
-            Phase 1 Foundation · Modular Monolith IDE
-          </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-            Write, run, and verify code securely in your browser.
-          </h1>
-          <p className="mt-4 text-base text-slate-300">
-            CodeOrbit brings Monaco editing, isolated multi-language execution, DSA practice
-            judging, GitHub integration, and timezone-aware coding analytics together in one clean
-            workspace.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              to={isAuthenticated ? '/dashboard' : '/register'}
-              className="rounded-lg bg-sky-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400"
-            >
-              {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
-            </Link>
-            <Link
-              to="/login"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800"
-            >
-              Sign in
-            </Link>
+      <main className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
+              <Sparkles className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
+              <span>Cloud Firecracker VMs · 17 Starter Templates · Dual AI</span>
+            </div>
+
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl">
+              Build, run, and debug{' '}
+              <span className="bg-gradient-to-r from-[var(--co-accent)] via-[var(--co-accent-secondary)] to-[var(--co-accent-tertiary)] bg-clip-text text-transparent">
+                full-stack apps &amp; DSA
+              </span>{' '}
+              in your browser.
+            </h1>
+
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300">
+              CodeOrbit combines a VS Code-style Monaco workbench, live Ubuntu Firecracker
+              sandboxes, 1-click live dev previews, contextual official documentation, GitHub sync,
+              and deterministic DSA judging — ready in seconds with zero local setup.
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                to={isAuthenticated ? '/dashboard' : '/register'}
+                className="co-btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition"
+              >
+                <Cpu className="h-4 w-4" aria-hidden="true" />
+                <span>{isAuthenticated ? 'Launch Workspace' : 'Start Coding Free'}</span>
+              </Link>
+              <Link
+                to={isAuthenticated ? '/practice' : '/login'}
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-5 py-2.5 text-sm font-semibold text-slate-100 transition hover:brightness-110"
+              >
+                <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <span>{isAuthenticated ? 'Practice DSA' : 'Sign in'}</span>
+              </Link>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-1.5" aria-label="Supported stacks">
+              {LANDING_STACK_BADGES.map((item) => (
+                <span
+                  key={item.label}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium ${item.cls}`}
+                >
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Authentic Dark IDE Window Preview */}
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl border border-[var(--co-border-strong)] bg-[#0b1122] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/90 px-3.5 py-2 text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                  <span className="ml-2 font-mono text-slate-300">src/App.jsx</span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Vite :5173 Live
+                </span>
+              </div>
+              <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-slate-200">
+                <code>
+                  <span className="text-violet-400">import</span>{' '}
+                  <span className="text-sky-300">{'{ useState }'}</span>{' '}
+                  <span className="text-violet-400">from</span>{' '}
+                  <span className="text-emerald-300">&apos;react&apos;</span>;{'\n\n'}
+                  <span className="text-violet-400">export default function</span>{' '}
+                  <span className="text-sky-300">App</span>() {'{\n'}
+                  {'  '}
+                  <span className="text-violet-400">const</span> [runs, setRuns] ={' '}
+                  <span className="text-sky-300">useState</span>(
+                  <span className="text-amber-300">1</span>);{'\n'}
+                  {'  '}
+                  <span className="text-violet-400">return</span> (
+                  <span className="text-cyan-300">&lt;button</span>{' '}
+                  <span className="text-violet-300">onClick</span>={'{() => setRuns(r => r + 1)}'}
+                  <span className="text-cyan-300">&gt;</span>
+                  {'\n    Live HMR Runs: {runs}\n  '}
+                  <span className="text-cyan-300">&lt;/button&gt;</span>);{'\n'}
+                  {'}'}
+                </code>
+              </pre>
+              <div className="border-t border-slate-800 bg-slate-950/90 px-4 py-2.5 font-mono text-[11px]">
+                <div className="flex items-center gap-1.5 text-emerald-400">
+                  <Terminal className="h-3 w-3" aria-hidden="true" />
+                  <span>/vercel/workspace $ npm run dev</span>
+                </div>
+                <div className="mt-1 text-slate-400">
+                  VITE ready in 280 ms · Hot-reload synced from Monaco
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <section aria-label="Platform capabilities" className="mt-16 grid gap-4 sm:grid-cols-3">
+        <section
+          aria-label="Platform capabilities"
+          className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
           <Card>
-            <ShieldCheck className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-semibold text-white">Security First</h2>
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-300">
+              <Cpu className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-white">Firecracker Cloud Sandboxes</h2>
             <p className="mt-1 text-sm text-slate-400">
-              HttpOnly rotating refresh sessions, CSRF double-submit protection, fail-closed limits,
-              and isolated execution containers.
+              Isolated Ubuntu microVMs with Node 24, Python 3.14, Java 21, C++ 17, npm/pnpm/pip, and
+              instant live port previews.
             </p>
           </Card>
+
           <Card>
-            <Code2 className="h-5 w-5 text-sky-400" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-semibold text-white">Offline-Resilient Editor</h2>
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300">
+              <Globe className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-white">
+              1-Click Live Preview &amp; HMR
+            </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Versioned file saves with conflict resolution, revisions, and local offline buffering
-              arriving in Phase 2.
+              Boot React, Next.js, Vue, Svelte, Express, or FastAPI with one click — edits in Monaco
+              hot-reload directly inside your VM.
             </p>
           </Card>
+
           <Card>
-            <Terminal className="h-5 w-5 text-violet-400" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-semibold text-white">Real Data Only</h2>
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
+              <Bot className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-white">Dual AI Assistant</h2>
             <p className="mt-1 text-sm text-slate-400">
-              Every metric on your dashboard reflects verified database state—never placeholder or
-              hardcoded statistics.
+              Switch between Google Gemini and Groq models for workspace-aware explanations and
+              debugging with automatic secret redaction.
+            </p>
+          </Card>
+
+          <Card>
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-300">
+              <Trophy className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-white">
+              DSA Practice &amp; Study Docs
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              36 original challenges judged across 8 canonical verdicts, paired with topic study
+              suggestions and official reference links.
+            </p>
+          </Card>
+
+          <Card>
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-300">
+              <GitBranch className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-white">
+              GitHub Sync &amp; Official Docs
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Import repositories, scan for leaked secrets before every push, and browse official
+              framework docs directly inside the IDE sidebar.
+            </p>
+          </Card>
+
+          <Card>
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/15 text-rose-300">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-white">
+              Security &amp; Offline Resilience
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              HttpOnly rotating sessions, CSRF protection, IndexedDB offline buffering, 3-way
+              conflict resolution, and versioned file history.
             </p>
           </Card>
         </section>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--co-border)] bg-[var(--co-bg-surface)]/80 px-5 py-4 text-xs text-slate-300">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <span>
+              Official docs built right in — MDN, React, TypeScript, Python, OpenJDK 21,
+              cppreference, Express &amp; FastAPI.
+            </span>
+          </div>
+          <Link
+            to={isAuthenticated ? '/docs' : '/register'}
+            className="font-semibold text-[var(--co-accent)] hover:underline"
+          >
+            Explore Docs Hub →
+          </Link>
+        </div>
       </main>
     </div>
   );

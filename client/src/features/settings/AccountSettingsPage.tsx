@@ -1,8 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Download, Save, Settings, Trash2, User } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Download,
+  Palette,
+  Save,
+  Settings,
+  Trash2,
+  User
+} from 'lucide-react';
 import { type FormEvent, type ReactElement, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../lib/theme';
 import { ApiClientError } from '../../services/apiClient';
 import {
   fetchUserDataExport,
@@ -18,6 +28,7 @@ import { useToast } from '../../shared-ui/ToastProvider';
 
 export default function AccountSettingsPage(): ReactElement {
   const { user, logoutMutation } = useAuth();
+  const { themeId, setTheme, themes } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
@@ -166,6 +177,59 @@ export default function AccountSettingsPage(): ReactElement {
                   <span>{saveProfileMutation.isPending ? 'Saving...' : 'Save Profile'}</span>
                 </Button>
               </form>
+            </Card>
+
+            {/* Appearance & Developer Theme */}
+            <Card>
+              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+                <Palette className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>Appearance &amp; Editor Color Theme</span>
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Applies instantly across the dashboard, workspace panels, and Monaco code editor.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {themes.map((item) => {
+                  const active = item.id === themeId;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setTheme(item.id);
+                        pushToast(`Theme switched to ${item.name}.`, 'success');
+                      }}
+                      className={`flex items-start justify-between gap-2 rounded-xl border p-3.5 text-left transition ${
+                        active
+                          ? 'border-[var(--co-accent)] bg-slate-900/90'
+                          : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
+                          <span>{item.name}</span>
+                          {active ? (
+                            <Check
+                              className="h-3.5 w-3.5 text-[var(--co-accent)]"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-400">{item.tagline}</p>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-1 pt-0.5" aria-hidden="true">
+                        {item.swatches.map((hex) => (
+                          <span
+                            key={hex}
+                            className="h-3 w-3 rounded-full border border-white/15"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </Card>
 
             {/* Editor Preferences */}

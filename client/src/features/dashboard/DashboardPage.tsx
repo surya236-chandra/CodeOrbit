@@ -37,6 +37,7 @@ import {
 } from '../../services/workspaceApi';
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { ErrorBoundary } from '../../shared-ui/ErrorBoundary';
+import { LanguageBadge, getTemplateColorStyle } from '../../shared-ui/LanguageBadge';
 import { AppLayout } from '../../shared-ui/Layouts';
 import { Button, Card, EmptyState, ErrorState } from '../../shared-ui/Primitives';
 import { useToast } from '../../shared-ui/ToastProvider';
@@ -310,32 +311,37 @@ export function DashboardPage(): ReactElement {
               {(templatesQuery.data?.templates ?? [])
                 .filter((t) => t.popular)
                 .slice(0, 6)
-                .map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    disabled={createProjectMutation.isPending}
-                    onClick={() =>
-                      handleCreateFromModal({
-                        name: `${tpl.id}-app`,
-                        language: tpl.language,
-                        template: tpl.id,
-                        visibility: 'private'
-                      })
-                    }
-                    className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-left transition hover:border-sky-500/60 hover:bg-slate-900"
-                  >
-                    <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
-                      {tpl.badge}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-white">{tpl.name}</p>
-                      <p className="truncate text-[10px] text-slate-400">
-                        {tpl.defaultPort ? `Port :${tpl.defaultPort}` : tpl.runtime}
-                      </p>
-                    </div>
-                  </button>
-                ))}
+                .map((tpl) => {
+                  const tplStyle = getTemplateColorStyle(tpl.id, tpl.language);
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      disabled={createProjectMutation.isPending}
+                      onClick={() =>
+                        handleCreateFromModal({
+                          name: `${tpl.id}-app`,
+                          language: tpl.language,
+                          template: tpl.id,
+                          visibility: 'private'
+                        })
+                      }
+                      className="flex items-center gap-2.5 rounded-xl border border-[var(--co-border)] bg-slate-950/80 px-3 py-2.5 text-left transition hover:border-[var(--co-accent)] hover:bg-slate-900"
+                    >
+                      <span
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${tplStyle.badgeClass}`}
+                      >
+                        {tpl.badge}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-white">{tpl.name}</p>
+                        <p className="truncate text-[10px] text-slate-400">
+                          {tpl.defaultPort ? `Port :${tpl.defaultPort}` : tpl.runtime}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
             </div>
           </section>
         ) : null}
@@ -490,20 +496,29 @@ export function DashboardPage(): ReactElement {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {filteredProjects.map((proj) => {
                       const tplMeta = templatesById.get(proj.template);
+                      const colorStyle = getTemplateColorStyle(proj.template, proj.language);
                       return (
                         <div
                           key={proj.id}
-                          className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/75 p-4 transition hover:border-slate-700"
+                          className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--co-border)] bg-slate-950/75 p-4 transition hover:border-[var(--co-border-strong)]"
                         >
+                          <span
+                            aria-hidden="true"
+                            className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${colorStyle.accentBarClass}`}
+                          />
                           <div>
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2">
-                                <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
-                                  {tplMeta?.badge ?? formatProjectLanguage(proj.language)}
-                                </span>
+                                <LanguageBadge
+                                  language={proj.language}
+                                  templateId={proj.template}
+                                  customLabel={
+                                    tplMeta?.badge ?? formatProjectLanguage(proj.language)
+                                  }
+                                />
                                 <Link
                                   to={`/workspace/${proj.id}`}
-                                  className="truncate text-sm font-semibold text-white hover:text-sky-300"
+                                  className="truncate text-sm font-semibold text-white hover:text-[var(--co-accent)]"
                                 >
                                   {proj.name}
                                 </Link>
@@ -522,7 +537,7 @@ export function DashboardPage(): ReactElement {
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
                             <Link
                               to={`/workspace/${proj.id}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                              className="co-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold transition"
                             >
                               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Open IDE</span>

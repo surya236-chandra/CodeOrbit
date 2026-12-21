@@ -1,0 +1,59 @@
+import { PROJECT_LANGUAGES, TEMPLATE_IDS } from '@codeorbit/shared';
+import { describe, expect, it } from 'vitest';
+import { getLanguageColorStyle, getTemplateColorStyle } from '../../shared-ui/LanguageBadge';
+import {
+  DEFAULT_THEME_ID,
+  THEME_DEFINITIONS,
+  THEME_IDS,
+  THEME_STORAGE_KEY,
+  applyThemeToDocument,
+  getMonacoThemeId,
+  getStoredTheme,
+  isValidThemeId,
+  setStoredTheme
+} from '../theme';
+
+describe('Phase 10.1 Developer Theme Engine & Language Badges', () => {
+  it('TC-P10-01 resolves default orbit-aurora theme safely when storage is empty', () => {
+    expect(DEFAULT_THEME_ID).toBe('orbit-aurora');
+    expect(getStoredTheme()).toBe('orbit-aurora');
+    expect(THEME_DEFINITIONS.length).toBe(4);
+  });
+
+  it('TC-P10-02 rejects unknown or XSS-like theme values and falls back to orbit-aurora', () => {
+    expect(isValidThemeId('<script>alert(1)</script>')).toBe(false);
+    expect(isValidThemeId('unknown-theme')).toBe(false);
+    expect(isValidThemeId(null)).toBe(false);
+    expect(applyThemeToDocument('<img src=x>' as never)).toBe('orbit-aurora');
+    expect(THEME_STORAGE_KEY).toBe('codeorbit:theme');
+  });
+
+  it('TC-P10-03 maps all 4 themes 1:1 to custom Monaco themes and applies them cleanly', () => {
+    const monacoIds = new Set<string>();
+    for (const id of THEME_IDS) {
+      expect(isValidThemeId(id)).toBe(true);
+      const applied = setStoredTheme(id);
+      expect(applied).toBe(id);
+      const monacoId = getMonacoThemeId(id);
+      expect(monacoId.startsWith('codeorbit-')).toBe(true);
+      monacoIds.add(monacoId);
+    }
+    expect(monacoIds.size).toBe(4);
+    setStoredTheme(DEFAULT_THEME_ID);
+  });
+
+  it('TC-P10-04 covers every canonical project language and all 17 templates with semantic styles', () => {
+    for (const lang of PROJECT_LANGUAGES) {
+      const style = getLanguageColorStyle(lang);
+      expect(style.label.length).toBeGreaterThan(0);
+      expect(style.badgeClass).toContain('bg-');
+      expect(style.dotClass).toContain('bg-');
+    }
+
+    for (const tpl of TEMPLATE_IDS) {
+      const style = getTemplateColorStyle(tpl);
+      expect(style.label.length).toBeGreaterThan(0);
+      expect(style.accentBarClass).toContain('from-');
+    }
+  });
+});

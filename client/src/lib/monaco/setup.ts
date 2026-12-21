@@ -8,6 +8,104 @@ import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 
 let configured = false;
 let workerFallbackTriggered = false;
+let themesRegistered = false;
+
+/**
+ * Registers CodeOrbit's 4 synchronized developer color themes on Monaco Editor
+ * (kept inside the lazy Monaco module so Landing/Dashboard bundles stay small).
+ */
+export function registerCodeOrbitMonacoThemes(): void {
+  if (themesRegistered) return;
+  themesRegistered = true;
+
+  monaco.editor.defineTheme('codeorbit-aurora', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '64748b', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'a78bfa' },
+      { token: 'string', foreground: '34d399' },
+      { token: 'number', foreground: 'fbbf24' },
+      { token: 'type', foreground: '38bdf8' },
+      { token: 'function', foreground: '7dd3fc' }
+    ],
+    colors: {
+      'editor.background': '#0b1122',
+      'editor.foreground': '#f1f5f9',
+      'editor.lineHighlightBackground': '#141e38',
+      'editorLineNumber.foreground': '#475569',
+      'editorLineNumber.activeForeground': '#38bdf8',
+      'editor.selectionBackground': '#38bdf833',
+      'editorCursor.foreground': '#38bdf8'
+    }
+  });
+
+  monaco.editor.defineTheme('codeorbit-tokyo', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '565f89', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'bb9af7' },
+      { token: 'string', foreground: '9ece6a' },
+      { token: 'number', foreground: 'ff9e64' },
+      { token: 'type', foreground: '7dcfff' },
+      { token: 'function', foreground: '7aa2f7' }
+    ],
+    colors: {
+      'editor.background': '#1a1b26',
+      'editor.foreground': '#c0caf5',
+      'editor.lineHighlightBackground': '#24283b',
+      'editorLineNumber.foreground': '#565f89',
+      'editorLineNumber.activeForeground': '#7aa2f7',
+      'editor.selectionBackground': '#7aa2f733',
+      'editorCursor.foreground': '#bb9af7'
+    }
+  });
+
+  monaco.editor.defineTheme('codeorbit-mocha', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '6c7086', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'cba6f7' },
+      { token: 'string', foreground: 'a6e3a1' },
+      { token: 'number', foreground: 'fab387' },
+      { token: 'type', foreground: '94e2d5' },
+      { token: 'function', foreground: '89b4fa' }
+    ],
+    colors: {
+      'editor.background': '#1e1e2e',
+      'editor.foreground': '#cdd6f4',
+      'editor.lineHighlightBackground': '#28283d',
+      'editorLineNumber.foreground': '#585b70',
+      'editorLineNumber.activeForeground': '#b4befe',
+      'editor.selectionBackground': '#b4befe33',
+      'editorCursor.foreground': '#f5e0dc'
+    }
+  });
+
+  monaco.editor.defineTheme('codeorbit-emerald', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '4b6b63', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '34d399' },
+      { token: 'string', foreground: 'fbbf24' },
+      { token: 'number', foreground: '22d3ee' },
+      { token: 'type', foreground: '5eead4' },
+      { token: 'function', foreground: '6ee7b7' }
+    ],
+    colors: {
+      'editor.background': '#091512',
+      'editor.foreground': '#ecfdf5',
+      'editor.lineHighlightBackground': '#112520',
+      'editorLineNumber.foreground': '#3e5e56',
+      'editorLineNumber.activeForeground': '#10b981',
+      'editor.selectionBackground': '#10b98133',
+      'editorCursor.foreground': '#22d3ee'
+    }
+  });
+}
 
 /**
  * Explicit Monaco web-worker configuration for Vite (Gap G21) with main-thread fallback
@@ -40,6 +138,7 @@ export function setupMonacoEnvironment(): { workerFallback: boolean } {
     };
 
     loader.config({ monaco });
+    registerCodeOrbitMonacoThemes();
   }
   return { workerFallback: workerFallbackTriggered };
 }

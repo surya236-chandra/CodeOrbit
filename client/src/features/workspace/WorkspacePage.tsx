@@ -3,6 +3,7 @@ import Editor, { type OnMount } from '@monaco-editor/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  BookOpen,
   Bot,
   ChevronRight,
   Columns2,
@@ -14,6 +15,7 @@ import {
   GitBranch,
   History,
   Package,
+  Palette,
   PanelLeft,
   Save,
   Search,
@@ -56,6 +58,7 @@ import {
   safeStorageGet,
   safeStorageSet
 } from '../../lib/offlineBuffer';
+import { useTheme } from '../../lib/theme';
 import { ApiClientError } from '../../services/apiClient';
 import { fetchTerminalSessions, pushTerminalFiles } from '../../services/phase7Api';
 import {
@@ -72,6 +75,7 @@ import {
 } from '../../services/workspaceApi';
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { ErrorBoundary } from '../../shared-ui/ErrorBoundary';
+import { LanguageBadge } from '../../shared-ui/LanguageBadge';
 import { WorkspaceLayout } from '../../shared-ui/Layouts';
 import { Button, ErrorState } from '../../shared-ui/Primitives';
 import { useToast } from '../../shared-ui/ToastProvider';
@@ -83,10 +87,11 @@ import { GitHubSyncModal } from './GitHubSyncModal';
 import { PackagesPanel } from './PackagesPanel';
 import { PreviewPanel } from './PreviewPanel';
 import { TerminalPanel } from './TerminalPanel';
+import { WorkspaceDocsPanel } from './WorkspaceDocsPanel';
 
 const monacoInit = setupMonacoEnvironment();
 
-type SidebarMode = ExplorerTab | 'packages';
+type SidebarMode = ExplorerTab | 'packages' | 'docs';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   javascript: 'JavaScript',
@@ -136,6 +141,7 @@ export default function WorkspacePage(): ReactElement {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
   const isOnline = useOnlineStatus();
+  const { themeId, theme, monacoTheme, setTheme, themes } = useTheme();
 
   const workspace = useSelector((state: RootState) => state.workspace);
   const [searchMatches, setSearchMatches] = useState<SearchMatch[]>([]);
@@ -698,6 +704,22 @@ export default function WorkspacePage(): ReactElement {
         }
       },
       {
+        id: 'docs',
+        label: 'Open Official Documentation Sidebar',
+        run: () => {
+          setSidebarMode('docs');
+          setSidebarOpen(true);
+        }
+      },
+      ...themes.map((t) => ({
+        id: `theme-${t.id}`,
+        label: `Color Theme: ${t.name}${t.id === themeId ? ' (Active)' : ''}`,
+        run: () => {
+          setTheme(t.id);
+          pushToast(`Switched theme to ${t.name}.`, 'info');
+        }
+      })),
+      {
         id: 'preview',
         label: showPreview ? 'Close Live Preview' : 'Open Live Preview',
         run: () => setShowPreview((v) => !v)
@@ -752,9 +774,7 @@ export default function WorkspacePage(): ReactElement {
               <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <span className="font-semibold text-white">{project.name}</span>
-            <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-sky-300">
-              {formatLanguageLabel(activeLang)}
-            </span>
+            <LanguageBadge language={activeLang} customLabel={formatLanguageLabel(activeLang)} />
             <span
               role="status"
               className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -804,6 +824,15 @@ export default function WorkspacePage(): ReactElement {
                 <span>{workspace.splitTabId ? 'Close Split' : 'Split'}</span>
               </Button>
             ) : null}
+            <Button
+              variant={sidebarOpen && sidebarMode === 'docs' ? 'secondary' : 'ghost'}
+              className="px-2 py-1 text-xs"
+              onClick={() => openActivitySidebar('docs')}
+              title="Open Official Documentation for this stack"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              <span>Docs</span>
+            </Button>
             <Button
               variant={showPreview ? 'secondary' : 'ghost'}
               className="px-2 py-1 text-xs"
@@ -900,6 +929,7 @@ export default function WorkspacePage(): ReactElement {
                     ['files', Files, 'Explorer (Files)'],
                     ['search', Search, 'Search across workspace'],
                     ['packages', Package, 'Packages (npm / pnpm / pip)'],
+                    ['docs', BookOpen, 'Official Docs (Language & Framework)'],
                     ['revisions', History, 'File History']
                   ] as const
                 ).map(([mode, Icon, label]) => {
@@ -991,6 +1021,15 @@ export default function WorkspacePage(): ReactElement {
                     files={files}
                     activeSession={activeTerminalSession}
                     onSessionReady={(s) => setActiveTerminalSession(s)}
+                  />
+                </ErrorBoundary>
+              ) : sidebarMode === 'docs' ? (
+                <ErrorBoundary label="Official Docs">
+                  <WorkspaceDocsPanel
+                    projectLanguage={project.language}
+                    template={project.template}
+                    activeFilePath={activeFile?.path ?? null}
+                    files={files}
                   />
                 </ErrorBoundary>
               ) : (
@@ -1106,7 +1145,7 @@ export default function WorkspacePage(): ReactElement {
                   <div className="h-full min-w-0 flex-1">
                     <Editor
                       height="100%"
-                      theme="vs-dark"
+                      theme={monacoTheme}
                       path={activeFile.path}
                       language={detectMonacoLanguage(activeFile.path)}
                       value={activeContent}
@@ -1134,7 +1173,7 @@ export default function WorkspacePage(): ReactElement {
                   <div className="h-full min-w-0 flex-1 border-l border-slate-800">
                     <Editor
                       height="100%"
-                      theme="vs-dark"
+                      theme={monacoTheme}
                       path={`split://${splitFile.path}`}
                       language={detectMonacoLanguage(splitFile.path)}
                       value={workspace.dirtyByFileId[splitFile.id] ?? splitFile.content}
@@ -1250,6 +1289,20 @@ export default function WorkspacePage(): ReactElement {
             </button>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                const idx = themes.findIndex((t) => t.id === themeId);
+                const next = themes[(idx + 1) % themes.length]!;
+                setTheme(next.id);
+                pushToast(`Theme: ${next.name}`, 'info');
+              }}
+              className="inline-flex items-center gap-1 hover:text-white"
+              title="Click to cycle developer color theme"
+            >
+              <Palette className="h-3 w-3 text-[var(--co-accent)]" aria-hidden="true" />
+              <span className="hidden sm:inline">{theme.name}</span>
+            </button>
             <span>
               Ln {cursorPos.line}, Col {cursorPos.col}
             </span>

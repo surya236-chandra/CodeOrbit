@@ -10,6 +10,7 @@ import {
   fetchDocsCatalog
 } from '../../services/devtoolsApi';
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
+import { LanguageBadge } from '../../shared-ui/LanguageBadge';
 import { AppLayout } from '../../shared-ui/Layouts';
 import { EmptyState, ErrorState } from '../../shared-ui/Primitives';
 import { useToast } from '../../shared-ui/ToastProvider';
@@ -170,9 +171,7 @@ export default function DocsHubPage(): ReactElement {
                         <p className="mt-1.5 text-xs text-slate-300">{doc.summary}</p>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="rounded bg-slate-800 px-2 py-0.5 text-slate-300">
-                          {doc.language}
-                        </span>
+                        <LanguageBadge language={doc.language} />
                         <span className="text-slate-500">{doc.category}</span>
                       </div>
                     </article>
