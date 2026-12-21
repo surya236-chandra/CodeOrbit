@@ -1,6 +1,8 @@
-# CodeOrbit IDE (`v1.0.0`)
+# CodeOrbit IDE
 
-A production-engineered, browser-based coding IDE built on **MERN + TypeScript** (`MongoDB + Mongoose 9`, `Express 4`, `React 19 + Vite 7 + Tailwind v4`, `Node.js 24`), **Redis**, **Socket.IO**, **Monaco Editor**, and isolated Docker runner/terminal microservices.
+> **New to the codebase?** Open [`docs/CODEBASE_MAP.md`](./docs/CODEBASE_MAP.md) for a 1-page visual map linking every Frontend screen (`client/`), API call (`client/src/services/`), Backend module (`server/src/modules/`), and Shared schema (`shared/`).
+
+A production-engineered, browser-based coding IDE built on **MERN + TypeScript** (`MongoDB + Mongoose 9`, `Express 4`, `React 19 + Vite 7 + Tailwind v4`, `Node.js 24`), **Redis**, **Socket.IO**, **Monaco Editor**, and **Vercel Firecracker Linux Sandboxes** (plus local Docker runner/terminal microservices).
 
 ---
 
