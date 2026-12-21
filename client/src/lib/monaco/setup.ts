@@ -5,6 +5,7 @@ import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
 import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
+import type { ActiveExtensionSnippet, ActiveExtensionTheme } from '../extensionRuntime';
 
 let configured = false;
 let workerFallbackTriggered = false;
@@ -179,4 +180,116 @@ export function detectMonacoLanguage(filePath: string): string {
 export function hasVeryLongLine(content: string, threshold = 10_000): boolean {
   const lines = content.split(/\r?\n/);
   return lines.some((l) => l.length > threshold);
+}
+
+const KNOWN_SNIPPET_LANGUAGES = [
+  'javascript',
+  'typescript',
+  'python',
+  'java',
+  'cpp',
+  'c',
+  'html',
+  'css',
+  'scss',
+  'json',
+  'markdown',
+  'sql',
+  'shell'
+] as const;
+
+/**
+ * Registers validated declarative extension themes on Monaco Editor (EC-088 safe hex palettes).
+ */
+export function registerExtensionMonacoThemes(themes: readonly ActiveExtensionTheme[]): void {
+  for (const t of themes) {
+    monaco.editor.defineTheme(t.monacoThemeId, {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'keyword', foreground: t.accent.replace('#', '') },
+        { token: 'type', foreground: t.accent.replace('#', '') }
+      ],
+      colors: {
+        'editor.background': t.background,
+        'editor.foreground': t.foreground,
+        'editor.selectionBackground': t.selection,
+        'editorCursor.foreground': t.accent,
+        'editorLineNumber.activeForeground': t.accent
+      }
+    });
+  }
+}
+
+/**
+ * Registers installed extension snippets as native Monaco autocomplete items and returns
+ * a dispose function so uninstalling/updating extensions never leaks duplicate completions.
+ */
+export function syncMonacoExtensionSnippets(
+  snippets: readonly ActiveExtensionSnippet[]
+): () => void {
+  const byLanguage = new Map<string, ActiveExtensionSnippet[]>();
+
+  for (const snip of snippets) {
+    const targets = snip.language === '*' ? [...KNOWN_SNIPPET_LANGUAGES] : [snip.language];
+    for (const lang of targets) {
+      const list = byLanguage.get(lang) ?? [];
+      list.push(snip);
+      byLanguage.set(lang, list);
+    }
+  }
+
+  const disposables: monaco.IDisposable[] = [];
+  for (const [lang, items] of byLanguage.entries()) {
+    const provider = monaco.languages.registerCompletionItemProvider(lang, {
+      provideCompletionItems(model, position) {
+        const word = model.getWordUntilPosition(position);
+        const range: monaco.IRange = {
+          startLineNumber: position.lineNumber,
+          endLineNumber: position.lineNumber,
+          startColumn: word.startColumn,
+          endColumn: word.endColumn
+        };
+        return {
+          suggestions: items.map((item) => ({
+            label: item.prefix,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            detail: `${item.extensionName} — ${item.description}`,
+            documentation: item.body,
+            insertText: item.body,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range
+          }))
+        };
+      }
+    });
+    disposables.push(provider);
+  }
+
+  return () => {
+    for (const d of disposables) {
+      d.dispose();
+    }
+  };
+}
+
+/**
+ * Inserts snippet or command text cleanly at the active Monaco cursor / selection.
+ */
+export function insertTextAtEditorCursor(
+  editor: monaco.editor.IStandaloneCodeEditor | null,
+  text: string
+): boolean {
+  if (!editor) return false;
+  const selection = editor.getSelection();
+  if (!selection) return false;
+  editor.executeEdits('codeorbit-extension', [
+    {
+      range: selection,
+      text,
+      forceMoveMarkers: true
+    }
+  ]);
+  editor.focus();
+  return true;
 }

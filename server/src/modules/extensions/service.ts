@@ -78,6 +78,148 @@ const STARTER_EXTENSIONS: readonly DeclarativeExtensionManifest[] = [
         'editor.tabSize': 2
       }
     }
+  },
+  {
+    apiVersion: '1.0',
+    slug: 'codeorbit-react-snippets',
+    name: 'React 19 & Tailwind Snippets',
+    version: '1.0.0',
+    description:
+      'Productivity snippets for React functional components, hooks (useState/useEffect), and Tailwind cards.',
+    permissions: ['editor.snippets'],
+    contributes: {
+      snippets: [
+        {
+          prefix: 'rfc',
+          language: 'javascript',
+          body: "import { useState } from 'react';\n\nexport default function Component() {\n  const [value, setValue] = useState('');\n  return (\n    <section>\n      <h2>Component</h2>\n    </section>\n  );\n}",
+          description: 'React Functional Component with useState'
+        },
+        {
+          prefix: 'rfct',
+          language: 'typescript',
+          body: "import { type ReactElement, useState } from 'react';\n\nexport function Component(): ReactElement {\n  const [count, setCount] = useState<number>(0);\n  return <button onClick={() => setCount((c) => c + 1)}>Count: {count}</button>;\n}",
+          description: 'Typed React TypeScript Component'
+        },
+        {
+          prefix: 'useeff',
+          language: 'javascript',
+          body: 'useEffect(() => {\n  // setup\n  return () => {\n    // cleanup\n  };\n}, []);',
+          description: 'React useEffect hook with cleanup'
+        },
+        {
+          prefix: 'twcard',
+          language: 'html',
+          body: '<div class="rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-lg">\n  <h3 class="text-base font-semibold text-white">Title</h3>\n  <p class="mt-1 text-sm text-slate-400">Description</p>\n</div>',
+          description: 'Dark Tailwind CSS Card block'
+        }
+      ]
+    }
+  },
+  {
+    apiVersion: '1.0',
+    slug: 'codeorbit-backend-snippets',
+    name: 'Express & FastAPI API Snippets',
+    version: '1.0.0',
+    description: 'Ready-to-use REST route handlers and Pydantic/Express middleware templates.',
+    permissions: ['editor.snippets'],
+    contributes: {
+      snippets: [
+        {
+          prefix: 'exproute',
+          language: 'javascript',
+          body: "app.get('/api/items', async (req, res, next) => {\n  try {\n    res.json({ ok: true, items: [] });\n  } catch (err) {\n    next(err);\n  }\n});",
+          description: 'Express async GET route with error forwarding'
+        },
+        {
+          prefix: 'fastroute',
+          language: 'python',
+          body: '@app.get("/api/items")\ndef list_items():\n    return {"ok": True, "items": []}',
+          description: 'FastAPI GET endpoint handler'
+        },
+        {
+          prefix: 'fastmodel',
+          language: 'python',
+          body: 'from pydantic import BaseModel\n\nclass ItemCreate(BaseModel):\n    name: str\n    count: int = 1',
+          description: 'FastAPI Pydantic request schema'
+        }
+      ]
+    }
+  },
+  {
+    apiVersion: '1.0',
+    slug: 'codeorbit-cpp-java-snippets',
+    name: 'C++ 17 & Java 21 DSA Snippets',
+    version: '1.0.0',
+    description: 'Fast I/O, BFS queue, and competitive templates for C++ 17 and OpenJDK 21.',
+    permissions: ['editor.snippets'],
+    contributes: {
+      snippets: [
+        {
+          prefix: 'cppfast',
+          language: 'cpp',
+          body: '#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n  ios::sync_with_stdio(false);\n  cin.tie(nullptr);\n  return 0;\n}',
+          description: 'C++17 fast stdin/stdout main skeleton'
+        },
+        {
+          prefix: 'jfast',
+          language: 'java',
+          body: 'import java.io.*;\nimport java.util.*;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n    String line = br.readLine();\n    System.out.println(line);\n  }\n}',
+          description: 'Java 21 BufferedReader fast I/O skeleton'
+        }
+      ]
+    }
+  },
+  {
+    apiVersion: '1.0',
+    slug: 'codeorbit-dracula-theme',
+    name: 'Dracula Neon Editor Theme',
+    version: '1.0.0',
+    description: 'Classic Dracula dark palette with vibrant purple and pink cursor highlights.',
+    permissions: ['editor.theme'],
+    contributes: {
+      theme: {
+        name: 'Dracula Neon',
+        background: '#1e1f29',
+        foreground: '#f8f8f2',
+        accent: '#bd93f9',
+        selection: '#44475a'
+      }
+    }
+  },
+  {
+    apiVersion: '1.0',
+    slug: 'codeorbit-quick-commands',
+    name: 'Quick Dev Commands & Shortcuts',
+    version: '1.0.0',
+    description:
+      'Adds safe keyboard shortcuts and Command Palette actions for TODO markers, header comments, and wrap toggle.',
+    permissions: ['editor.commands', 'editor.keybindings'],
+    contributes: {
+      commands: [
+        {
+          id: 'quick.insert-todo',
+          title: 'Insert TODO Comment Block',
+          insertText: '// TODO: '
+        },
+        {
+          id: 'quick.insert-divider',
+          title: 'Insert Section Divider Comment',
+          insertText:
+            '// ==========================================\n// Section\n// ==========================================\n'
+        }
+      ],
+      keybindings: [
+        {
+          key: 'Alt+Shift+T',
+          commandId: 'quick.insert-todo'
+        },
+        {
+          key: 'Alt+Shift+D',
+          commandId: 'quick.insert-divider'
+        }
+      ]
+    }
   }
 ];
 

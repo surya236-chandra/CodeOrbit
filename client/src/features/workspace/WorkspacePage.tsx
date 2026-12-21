@@ -17,6 +17,7 @@ import {
   Package,
   Palette,
   PanelLeft,
+  Puzzle,
   Save,
   Search,
   Sparkles,
@@ -45,9 +46,19 @@ import {
 import { useActivityHeartbeat } from '../../hooks/useActivityHeartbeat';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import {
+  type ActiveExtensionCommand,
+  type ActiveExtensionSnippet,
+  matchesKeybindingEvent,
+  resolveActiveExtensionState,
+  useActiveExtensionTheme
+} from '../../lib/extensionRuntime';
+import {
   detectMonacoLanguage,
   hasVeryLongLine,
-  setupMonacoEnvironment
+  insertTextAtEditorCursor,
+  registerExtensionMonacoThemes,
+  setupMonacoEnvironment,
+  syncMonacoExtensionSnippets
 } from '../../lib/monaco/setup';
 import {
   clampExplorerWidth,
@@ -60,7 +71,11 @@ import {
 } from '../../lib/offlineBuffer';
 import { useTheme } from '../../lib/theme';
 import { ApiClientError } from '../../services/apiClient';
-import { fetchTerminalSessions, pushTerminalFiles } from '../../services/phase7Api';
+import {
+  fetchExtensionsCatalog,
+  fetchTerminalSessions,
+  pushTerminalFiles
+} from '../../services/phase7Api';
 import {
   createProjectFile,
   deleteProjectFile,
@@ -88,10 +103,11 @@ import { PackagesPanel } from './PackagesPanel';
 import { PreviewPanel } from './PreviewPanel';
 import { TerminalPanel } from './TerminalPanel';
 import { WorkspaceDocsPanel } from './WorkspaceDocsPanel';
+import { WorkspaceExtensionsPanel } from './WorkspaceExtensionsPanel';
 
 const monacoInit = setupMonacoEnvironment();
 
-type SidebarMode = ExplorerTab | 'packages' | 'docs';
+type SidebarMode = ExplorerTab | 'packages' | 'docs' | 'extensions';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   javascript: 'JavaScript',
@@ -196,6 +212,64 @@ export default function WorkspacePage(): ReactElement {
     enabled: projectId.length > 0,
     staleTime: 30_000
   });
+
+  // Load user's installed declarative extensions for live Monaco snippets, themes, commands & keybindings
+  const extensionsQuery = useQuery({
+    queryKey: ['extensions-catalog'],
+    queryFn: fetchExtensionsCatalog,
+    staleTime: 30_000
+  });
+
+  const extensionsCatalog = useMemo(
+    () => extensionsQuery.data?.extensions ?? [],
+    [extensionsQuery.data?.extensions]
+  );
+  const extRuntime = useMemo(
+    () => resolveActiveExtensionState(extensionsCatalog),
+    [extensionsCatalog]
+  );
+  const { activeExtTheme, selectExtTheme } = useActiveExtensionTheme(
+    extRuntime.themes,
+    extensionsQuery.isSuccess
+  );
+  const effectiveMonacoTheme = activeExtTheme ? activeExtTheme.monacoThemeId : monacoTheme;
+  const effectiveTabSize = extRuntime.settings.tabSize ?? 2;
+
+  // Register extension Monaco themes & live autocomplete snippets (strictly disposing old providers on change)
+  useEffect(() => {
+    registerExtensionMonacoThemes(extRuntime.themes);
+  }, [extRuntime.themes]);
+
+  useEffect(() => {
+    const dispose = syncMonacoExtensionSnippets(extRuntime.snippets);
+    return () => dispose();
+  }, [extRuntime.snippets]);
+
+  const handleInsertExtensionSnippet = useCallback(
+    (snippet: ActiveExtensionSnippet) => {
+      const ok = insertTextAtEditorCursor(monacoEditorRef.current, snippet.body);
+      if (ok) {
+        pushToast(`Inserted snippet "${snippet.prefix}".`, 'success');
+      } else {
+        pushToast('Open a file in the editor first to insert snippets.', 'info');
+      }
+    },
+    [pushToast]
+  );
+
+  const handleRunExtensionCommand = useCallback(
+    (cmd: ActiveExtensionCommand) => {
+      if (cmd.insertText) {
+        const ok = insertTextAtEditorCursor(monacoEditorRef.current, cmd.insertText);
+        if (ok) {
+          pushToast(`Ran "${cmd.title}".`, 'success');
+          return;
+        }
+      }
+      pushToast(`Extension command "${cmd.title}" requires an active editor cursor.`, 'info');
+    },
+    [pushToast]
+  );
 
   // Reset project-scoped terminal handle & apply smart layout when switching projects
   const layoutInitializedForRef = useRef<string | null>(null);
@@ -495,32 +569,58 @@ export default function WorkspacePage(): ReactElement {
     }
   }, [pushToast]);
 
-  // VS Code Keyboard Shortcuts: Ctrl+S, Ctrl+K / Ctrl+P, Ctrl+`, Ctrl+B
+  // VS Code Keyboard Shortcuts: Ctrl+S, Ctrl+K / Ctrl+P, Ctrl+`, Ctrl+B + safe extension keybindings
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
-      if (!mod) return;
-      const key = e.key.toLowerCase();
-      if (key === 'k' || key === 'p') {
-        e.preventDefault();
-        dispatch(setCommandPaletteOpen(!workspace.commandPaletteOpen));
-      } else if (key === 's') {
-        e.preventDefault();
-        if (activeFile) {
-          const content = workspace.dirtyByFileId[activeFile.id] ?? activeFile.content;
-          void flushSaveFile(activeFile.id, content);
+      if (mod) {
+        const key = e.key.toLowerCase();
+        if (key === 'k' || key === 'p') {
+          e.preventDefault();
+          dispatch(setCommandPaletteOpen(!workspace.commandPaletteOpen));
+          return;
+        } else if (key === 's') {
+          e.preventDefault();
+          if (activeFile) {
+            const content = workspace.dirtyByFileId[activeFile.id] ?? activeFile.content;
+            void flushSaveFile(activeFile.id, content);
+          }
+          return;
+        } else if (key === 'b') {
+          e.preventDefault();
+          setSidebarOpen((v) => !v);
+          return;
+        } else if (e.key === '`') {
+          e.preventDefault();
+          setShowTerminal((v) => !v);
+          return;
         }
-      } else if (key === 'b') {
-        e.preventDefault();
-        setSidebarOpen((v) => !v);
-      } else if (e.key === '`') {
-        e.preventDefault();
-        setShowTerminal((v) => !v);
+      }
+
+      // Check safe non-reserved extension keybindings
+      for (const kb of extRuntime.keybindings) {
+        if (matchesKeybindingEvent(kb.normalizedKey, e)) {
+          const matchedCmd = extRuntime.commands.find((c) => c.id === kb.commandId);
+          if (matchedCmd) {
+            e.preventDefault();
+            handleRunExtensionCommand(matchedCmd);
+            return;
+          }
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeFile, dispatch, flushSaveFile, workspace.commandPaletteOpen, workspace.dirtyByFileId]);
+  }, [
+    activeFile,
+    dispatch,
+    extRuntime.commands,
+    extRuntime.keybindings,
+    flushSaveFile,
+    handleRunExtensionCommand,
+    workspace.commandPaletteOpen,
+    workspace.dirtyByFileId
+  ]);
 
   const handleEditorChange = (fileId: string, nextValue: string) => {
     latestDraftRef.current.set(fileId, nextValue);
@@ -711,10 +811,29 @@ export default function WorkspacePage(): ReactElement {
           setSidebarOpen(true);
         }
       },
+      {
+        id: 'extensions',
+        label: `Open Extensions Sidebar (${extRuntime.activeExtensions.length} active)`,
+        run: () => {
+          setSidebarMode('extensions');
+          setSidebarOpen(true);
+        }
+      },
+      ...extRuntime.commands.map((cmd) => ({
+        id: `ext-cmd-${cmd.id}`,
+        label: `Extension: ${cmd.title} (${cmd.extensionName})`,
+        run: () => handleRunExtensionCommand(cmd)
+      })),
+      ...extRuntime.snippets.map((snip) => ({
+        id: `ext-snip-${snip.id}`,
+        label: `Insert Snippet: ${snip.prefix} [${snip.language}] — ${snip.description}`,
+        run: () => handleInsertExtensionSnippet(snip)
+      })),
       ...themes.map((t) => ({
         id: `theme-${t.id}`,
-        label: `Color Theme: ${t.name}${t.id === themeId ? ' (Active)' : ''}`,
+        label: `Color Theme: ${t.name}${t.id === themeId && !activeExtTheme ? ' (Active)' : ''}`,
         run: () => {
+          selectExtTheme(null);
           setTheme(t.id);
           pushToast(`Switched theme to ${t.name}.`, 'info');
         }
@@ -929,6 +1048,7 @@ export default function WorkspacePage(): ReactElement {
                     ['files', Files, 'Explorer (Files)'],
                     ['search', Search, 'Search across workspace'],
                     ['packages', Package, 'Packages (npm / pnpm / pip)'],
+                    ['extensions', Puzzle, 'Extensions (Snippets, Themes & Shortcuts)'],
                     ['docs', BookOpen, 'Official Docs (Language & Framework)'],
                     ['revisions', History, 'File History']
                   ] as const
@@ -1030,6 +1150,18 @@ export default function WorkspacePage(): ReactElement {
                     template={project.template}
                     activeFilePath={activeFile?.path ?? null}
                     files={files}
+                  />
+                </ErrorBoundary>
+              ) : sidebarMode === 'extensions' ? (
+                <ErrorBoundary label="Extensions">
+                  <WorkspaceExtensionsPanel
+                    catalog={extensionsCatalog}
+                    runtime={extRuntime}
+                    activeLanguage={activeLang}
+                    activeExtThemeSlug={activeExtTheme?.extensionSlug ?? null}
+                    onSelectExtTheme={selectExtTheme}
+                    onInsertSnippet={handleInsertExtensionSnippet}
+                    onRunCommand={handleRunExtensionCommand}
                   />
                 </ErrorBoundary>
               ) : (
@@ -1145,18 +1277,20 @@ export default function WorkspacePage(): ReactElement {
                   <div className="h-full min-w-0 flex-1">
                     <Editor
                       height="100%"
-                      theme={monacoTheme}
+                      theme={effectiveMonacoTheme}
                       path={activeFile.path}
                       language={detectMonacoLanguage(activeFile.path)}
                       value={activeContent}
                       onMount={handleEditorMount}
                       onChange={(val) => handleEditorChange(activeFile.id, val ?? '')}
                       options={{
-                        fontSize,
-                        minimap: { enabled: !activeIsMinified },
+                        fontSize: extRuntime.settings.fontSize ?? fontSize,
+                        minimap: {
+                          enabled: !activeIsMinified && (extRuntime.settings.minimap ?? true)
+                        },
                         wordWrap: activeIsMinified || !wordWrap ? 'off' : 'on',
                         automaticLayout: true,
-                        tabSize: 2,
+                        tabSize: effectiveTabSize,
                         scrollBeyondLastLine: false,
                         bracketPairColorization: { enabled: true },
                         smoothScrolling: true
@@ -1173,7 +1307,7 @@ export default function WorkspacePage(): ReactElement {
                   <div className="h-full min-w-0 flex-1 border-l border-slate-800">
                     <Editor
                       height="100%"
-                      theme={monacoTheme}
+                      theme={effectiveMonacoTheme}
                       path={`split://${splitFile.path}`}
                       language={detectMonacoLanguage(splitFile.path)}
                       value={workspace.dirtyByFileId[splitFile.id] ?? splitFile.content}
@@ -1287,11 +1421,21 @@ export default function WorkspacePage(): ReactElement {
                   : 'Start Live VM'}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => openActivitySidebar('extensions')}
+              className="inline-flex items-center gap-1 hover:text-white"
+              title="Open Extensions Sidebar"
+            >
+              <Puzzle className="h-3 w-3 text-pink-400" aria-hidden="true" />
+              <span>{extRuntime.activeExtensions.length} ext</span>
+            </button>
           </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => {
+                selectExtTheme(null);
                 const idx = themes.findIndex((t) => t.id === themeId);
                 const next = themes[(idx + 1) % themes.length]!;
                 setTheme(next.id);
@@ -1301,12 +1445,12 @@ export default function WorkspacePage(): ReactElement {
               title="Click to cycle developer color theme"
             >
               <Palette className="h-3 w-3 text-[var(--co-accent)]" aria-hidden="true" />
-              <span className="hidden sm:inline">{theme.name}</span>
+              <span className="hidden sm:inline">{activeExtTheme?.name ?? theme.name}</span>
             </button>
             <span>
               Ln {cursorPos.line}, Col {cursorPos.col}
             </span>
-            <span className="hidden sm:inline">Spaces: 2</span>
+            <span className="hidden sm:inline">Spaces: {effectiveTabSize}</span>
             <span className="hidden sm:inline">UTF-8</span>
             <span>{formatLanguageLabel(activeLang)}</span>
             <button

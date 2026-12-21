@@ -4,7 +4,7 @@ import {
   type SubmissionDto,
   type Verdict
 } from '@codeorbit/shared';
-import Editor from '@monaco-editor/react';
+import Editor, { type OnMount } from '@monaco-editor/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -17,17 +17,25 @@ import {
   History,
   Lightbulb,
   Play,
+  Puzzle,
   RotateCcw,
   Send
 } from 'lucide-react';
-import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { setupMonacoEnvironment } from '../../lib/monaco/setup';
+import { resolveActiveExtensionState, useActiveExtensionTheme } from '../../lib/extensionRuntime';
+import {
+  insertTextAtEditorCursor,
+  registerExtensionMonacoThemes,
+  setupMonacoEnvironment,
+  syncMonacoExtensionSnippets
+} from '../../lib/monaco/setup';
 import { DSA_TOPIC_STUDY_GUIDES } from '../../lib/officialDocs';
 import { safeStorageGet, safeStorageSet } from '../../lib/offlineBuffer';
 import { useTheme } from '../../lib/theme';
 import { ApiClientError } from '../../services/apiClient';
 import { fetchFeatureFlags, fetchLanguages } from '../../services/executionApi';
+import { fetchExtensionsCatalog } from '../../services/phase7Api';
 import {
   fetchPracticeProblem,
   fetchPracticeSubmissions,
@@ -103,6 +111,34 @@ export default function ProblemWorkspacePage(): ReactElement {
   const [revealedHintCount, setRevealedHintCount] = useState<number>(0);
   const [lastSampleRun, setLastSampleRun] = useState<SampleRunResultDto | null>(null);
   const [lastSubmission, setLastSubmission] = useState<SubmissionDto | null>(null);
+  const [showSnippetsMenu, setShowSnippetsMenu] = useState(false);
+  const dsaEditorRef = useRef<Parameters<OnMount>[0] | null>(null);
+
+  const extensionsQuery = useQuery({
+    queryKey: ['extensions-catalog'],
+    queryFn: fetchExtensionsCatalog,
+    staleTime: 30_000
+  });
+  const extRuntime = useMemo(
+    () => resolveActiveExtensionState(extensionsQuery.data?.extensions ?? []),
+    [extensionsQuery.data?.extensions]
+  );
+  const { activeExtTheme } = useActiveExtensionTheme(extRuntime.themes, extensionsQuery.isSuccess);
+  const effectiveMonacoTheme = activeExtTheme ? activeExtTheme.monacoThemeId : monacoTheme;
+
+  useEffect(() => {
+    registerExtensionMonacoThemes(extRuntime.themes);
+  }, [extRuntime.themes]);
+
+  useEffect(() => {
+    const dispose = syncMonacoExtensionSnippets(extRuntime.snippets);
+    return () => dispose();
+  }, [extRuntime.snippets]);
+
+  const matchingDsaSnippets = useMemo(
+    () => extRuntime.snippets.filter((s) => s.language === language || s.language === '*'),
+    [extRuntime.snippets, language]
+  );
 
   const problemQuery = useQuery({
     queryKey: ['practice-problem', slug],
@@ -266,6 +302,54 @@ export default function ProblemWorkspacePage(): ReactElement {
           </div>
 
           <div className="flex items-center gap-2">
+            <div className="relative">
+              <Button
+                variant="ghost"
+                className="px-2 py-1 text-xs"
+                onClick={() => setShowSnippetsMenu((v) => !v)}
+                title="Insert snippets from installed extensions"
+              >
+                <Puzzle className="h-3.5 w-3.5 text-pink-400" aria-hidden="true" />
+                <span>Snippets ({matchingDsaSnippets.length})</span>
+              </Button>
+              {showSnippetsMenu ? (
+                <div className="absolute right-0 z-40 mt-1.5 w-72 rounded-xl border border-slate-700 bg-slate-950/95 p-2 shadow-2xl">
+                  <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-semibold uppercase text-slate-400">
+                    <span>Extension Snippets ({language})</span>
+                    <Link to="/extensions" className="text-[var(--co-accent)] hover:underline">
+                      Install more →
+                    </Link>
+                  </div>
+                  {matchingDsaSnippets.length === 0 ? (
+                    <p className="px-1 py-2 text-[11px] text-slate-400">
+                      No {language} snippets active. Install{' '}
+                      <strong>DSA Competitive Snippets</strong> or{' '}
+                      <strong>C++ 17 &amp; Java 21 DSA Snippets</strong> in Extensions!
+                    </p>
+                  ) : (
+                    <div className="max-h-56 space-y-1 overflow-y-auto">
+                      {matchingDsaSnippets.map((snip) => (
+                        <button
+                          key={snip.id}
+                          type="button"
+                          onClick={() => {
+                            insertTextAtEditorCursor(dsaEditorRef.current, snip.body);
+                            setShowSnippetsMenu(false);
+                            pushToast(`Inserted "${snip.prefix}" snippet.`, 'success');
+                          }}
+                          className="w-full rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-left hover:border-sky-500/50"
+                        >
+                          <div className="font-mono text-[11px] font-semibold text-sky-300">
+                            {snip.prefix}
+                          </div>
+                          <div className="text-[10px] text-slate-400">{snip.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
             <ThemeSwitcher compact />
             <select
               aria-label="Solution language"
@@ -631,16 +715,19 @@ export default function ProblemWorkspacePage(): ReactElement {
               <div className="flex-1 overflow-hidden">
                 <Editor
                   height="100%"
-                  theme={monacoTheme}
+                  theme={effectiveMonacoTheme}
                   path={`dsa://${problem.slug}/${language}`}
                   language={MONACO_LANG_MAP[language]}
                   value={code}
+                  onMount={(ed) => {
+                    dsaEditorRef.current = ed;
+                  }}
                   onChange={(v) => handleCodeChange(v ?? '')}
                   options={{
-                    fontSize: 14,
+                    fontSize: extRuntime.settings.fontSize ?? 14,
                     minimap: { enabled: false },
                     automaticLayout: true,
-                    tabSize: 2,
+                    tabSize: extRuntime.settings.tabSize ?? 2,
                     scrollBeyondLastLine: false
                   }}
                 />
