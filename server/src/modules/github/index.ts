@@ -49,7 +49,14 @@ export function registerGitHubModule(options: RegisterGitHubOptions): {
   const cryptoBox = new EnvelopeCrypto(keyRing);
   const apiClient =
     options.apiClient ??
-    new HttpGitHubApiClient(options.env.GITHUB_CLIENT_ID, options.env.GITHUB_CLIENT_SECRET);
+    new HttpGitHubApiClient(
+      options.env.GITHUB_CLIENT_ID,
+      options.env.GITHUB_CLIENT_SECRET,
+      `${options.env.CLIENT_ORIGIN.replace(/\/+$/, '')}/github/callback`
+    );
+  const oauthConfigured = Boolean(
+    options.env.GITHUB_CLIENT_ID.trim() && options.env.GITHUB_CLIENT_SECRET.trim()
+  );
 
   const service = new GitHubService(
     apiClient,
@@ -101,7 +108,7 @@ export function registerGitHubModule(options: RegisterGitHubOptions): {
       try {
         if (!req.auth) throw new AppError('UNAUTHENTICATED');
         const connection = await service.getConnection(req.auth.userId);
-        sendSuccess(res, { connection }, 200);
+        sendSuccess(res, { connection, oauthConfigured }, 200);
       } catch (err) {
         next(err);
       }

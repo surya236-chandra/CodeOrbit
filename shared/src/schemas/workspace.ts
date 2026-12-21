@@ -18,7 +18,10 @@ export const TEMPLATE_IDS = [
   'python-starter',
   'java-starter',
   'cpp-starter',
-  'web-html-css-js'
+  'web-html-css-js',
+  'react-vite',
+  'express-api',
+  'python-fastapi'
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];

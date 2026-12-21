@@ -1,4 +1,4 @@
-import type { ProjectLanguage, TemplateId } from '@codeorbit/shared';
+import type { GitHubRepoSummaryDto, ProjectLanguage, TemplateId } from '@codeorbit/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
@@ -6,6 +6,8 @@ import {
   Download,
   ExternalLink,
   FolderPlus,
+  GitBranch,
+  Lock,
   MailCheck,
   ShieldAlert,
   Smartphone,
@@ -16,6 +18,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { ApiClientError } from '../../services/apiClient';
 import { fetchSessions, resendVerificationEmail, revokeUserSession } from '../../services/authApi';
+import {
+  fetchGitHubConnection,
+  fetchGitHubRepos,
+  importGitHubRepo,
+  startGitHubOAuth
+} from '../../services/devtoolsApi';
 import {
   createProject,
   deleteProject,
@@ -33,6 +41,7 @@ import { useToast } from '../../shared-ui/ToastProvider';
 
 const LANGUAGE_LABELS: Record<string, string> = {
   javascript: 'JavaScript',
+  typescript: 'TypeScript',
   python: 'Python',
   java: 'Java',
   cpp: 'C++',
@@ -57,6 +66,8 @@ export function DashboardPage(): ReactElement {
 
   const [confirmSelfId, setConfirmSelfId] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showGitHubImport, setShowGitHubImport] = useState(false);
+  const [importingRepoName, setImportingRepoName] = useState<string | null>(null);
   const [projectName, setProjectName] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('node-starter');
 
@@ -74,6 +85,37 @@ export function DashboardPage(): ReactElement {
   const sessionsQuery = useQuery({
     queryKey: ['auth', 'sessions'],
     queryFn: fetchSessions
+  });
+
+  const githubConnQuery = useQuery({
+    queryKey: ['github-connection'],
+    queryFn: fetchGitHubConnection,
+    enabled: showGitHubImport
+  });
+
+  const githubReposQuery = useQuery({
+    queryKey: ['github-repos'],
+    queryFn: fetchGitHubRepos,
+    enabled: showGitHubImport && Boolean(githubConnQuery.data?.connection.connected),
+    staleTime: 60_000
+  });
+
+  const importRepoMutation = useMutation({
+    mutationFn: (repo: GitHubRepoSummaryDto) => {
+      setImportingRepoName(repo.fullName);
+      return importGitHubRepo({ owner: repo.owner, repo: repo.name, branch: repo.defaultBranch });
+    },
+    onSuccess: (res) => {
+      setImportingRepoName(null);
+      setShowGitHubImport(false);
+      pushToast(`Imported "${res.project.name}" (${res.importedCount} files).`, 'success');
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
+      navigate(`/workspace/${res.project.id}`);
+    },
+    onError: (err) => {
+      setImportingRepoName(null);
+      pushToast(err instanceof ApiClientError ? err.message : 'GitHub import failed.', 'error');
+    }
   });
 
   const createProjectMutation = useMutation({
@@ -199,6 +241,10 @@ export function DashboardPage(): ReactElement {
               <FolderPlus className="h-4 w-4" aria-hidden="true" />
               <span>New Project</span>
             </Button>
+            <Button variant="secondary" onClick={() => setShowGitHubImport((v) => !v)}>
+              <GitBranch className="h-4 w-4" aria-hidden="true" />
+              <span>Import from GitHub</span>
+            </Button>
             <Button variant="secondary" onClick={() => void handleLogout(true)}>
               Sign out all devices
             </Button>
@@ -225,6 +271,93 @@ export function DashboardPage(): ReactElement {
             <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Email verified</span>
           </div>
+        ) : null}
+
+        {showGitHubImport ? (
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+                <GitBranch className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                <span>Import from GitHub</span>
+              </h2>
+              <Button variant="ghost" onClick={() => setShowGitHubImport(false)}>
+                Close
+              </Button>
+            </div>
+            {githubConnQuery.isLoading ? (
+              <div className="mt-3">
+                <DelayedSkeleton lines={2} />
+              </div>
+            ) : !githubConnQuery.data?.connection.connected ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm text-slate-300">
+                <span>Connect your GitHub account to import any repository into CodeOrbit.</span>
+                <Button
+                  onClick={async () => {
+                    try {
+                      const { authUrl } = await startGitHubOAuth();
+                      if (authUrl.includes('client_id=unconfigured')) {
+                        pushToast(
+                          'Configure GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET on the server first.',
+                          'info'
+                        );
+                        return;
+                      }
+                      window.location.href = authUrl;
+                    } catch (err) {
+                      pushToast(
+                        err instanceof ApiClientError
+                          ? err.message
+                          : 'Unable to start GitHub OAuth.',
+                        'error'
+                      );
+                    }
+                  }}
+                >
+                  Connect GitHub
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs text-emerald-300">
+                  Connected as @{githubConnQuery.data.connection.username}
+                </p>
+                {githubReposQuery.isLoading ? (
+                  <DelayedSkeleton lines={3} />
+                ) : (githubReposQuery.data?.repos.length ?? 0) === 0 ? (
+                  <p className="text-xs text-slate-400">No GitHub repositories found.</p>
+                ) : (
+                  <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
+                    {(githubReposQuery.data?.repos ?? []).map((repoItem) => (
+                      <div
+                        key={repoItem.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-semibold text-slate-100">
+                            <span className="truncate">{repoItem.fullName}</span>
+                            {repoItem.private ? (
+                              <Lock className="h-3 w-3 shrink-0 text-amber-400" />
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 truncate text-slate-400">
+                            {repoItem.defaultBranch} · {Math.max(1, repoItem.sizeKb)} KB
+                          </p>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          className="shrink-0 px-2.5 py-1 text-xs"
+                          disabled={importRepoMutation.isPending}
+                          onClick={() => importRepoMutation.mutate(repoItem)}
+                        >
+                          {importingRepoName === repoItem.fullName ? 'Importing...' : 'Import'}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
         ) : null}
 
         {showCreateForm ? (

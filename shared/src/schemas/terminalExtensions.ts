@@ -34,6 +34,35 @@ export const openTerminalShellBodySchema = z
   })
   .strict();
 
+export const execTerminalCommandBodySchema = z
+  .object({
+    command: z
+      .string()
+      .trim()
+      .min(1, 'Command is required')
+      .max(4000, 'Command too long')
+      .refine((v) => !v.includes('\0'), 'Command contains disallowed NUL bytes'),
+    cwd: z
+      .string()
+      .trim()
+      .min(1)
+      .max(256)
+      .regex(
+        /^\/vercel\/workspace(\/[A-Za-z0-9._/@ -]+)*$/,
+        'Working directory must remain inside /vercel/workspace'
+      )
+      .optional(),
+    detached: z.boolean().default(false)
+  })
+  .strict();
+
+export type ExecTerminalCommandBody = z.infer<typeof execTerminalCommandBodySchema>;
+
+export interface TerminalPreviewUrlDto {
+  port: number;
+  url: string;
+}
+
 export interface TerminalSessionDto {
   sessionId: string;
   projectId: string;
@@ -42,10 +71,31 @@ export interface TerminalSessionDto {
   maxShells: number;
   idleTimeoutMin: number;
   maxLifetimeMin: number;
-  networkPolicy: 'none';
+  networkPolicy: 'none' | 'package-registries';
+  sandboxMode?: 'firecracker' | 'console';
+  cwd?: string;
+  previewUrls?: TerminalPreviewUrlDto[];
   lastActiveAt: string;
   expiresAt: string;
   bufferedOutput?: string;
+}
+
+export interface TerminalExecResultDto {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  cwd: string;
+  durationMs: number;
+  truncated: boolean;
+  detached: boolean;
+  previewUrls: TerminalPreviewUrlDto[];
+}
+
+export interface TerminalSyncResultDto {
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  totalFiles: number;
 }
 
 // ======================== DECLARATIVE EXTENSIONS (Phase 7.2 / ADR-007) ========================

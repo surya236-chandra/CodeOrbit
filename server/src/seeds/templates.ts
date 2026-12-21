@@ -111,6 +111,119 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content: "console.log('Static preview script loaded');\n"
       }
     ]
+  },
+  {
+    id: 'react-vite',
+    name: 'React + Vite + TypeScript',
+    language: 'typescript',
+    description:
+      'Modern React 19 + Vite workspace ready for npm install & live dev server in Terminal.',
+    templateVersion: 1,
+    files: [
+      {
+        path: 'package.json',
+        content:
+          JSON.stringify(
+            {
+              name: 'codeorbit-react-vite',
+              private: true,
+              version: '0.1.0',
+              type: 'module',
+              scripts: {
+                dev: 'vite --host 0.0.0.0 --port 5173',
+                build: 'vite build'
+              },
+              dependencies: {
+                react: '^19.0.0',
+                'react-dom': '^19.0.0'
+              },
+              devDependencies: {
+                '@vitejs/plugin-react': '^4.3.4',
+                vite: '^6.2.0'
+              }
+            },
+            null,
+            2
+          ) + '\n'
+      },
+      {
+        path: 'vite.config.js',
+        content:
+          "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()],\n  server: { host: '0.0.0.0', port: 5173, allowedHosts: true }\n});\n"
+      },
+      {
+        path: 'index.html',
+        content:
+          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>CodeOrbit React App</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n'
+      },
+      {
+        path: 'src/main.jsx',
+        content:
+          "import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport App from './App.jsx';\n\ncreateRoot(document.getElementById('root')).render(<App />);\n"
+      },
+      {
+        path: 'src/App.jsx',
+        content:
+          "import React, { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return (\n    <main style={{ fontFamily: 'system-ui', padding: '2rem', background: '#0b1120', color: '#f8fafc', minHeight: '100vh' }}>\n      <h1>Hello from CodeOrbit React + Vite!</h1>\n      <p>Run <code>npm install</code> then start <code>npm run dev</code> in Terminal (Background mode).</p>\n      <button onClick={() => setCount((c) => c + 1)} style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}>\n        Clicked {count} times\n      </button>\n    </main>\n  );\n}\n"
+      }
+    ]
+  },
+  {
+    id: 'express-api',
+    name: 'Express.js REST API',
+    language: 'javascript',
+    description: 'Node.js + Express backend starter with npm packages and port 3000 live preview.',
+    templateVersion: 1,
+    files: [
+      {
+        path: 'package.json',
+        content:
+          JSON.stringify(
+            {
+              name: 'codeorbit-express-api',
+              private: true,
+              version: '0.1.0',
+              type: 'module',
+              scripts: {
+                start: 'node server.js'
+              },
+              dependencies: {
+                express: '^4.21.2'
+              }
+            },
+            null,
+            2
+          ) + '\n'
+      },
+      {
+        path: 'server.js',
+        content:
+          "import express from 'express';\n\nconst app = express();\napp.use(express.json());\n\napp.get('/', (_req, res) => {\n  res.json({ ok: true, message: 'Hello from CodeOrbit Express API!' });\n});\n\nconst port = Number(process.env.PORT || 3000);\napp.listen(port, '0.0.0.0', () => {\n  console.log(`Express API listening on http://0.0.0.0:${port}`);\n});\n"
+      }
+    ]
+  },
+  {
+    id: 'python-fastapi',
+    name: 'Python FastAPI Starter',
+    language: 'python',
+    description: 'Python 3 + FastAPI + Uvicorn web API ready for pip install in Terminal.',
+    templateVersion: 1,
+    files: [
+      {
+        path: 'requirements.txt',
+        content: 'fastapi>=0.115.0\nuvicorn>=0.34.0\n'
+      },
+      {
+        path: 'main.py',
+        content:
+          'from fastapi import FastAPI\n\napp = FastAPI(title="CodeOrbit FastAPI")\n\n\n@app.get("/")\ndef read_root():\n    return {"ok": True, "message": "Hello from CodeOrbit FastAPI!"}\n'
+      },
+      {
+        path: 'README.md',
+        content:
+          '# Python FastAPI Starter\n\nIn Terminal:\n```bash\npip3 install -r requirements.txt\n```\nThen run in Background mode:\n```bash\npython3 -m uvicorn main:app --host 0.0.0.0 --port 8000\n```\n'
+      }
+    ]
   }
 ];
 

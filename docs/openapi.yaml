@@ -229,9 +229,21 @@ paths:
       responses:
         '200': { description: Sessions }
     post:
-      summary: Launch isolated terminal session (1 container / max 3 shells per user)
+      summary: Launch isolated terminal session (1 container / max 3 shells per user; Firecracker VM when configured)
       responses:
         '201': { description: Session created }
+  /terminal/sessions/{sessionId}/exec:
+    post:
+      summary: Execute command inside isolated Firecracker workspace VM (npm, pip, python3, node, javac, g++, git)
+      responses:
+        '200': { description: Command output, cwd, exitCode, and live preview URLs }
+        '404': { description: NOT_FOUND }
+  /terminal/sessions/{sessionId}/sync:
+    post:
+      summary: Non-destructively sync generated/modified text files from Firecracker VM back into workspace Files
+      responses:
+        '200': { description: Sync counts }
+        '404': { description: NOT_FOUND }
   /extensions:
     get:
       summary: List declarative v1 extensions catalog (zero executable JS per ADR-007)

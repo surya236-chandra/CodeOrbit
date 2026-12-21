@@ -26,7 +26,7 @@ import type { GitHubApiClient } from './modules/github/index.js';
 import type { ReadinessChecks } from './modules/health/index.js';
 import type { LanguagesService } from './modules/languages/index.js';
 import type { PracticeService } from './modules/practice/index.js';
-import type { TerminalService } from './modules/terminal/index.js';
+import type { TerminalSandboxProvider, TerminalService } from './modules/terminal/index.js';
 import type { UsersService } from './modules/users/index.js';
 import { createV1RouterWithServices } from './routes/v1/index.js';
 
@@ -41,6 +41,7 @@ export interface CreateAppOptions {
   refreshGraceMs?: number;
   loginRateLimitMax?: number;
   runnerClient?: RunnerClient;
+  terminalSandboxProvider?: TerminalSandboxProvider | null;
   executionGuardStore?: ExecutionGuardStore;
   executionEventEmitter?: ExecutionEventEmitter | null;
   githubApiClient?: GitHubApiClient;
@@ -96,6 +97,7 @@ export function createAppWithServices(options: CreateAppOptions): AppWithService
     refreshGraceMs: options.refreshGraceMs,
     loginRateLimitMax: options.loginRateLimitMax,
     runnerClient: options.runnerClient,
+    terminalSandboxProvider: options.terminalSandboxProvider,
     executionGuardStore: options.executionGuardStore,
     executionEventEmitter: options.executionEventEmitter,
     githubApiClient: options.githubApiClient,

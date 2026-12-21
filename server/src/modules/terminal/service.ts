@@ -1,24 +1,44 @@
 import crypto from 'node:crypto';
 import {
+  type ExecTerminalCommandBody,
   MAX_SHELLS_PER_CONTAINER,
   TERMINAL_DISCONNECT_GRACE_SEC,
   TERMINAL_MAX_LIFETIME_MIN,
-  type TerminalSessionDto
+  type TerminalExecResultDto,
+  type TerminalSessionDto,
+  type TerminalSyncResultDto
 } from '@codeorbit/shared';
 import { Types } from 'mongoose';
 import type { AppLimits } from '../../config/limits.js';
 import { AppError } from '../../core/errors/AppError.js';
 import { type WorkspaceSessionDoc, WorkspaceSessionModel } from './model.js';
+import type { TerminalSandboxHandle, TerminalSandboxProvider } from './vercelTerminalSandbox.js';
 
 export interface TerminalProjectBridge {
   assertReadableProject(userId: string, projectId: string): Promise<void>;
 }
 
+export interface TerminalFilesBridge {
+  getProjectFilesForExportInternal(
+    projectId: string
+  ): Promise<Array<{ path: string; content: string; size: number }>>;
+  syncExternalFilesInternal(
+    userId: string,
+    projectId: string,
+    incomingFiles: Array<{ path: string; content: string }>
+  ): Promise<TerminalSyncResultDto>;
+}
+
 function toTerminalDto(
   doc: WorkspaceSessionDoc,
   idleTimeoutMin: number,
-  bufferedOutput?: string
+  options: {
+    bufferedOutput?: string;
+    sandboxProvider: TerminalSandboxProvider | null;
+    meta?: TerminalSandboxHandle | null;
+  }
 ): TerminalSessionDto {
+  const isFirecracker = options.sandboxProvider !== null && options.meta !== null;
   return {
     sessionId: doc.sessionId,
     projectId: doc.projectId.toString(),
@@ -27,10 +47,13 @@ function toTerminalDto(
     maxShells: MAX_SHELLS_PER_CONTAINER,
     idleTimeoutMin,
     maxLifetimeMin: TERMINAL_MAX_LIFETIME_MIN,
-    networkPolicy: 'none',
+    networkPolicy: isFirecracker ? options.sandboxProvider!.networkPolicy : 'none',
+    sandboxMode: isFirecracker ? 'firecracker' : 'console',
+    ...(options.meta?.cwd ? { cwd: options.meta.cwd } : {}),
+    ...(options.meta?.previewUrls ? { previewUrls: options.meta.previewUrls } : {}),
     lastActiveAt: doc.lastActiveAt.toISOString(),
     expiresAt: doc.expiresAt.toISOString(),
-    ...(bufferedOutput !== undefined ? { bufferedOutput } : {})
+    ...(options.bufferedOutput !== undefined ? { bufferedOutput: options.bufferedOutput } : {})
   };
 }
 
@@ -38,6 +61,8 @@ function toTerminalDto(
  * Interactive Workspace Terminal registry & lifecycle service (Phase 7.1 / C4 / C5).
  * Enforces FEATURE_TERMINAL, 1 container per user, max 3 shells per container,
  * 60s disconnect grace window (EC-027), and 5m idle / 60m max-lifetime reaping (EC-028).
+ * When a Firecracker `TerminalSandboxProvider` is configured, provisions isolated Linux VMs
+ * with multi-language compilers, package managers, and exposed dev-server preview ports.
  */
 export class TerminalService {
   private readonly buffers = new Map<string, string>();
@@ -45,7 +70,9 @@ export class TerminalService {
   constructor(
     private readonly projectBridge: TerminalProjectBridge,
     private readonly limits: AppLimits,
-    private readonly featureTerminalEnabled: boolean
+    private readonly featureTerminalEnabled: boolean,
+    private readonly filesBridge: TerminalFilesBridge | null = null,
+    private readonly sandboxProvider: TerminalSandboxProvider | null = null
   ) {}
 
   private assertEnabled(): void {
@@ -71,23 +98,55 @@ export class TerminalService {
     }
 
     const sessionId = crypto.randomBytes(24).toString('base64url');
+    let sandboxMeta: TerminalSandboxHandle | null = null;
+
+    if (this.sandboxProvider) {
+      const files = this.filesBridge
+        ? await this.filesBridge.getProjectFilesForExportInternal(projectId)
+        : [];
+      try {
+        sandboxMeta = await this.sandboxProvider.createWorkspaceSandbox(
+          sessionId,
+          files.map((f) => ({ path: f.path, content: f.content }))
+        );
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : 'Unable to boot isolated terminal Firecracker VM';
+        throw new AppError('SERVICE_UNAVAILABLE', msg);
+      }
+    }
+
     const now = new Date();
     const expiresAt = new Date(now.getTime() + TERMINAL_MAX_LIFETIME_MIN * 60 * 1000);
 
-    const doc = await WorkspaceSessionModel.create({
-      sessionId,
-      userId: new Types.ObjectId(userId),
-      projectId: new Types.ObjectId(projectId),
-      containerId: `codeorbit-term-${sessionId.slice(0, 24)}`,
-      status: 'active',
-      shellCount: 1,
-      lastActiveAt: now,
-      disconnectedAt: null,
-      expiresAt
-    });
+    try {
+      const doc = await WorkspaceSessionModel.create({
+        sessionId,
+        userId: new Types.ObjectId(userId),
+        projectId: new Types.ObjectId(projectId),
+        containerId: `codeorbit-term-${sessionId.slice(0, 24)}`,
+        status: 'active',
+        shellCount: 1,
+        lastActiveAt: now,
+        disconnectedAt: null,
+        expiresAt
+      });
 
-    this.buffers.set(sessionId, 'CodeOrbit isolated terminal ready (read-only / no-network).\n');
-    return toTerminalDto(doc, this.limits.terminalIdleMin, this.buffers.get(sessionId));
+      const welcome = sandboxMeta
+        ? 'CodeOrbit Firecracker Linux Sandbox ready (Ubuntu 26.04 · Node 24 · Python 3.14 · Java 21 · GCC · npm/pnpm/bun/pip/uv/git).\n'
+        : 'CodeOrbit isolated terminal ready (read-only / no-network).\n';
+      this.buffers.set(sessionId, welcome);
+      return toTerminalDto(doc, this.limits.terminalIdleMin, {
+        bufferedOutput: welcome,
+        sandboxProvider: this.sandboxProvider,
+        meta: sandboxMeta
+      });
+    } catch (err) {
+      if (this.sandboxProvider) {
+        await this.sandboxProvider.destroyWorkspaceSandbox(sessionId).catch(() => undefined);
+      }
+      throw err;
+    }
   }
 
   async listSessions(userId: string): Promise<TerminalSessionDto[]> {
@@ -97,7 +156,12 @@ export class TerminalService {
     })
       .sort({ createdAt: -1 })
       .exec();
-    return docs.map((d) => toTerminalDto(d, this.limits.terminalIdleMin));
+    return docs.map((d) =>
+      toTerminalDto(d, this.limits.terminalIdleMin, {
+        sandboxProvider: this.sandboxProvider,
+        meta: this.sandboxProvider?.getSessionMeta(d.sessionId) ?? null
+      })
+    );
   }
 
   async openShell(userId: string, sessionId: string): Promise<TerminalSessionDto> {
@@ -119,7 +183,95 @@ export class TerminalService {
     doc.shellCount += 1;
     doc.lastActiveAt = new Date();
     await doc.save();
-    return toTerminalDto(doc, this.limits.terminalIdleMin);
+    return toTerminalDto(doc, this.limits.terminalIdleMin, {
+      sandboxProvider: this.sandboxProvider,
+      meta: this.sandboxProvider?.getSessionMeta(sessionId) ?? null
+    });
+  }
+
+  async execCommand(
+    userId: string,
+    sessionId: string,
+    body: ExecTerminalCommandBody
+  ): Promise<TerminalExecResultDto> {
+    this.assertEnabled();
+    if (!this.sandboxProvider) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Live cloud terminal sandbox is not configured on this server'
+      );
+    }
+
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+
+    // Re-hydrate VM transparently if API restarted while session DB record stayed active
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      const files = this.filesBridge
+        ? await this.filesBridge.getProjectFilesForExportInternal(doc.projectId.toString())
+        : [];
+      await this.sandboxProvider.createWorkspaceSandbox(
+        sessionId,
+        files.map((f) => ({ path: f.path, content: f.content }))
+      );
+    }
+
+    doc.status = 'active';
+    doc.disconnectedAt = null;
+    doc.lastActiveAt = new Date();
+    await doc.save();
+
+    try {
+      return await this.sandboxProvider.execCommand(sessionId, {
+        command: body.command,
+        cwd: body.cwd,
+        detached: body.detached
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Terminal command execution failed';
+      throw new AppError('SERVICE_UNAVAILABLE', msg);
+    }
+  }
+
+  async syncWorkspaceFromSandbox(
+    userId: string,
+    sessionId: string
+  ): Promise<TerminalSyncResultDto> {
+    this.assertEnabled();
+    if (!this.sandboxProvider || !this.filesBridge) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Sandbox file synchronization is not available on this server'
+      );
+    }
+
+    const doc = await WorkspaceSessionModel.findOne({
+      sessionId,
+      userId: new Types.ObjectId(userId),
+      status: { $in: ['active', 'disconnected'] }
+    }).exec();
+    if (!doc) {
+      throw new AppError('NOT_FOUND');
+    }
+
+    if (!this.sandboxProvider.getSessionMeta(sessionId)) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        'Sandbox VM is not active; start a fresh terminal session first'
+      );
+    }
+
+    const files = await this.sandboxProvider.readWorkspaceFiles(sessionId, this.limits.maxFileKb);
+    doc.lastActiveAt = new Date();
+    await doc.save();
+
+    return this.filesBridge.syncExternalFilesInternal(userId, doc.projectId.toString(), files);
   }
 
   async recordDisconnect(userId: string, sessionId: string): Promise<void> {
@@ -154,6 +306,9 @@ export class TerminalService {
       doc.status = 'terminated';
       await doc.save();
       this.buffers.delete(sessionId);
+      if (this.sandboxProvider) {
+        await this.sandboxProvider.destroyWorkspaceSandbox(sessionId).catch(() => undefined);
+      }
       throw new AppError(
         'TOKEN_EXPIRED',
         'Terminal session expired after 60s disconnect grace window'
@@ -164,7 +319,11 @@ export class TerminalService {
     doc.disconnectedAt = null;
     doc.lastActiveAt = new Date(now);
     await doc.save();
-    return toTerminalDto(doc, this.limits.terminalIdleMin, this.buffers.get(sessionId) ?? '');
+    return toTerminalDto(doc, this.limits.terminalIdleMin, {
+      bufferedOutput: this.buffers.get(sessionId) ?? '',
+      sandboxProvider: this.sandboxProvider,
+      meta: this.sandboxProvider?.getSessionMeta(sessionId) ?? null
+    });
   }
 
   async terminateSession(userId: string, sessionId: string): Promise<{ terminated: true }> {
@@ -181,6 +340,9 @@ export class TerminalService {
       throw new AppError('NOT_FOUND');
     }
     this.buffers.delete(sessionId);
+    if (this.sandboxProvider) {
+      await this.sandboxProvider.destroyWorkspaceSandbox(sessionId).catch(() => undefined);
+    }
     return { terminated: true };
   }
 
@@ -217,6 +379,9 @@ export class TerminalService {
       doc.status = 'terminated';
       await doc.save();
       this.buffers.delete(doc.sessionId);
+      if (this.sandboxProvider) {
+        await this.sandboxProvider.destroyWorkspaceSandbox(doc.sessionId).catch(() => undefined);
+      }
     }
 
     return expired.length;
@@ -232,6 +397,9 @@ export class TerminalService {
       doc.status = 'terminated';
       await doc.save();
       this.buffers.delete(doc.sessionId);
+      if (this.sandboxProvider) {
+        await this.sandboxProvider.destroyWorkspaceSandbox(doc.sessionId).catch(() => undefined);
+      }
     }
     return active.length;
   }

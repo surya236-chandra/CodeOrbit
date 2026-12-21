@@ -297,8 +297,8 @@ export default function ProblemWorkspacePage(): ReactElement {
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {!executionEnabled
-                ? 'Docker sandbox runner is offline on this machine. Your code drafts auto-save per language while you solve; install Docker Desktop + start the runner service to judge live.'
-                : `${selectedRuntime?.displayName} is waiting for Docker sandbox verification.`}
+                ? 'Code execution sandbox is currently disabled. Your code drafts auto-save per language while you solve.'
+                : `${selectedRuntime?.displayName} is verifying in the isolated sandbox — refresh in a moment.`}
             </span>
           </div>
         ) : null}

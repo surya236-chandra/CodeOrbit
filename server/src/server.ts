@@ -10,8 +10,14 @@ import { createLogger } from './config/logger.js';
 import { connectMongo, disconnectMongo, pingMongo } from './core/db/mongo.js';
 import { SmtpMailer } from './core/mail/mailer.js';
 import { createRedisClient, pingRedis } from './core/redis/client.js';
+import { resolveVercelSandboxConfig } from './core/sandbox/vercelSandboxBase.js';
 import { RedisRateLimitStore } from './core/security/rateLimit.js';
-import { HttpRunnerClient, RedisExecutionGuardStore } from './modules/executions/index.js';
+import {
+  HttpRunnerClient,
+  RedisExecutionGuardStore,
+  VercelSandboxRunnerClient
+} from './modules/executions/index.js';
+import { VercelTerminalSandboxProvider } from './modules/terminal/index.js';
 import { attachExecutionSocket } from './sockets/executionSocket.js';
 import { attachTerminalNamespace } from './sockets/terminalSocket.js';
 
@@ -42,7 +48,19 @@ async function bootstrap(): Promise<void> {
   const logger = createLogger();
   const redis = createRedisClient(env.REDIS_URL);
   const mailer = new SmtpMailer(env);
-  const runnerClient = new HttpRunnerClient(env.RUNNER_URL, env.RUNNER_SERVICE_TOKEN);
+  const sandboxConfig = resolveVercelSandboxConfig(env);
+  const runnerClient = sandboxConfig
+    ? new VercelSandboxRunnerClient(sandboxConfig)
+    : new HttpRunnerClient(env.RUNNER_URL, env.RUNNER_SERVICE_TOKEN);
+  const terminalSandboxProvider = sandboxConfig
+    ? new VercelTerminalSandboxProvider(sandboxConfig)
+    : null;
+  if (sandboxConfig) {
+    logger.info(
+      { region: sandboxConfig.region, baseSandbox: sandboxConfig.baseSandboxName },
+      'Vercel Firecracker Sandbox backend enabled for execution & interactive terminal'
+    );
+  }
 
   try {
     await connectMongo(env.MONGODB_URI);
@@ -70,13 +88,14 @@ async function bootstrap(): Promise<void> {
     rateLimitStore: new RedisRateLimitStore(redis),
     executionGuardStore: new RedisExecutionGuardStore(redis),
     runnerClient,
+    terminalSandboxProvider,
     readinessChecks: {
       checkMongo: pingMongo,
       checkRedis: () => pingRedis(redis)
     }
   });
 
-  const server = createHttpServer(app);
+  const server = createHttpServer(app, { requestTimeoutMs: 120000 });
   const executionSocket = attachExecutionSocket({
     httpServer: server,
     clientOrigin: env.CLIENT_ORIGIN,

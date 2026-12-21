@@ -56,7 +56,8 @@ export interface GitHubApiClient {
 export class HttpGitHubApiClient implements GitHubApiClient {
   constructor(
     private readonly clientId: string,
-    private readonly clientSecret: string
+    private readonly clientSecret: string,
+    private readonly redirectUri?: string
   ) {}
 
   private mapErrorStatus(res: Response): never {
@@ -121,7 +122,8 @@ export class HttpGitHubApiClient implements GitHubApiClient {
         client_id: this.clientId,
         client_secret: this.clientSecret,
         code,
-        code_verifier: codeVerifier
+        code_verifier: codeVerifier,
+        ...(this.redirectUri ? { redirect_uri: this.redirectUri } : {})
       }),
       signal: AbortSignal.timeout(10_000)
     });
@@ -132,9 +134,13 @@ export class HttpGitHubApiClient implements GitHubApiClient {
       access_token?: string;
       scope?: string;
       error?: string;
+      error_description?: string;
     };
     if (!data.access_token) {
-      throw new AppError('UNAUTHENTICATED', data.error ?? 'GitHub OAuth exchange rejected');
+      throw new AppError(
+        'UNAUTHENTICATED',
+        data.error_description ?? data.error ?? 'GitHub OAuth exchange rejected'
+      );
     }
     return {
       accessToken: data.access_token,
@@ -198,12 +204,24 @@ export class HttpGitHubApiClient implements GitHubApiClient {
       `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
     );
     const targetBranch = branch ?? meta.default_branch;
-    const tree = await this.ghFetch<{
-      tree: Array<{ path: string; type: string; size?: number; sha: string }>;
-    }>(
-      accessToken,
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(targetBranch)}?recursive=1`
-    );
+    let tree: { tree: Array<{ path: string; type: string; size?: number; sha: string }> };
+    try {
+      tree = await this.ghFetch<{
+        tree: Array<{ path: string; type: string; size?: number; sha: string }>;
+      }>(
+        accessToken,
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(targetBranch)}?recursive=1`
+      );
+    } catch (err) {
+      // Newly created empty repositories have no commits/tree yet
+      if (
+        err instanceof AppError &&
+        (err.code === 'NOT_FOUND' || err.code === 'NON_FAST_FORWARD')
+      ) {
+        return { defaultBranch: meta.default_branch, sizeKb: meta.size, files: [] };
+      }
+      throw err;
+    }
 
     const blobs = tree.tree.filter((n) => n.type === 'blob').slice(0, 100);
     const files: Array<{ path: string; content: string; isBinary?: boolean; sizeBytes?: number }> =

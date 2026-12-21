@@ -75,7 +75,13 @@ function detectLanguageFromFilePath(filePath: string | null): MvpLanguageId | nu
   if (lower.endsWith('.py')) return 'python';
   if (lower.endsWith('.java')) return 'java';
   if (lower.endsWith('.cpp') || lower.endsWith('.cc') || lower.endsWith('.cxx')) return 'cpp';
-  if (lower.endsWith('.js') || lower.endsWith('.mjs') || lower.endsWith('.cjs'))
+  if (
+    lower.endsWith('.js') ||
+    lower.endsWith('.mjs') ||
+    lower.endsWith('.cjs') ||
+    lower.endsWith('.ts') ||
+    lower.endsWith('.tsx')
+  )
     return 'javascript';
   return null;
 }
@@ -140,7 +146,7 @@ export function ExecutionPanel({
 
   // Keep entryFile synchronized to a runnable code file (never defaulting to README.md if code files exist)
   useEffect(() => {
-    const isCodeFile = (p: string) => /\.(js|mjs|cjs|py|java|cpp|cc|cxx)$/i.test(p);
+    const isCodeFile = (p: string) => /\.(js|mjs|cjs|ts|tsx|py|java|cpp|cc|cxx)$/i.test(p);
     if (
       selectedEntryFile &&
       files.some((f) => f.path === selectedEntryFile) &&
@@ -302,7 +308,7 @@ export function ExecutionPanel({
             >
               {executionFeatureEnabled && selectedRuntime.status === 'available'
                 ? 'Sandbox Ready'
-                : 'Docker Runner Offline'}
+                : 'Sandbox Offline'}
             </span>
           ) : null}
 
@@ -376,8 +382,9 @@ export function ExecutionPanel({
             <div className="flex items-center gap-2 bg-amber-950/60 px-3 py-1.5 text-amber-200">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Sandbox code runner is offline on this machine (Docker Desktop is required to run
-                isolated JavaScript, Python, Java, and C++ containers safely).
+                Sandbox code runner is disabled. Configure Vercel Firecracker Sandbox or Docker
+                runner and enable FEATURE_EXECUTION to execute JavaScript, TypeScript, Python, Java,
+                and C++ safely.
               </span>
             </div>
           ) : selectedRuntime?.status === 'unavailable' ? (
@@ -385,8 +392,7 @@ export function ExecutionPanel({
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {selectedRuntime.displayName} ({selectedRuntime.runtimeVersion}) is waiting for
-                Docker sandbox verification. Start Docker Desktop and the runner service to enable
-                Run.
+                sandbox runtime verification.
               </span>
             </div>
           ) : null}

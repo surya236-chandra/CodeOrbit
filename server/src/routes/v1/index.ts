@@ -3,6 +3,7 @@ import { Router } from 'express';
 import type { AppEnv } from '../../config/env.js';
 import { buildLimits } from '../../config/limits.js';
 import type { Mailer } from '../../core/mail/mailer.js';
+import { resolveVercelSandboxConfig } from '../../core/sandbox/vercelSandboxBase.js';
 import type { RateLimitStore } from '../../core/security/rateLimit.js';
 import type { JwtKeyRing } from '../../core/security/tokens.js';
 import type { AuthStatusChecker } from '../../middleware/auth.js';
@@ -21,6 +22,7 @@ import {
   HttpRunnerClient,
   MemoryExecutionGuardStore,
   type RunnerClient,
+  VercelSandboxRunnerClient,
   registerExecutionsModule
 } from '../../modules/executions/index.js';
 import {
@@ -35,7 +37,12 @@ import { type LanguagesService, registerLanguagesModule } from '../../modules/la
 import { type PracticeService, registerPracticeModule } from '../../modules/practice/index.js';
 import { registerPreviewModule } from '../../modules/preview/index.js';
 import { registerProjectsModule } from '../../modules/projects/index.js';
-import { type TerminalService, registerTerminalModule } from '../../modules/terminal/index.js';
+import {
+  type TerminalSandboxProvider,
+  type TerminalService,
+  VercelTerminalSandboxProvider,
+  registerTerminalModule
+} from '../../modules/terminal/index.js';
 import { type UsersService, registerUsersModule } from '../../modules/users/index.js';
 
 export interface V1RouterDeps {
@@ -48,6 +55,7 @@ export interface V1RouterDeps {
   refreshGraceMs?: number;
   loginRateLimitMax?: number;
   runnerClient?: RunnerClient;
+  terminalSandboxProvider?: TerminalSandboxProvider | null;
   executionGuardStore?: ExecutionGuardStore;
   executionEventEmitter?: ExecutionEventEmitter | null;
   githubApiClient?: GitHubApiClient;
@@ -102,8 +110,18 @@ export function createV1RouterWithServices(deps: V1RouterDeps): V1RouterBundle {
 
   const languages = registerLanguagesModule();
 
+  const sandboxConfig = resolveVercelSandboxConfig(deps.env);
   const runnerClient =
-    deps.runnerClient ?? new HttpRunnerClient(deps.env.RUNNER_URL, deps.env.RUNNER_SERVICE_TOKEN);
+    deps.runnerClient ??
+    (sandboxConfig
+      ? new VercelSandboxRunnerClient(sandboxConfig)
+      : new HttpRunnerClient(deps.env.RUNNER_URL, deps.env.RUNNER_SERVICE_TOKEN));
+  const terminalSandboxProvider =
+    deps.terminalSandboxProvider !== undefined
+      ? deps.terminalSandboxProvider
+      : sandboxConfig
+        ? new VercelTerminalSandboxProvider(sandboxConfig)
+        : null;
   const guardStore = deps.executionGuardStore ?? new MemoryExecutionGuardStore();
 
   const executions = registerExecutionsModule({
@@ -180,6 +198,8 @@ export function createV1RouterWithServices(deps: V1RouterDeps): V1RouterBundle {
     limits,
     featureTerminalEnabled: deps.featureFlags.FEATURE_TERMINAL,
     projectBridge: projects.service,
+    filesBridge: files.service,
+    sandboxProvider: terminalSandboxProvider,
     requireAuth: auth.requireAuth,
     rateLimitStore: deps.rateLimitStore,
     csrfSecret: deps.env.CSRF_SECRET

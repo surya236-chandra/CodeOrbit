@@ -525,4 +525,118 @@ export class FilesService {
     await releaseUserStorage(userId, freedBytes);
     return freedBytes;
   }
+
+  /**
+   * Non-destructively syncs text files generated or modified inside an isolated terminal sandbox
+   * back into MongoDB while enforcing `pathSafe`, storage quotas, and version revisions.
+   */
+  async syncExternalFilesInternal(
+    userId: string,
+    projectId: string,
+    incomingFiles: Array<{ path: string; content: string }>
+  ): Promise<{
+    createdCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    totalFiles: number;
+  }> {
+    const bridge = this.getBridge();
+    await bridge.assertWritableProject(userId, projectId);
+
+    const existingDocs = await this.repo.listByProject(projectId);
+    const byLower = new Map(existingDocs.map((d) => [d.pathLower, d]));
+
+    let createdCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+
+    for (const item of incomingFiles) {
+      const safe = pathSafe(item.path);
+      if (!safe.ok) {
+        skippedCount += 1;
+        continue;
+      }
+
+      let validated: ReturnType<typeof validateTextContent>;
+      try {
+        validated = validateTextContent(item.content, this.limits.maxFileKb);
+      } catch {
+        skippedCount += 1;
+        continue;
+      }
+
+      const existing = byLower.get(safe.folded);
+      if (!existing) {
+        try {
+          await reserveUserStorage(userId, validated.sizeBytes, this.maxUserStorageBytes());
+          const created = await this.repo.createFile({
+            projectId,
+            path: safe.normalized,
+            pathLower: safe.folded,
+            content: validated.content,
+            size: validated.sizeBytes
+          });
+          await bridge.adjustProjectStorageBytes(projectId, validated.sizeBytes);
+          await this.repo.createRevisionAndPrune({
+            fileId: created._id.toString(),
+            projectId,
+            content: created.content,
+            version: created.version,
+            size: created.size
+          });
+          byLower.set(safe.folded, created);
+          createdCount += 1;
+        } catch (err) {
+          if (err instanceof AppError && err.code === 'QUOTA_EXCEEDED') {
+            throw err;
+          }
+          skippedCount += 1;
+        }
+        continue;
+      }
+
+      if (existing.content === validated.content) {
+        continue;
+      }
+
+      const deltaBytes = validated.sizeBytes - existing.size;
+      if (deltaBytes > 0) {
+        await reserveUserStorage(userId, deltaBytes, this.maxUserStorageBytes());
+      }
+      const updated = await this.repo.updateContentWithVersion({
+        projectId,
+        fileId: existing._id.toString(),
+        baseVersion: existing.version,
+        content: validated.content,
+        size: validated.sizeBytes
+      });
+      if (!updated) {
+        if (deltaBytes > 0) {
+          await releaseUserStorage(userId, deltaBytes);
+        }
+        skippedCount += 1;
+        continue;
+      }
+      if (deltaBytes < 0) {
+        await releaseUserStorage(userId, Math.abs(deltaBytes));
+      }
+      await bridge.adjustProjectStorageBytes(projectId, deltaBytes);
+      await this.repo.createRevisionAndPrune({
+        fileId: updated._id.toString(),
+        projectId,
+        content: updated.content,
+        version: updated.version,
+        size: updated.size
+      });
+      byLower.set(safe.folded, updated);
+      updatedCount += 1;
+    }
+
+    return {
+      createdCount,
+      updatedCount,
+      skippedCount,
+      totalFiles: byLower.size
+    };
+  }
 }

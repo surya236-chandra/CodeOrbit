@@ -82,6 +82,14 @@ export const envSchema = z
     RUNNER_SERVICE_TOKEN: z.string().min(32, 'RUNNER_SERVICE_TOKEN must be at least 32 characters'),
     RUNNER_URL: z.string().url(),
 
+    // Cloud Firecracker Sandbox (Vercel Sandbox SDK — ADR-008 Firecracker upgrade path)
+    SANDBOX_PROVIDER: z.enum(['auto', 'docker', 'vercel']).default('auto'),
+    VERCEL_TOKEN: z.string().optional().default(''),
+    VERCEL_TEAM_ID: z.string().optional().default(''),
+    VERCEL_PROJECT_ID: z.string().optional().default(''),
+    VERCEL_SANDBOX_REGION: z.string().optional().default('bom1'),
+    VERCEL_BASE_SANDBOX_NAME: z.string().optional().default('codeorbit-base-runtimes'),
+
     // Limits (PROJECT_PLAN.md §18 & §27)
     LIMIT_PROJECTS_PER_USER: z.coerce.number().int().min(1).max(1000).default(10),
     LIMIT_STORAGE_MB_PER_USER: z.coerce.number().int().min(1).max(10240).default(25),

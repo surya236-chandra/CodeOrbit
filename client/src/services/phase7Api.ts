@@ -1,4 +1,11 @@
-import type { ExtensionCatalogDto, ExtensionConflict, TerminalSessionDto } from '@codeorbit/shared';
+import type {
+  ExecTerminalCommandBody,
+  ExtensionCatalogDto,
+  ExtensionConflict,
+  TerminalExecResultDto,
+  TerminalSessionDto,
+  TerminalSyncResultDto
+} from '@codeorbit/shared';
 import { apiRequest } from './apiClient';
 
 // --- Isolated Terminal Sessions (7.1) ---
@@ -20,6 +27,25 @@ export async function openTerminalShell(
   return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/shells`, {
     method: 'POST',
     body: { label }
+  });
+}
+
+export async function execTerminalCommand(
+  sessionId: string,
+  body: Partial<ExecTerminalCommandBody> & { command: string }
+): Promise<{ result: TerminalExecResultDto }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/exec`, {
+    method: 'POST',
+    body
+  });
+}
+
+export async function syncTerminalWorkspace(
+  sessionId: string
+): Promise<{ sync: TerminalSyncResultDto }> {
+  return apiRequest(`/api/v1/terminal/sessions/${encodeURIComponent(sessionId)}/sync`, {
+    method: 'POST',
+    body: {}
   });
 }
 

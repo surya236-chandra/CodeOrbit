@@ -47,7 +47,10 @@ export async function createPreviewToken(projectId: string): Promise<PreviewToke
 
 // --- GitHub Integration (5.1) ---
 
-export async function fetchGitHubConnection(): Promise<{ connection: GitConnectionDto }> {
+export async function fetchGitHubConnection(): Promise<{
+  connection: GitConnectionDto;
+  oauthConfigured?: boolean;
+}> {
   return apiRequest('/api/v1/github/connection');
 }
 

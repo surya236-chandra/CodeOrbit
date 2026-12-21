@@ -11,6 +11,7 @@ import {
 import { ExecutionsRepository } from './repository.js';
 import { createExecutionsRouter } from './routes.js';
 import { HttpRunnerClient, type RunnerClient } from './runnerClient.js';
+import { VercelSandboxRunnerClient } from './vercelSandboxClient.js';
 import {
   type ExecutionEventEmitter,
   type ExecutionFilesBridge,
@@ -60,5 +61,11 @@ export function registerExecutionsModule(options: RegisterExecutionsOptions): {
   return { router, service };
 }
 
-export { ExecutionsService, HttpRunnerClient, MemoryExecutionGuardStore, RedisExecutionGuardStore };
+export {
+  ExecutionsService,
+  HttpRunnerClient,
+  MemoryExecutionGuardStore,
+  RedisExecutionGuardStore,
+  VercelSandboxRunnerClient
+};
 export type { ExecutionEventEmitter, ExecutionGuardStore, ExecutionSocketEvent, RunnerClient };

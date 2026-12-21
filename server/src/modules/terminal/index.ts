@@ -1,5 +1,6 @@
 import {
   createTerminalSessionBodySchema,
+  execTerminalCommandBodySchema,
   openTerminalShellBodySchema,
   terminalSessionIdParamsSchema
 } from '@codeorbit/shared';
@@ -16,12 +17,22 @@ import { sendSuccess } from '../../core/http/response.js';
 import { createCsrfProtection } from '../../core/security/csrf.js';
 import { type RateLimitStore, createRateLimiter } from '../../core/security/rateLimit.js';
 import { validate } from '../../middleware/validate.js';
-import { type TerminalProjectBridge, TerminalService } from './service.js';
+import {
+  type TerminalFilesBridge,
+  type TerminalProjectBridge,
+  TerminalService
+} from './service.js';
+import {
+  type TerminalSandboxProvider,
+  VercelTerminalSandboxProvider
+} from './vercelTerminalSandbox.js';
 
 export interface RegisterTerminalOptions {
   limits: AppLimits;
   featureTerminalEnabled: boolean;
   projectBridge: TerminalProjectBridge;
+  filesBridge?: TerminalFilesBridge | null;
+  sandboxProvider?: TerminalSandboxProvider | null;
   requireAuth: RequestHandler;
   rateLimitStore: RateLimitStore;
   csrfSecret: string;
@@ -34,7 +45,9 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
   const service = new TerminalService(
     options.projectBridge,
     options.limits,
-    options.featureTerminalEnabled
+    options.featureTerminalEnabled,
+    options.filesBridge ?? null,
+    options.sandboxProvider ?? null
   );
   const router = Router();
   const requireCsrf = createCsrfProtection(options.csrfSecret);
@@ -49,6 +62,12 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
     store: options.rateLimitStore,
     prefix: 'term-write',
     limit: 30,
+    windowSec: 60
+  });
+  const execLimit = createRateLimiter({
+    store: options.rateLimitStore,
+    prefix: 'term-exec',
+    limit: 40,
     windowSec: 60
   });
 
@@ -102,6 +121,47 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
   );
 
   router.post(
+    '/terminal/sessions/:sessionId/exec',
+    options.requireAuth,
+    requireCsrf,
+    execLimit,
+    validate({ params: terminalSessionIdParamsSchema, body: execTerminalCommandBodySchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const result = await service.execCommand(
+          req.auth.userId,
+          String(req.params.sessionId),
+          req.body
+        );
+        sendSuccess(res, { result }, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/terminal/sessions/:sessionId/sync',
+    options.requireAuth,
+    requireCsrf,
+    writeLimit,
+    validate({ params: terminalSessionIdParamsSchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        if (!req.auth) throw new AppError('UNAUTHENTICATED');
+        const sync = await service.syncWorkspaceFromSandbox(
+          req.auth.userId,
+          String(req.params.sessionId)
+        );
+        sendSuccess(res, { sync }, 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
     '/terminal/sessions/:sessionId/reattach',
     options.requireAuth,
     requireCsrf,
@@ -144,4 +204,5 @@ export function registerTerminalModule(options: RegisterTerminalOptions): {
   return { router, service };
 }
 
-export type { TerminalService } from './service.js';
+export { VercelTerminalSandboxProvider };
+export type { TerminalSandboxProvider, TerminalService };

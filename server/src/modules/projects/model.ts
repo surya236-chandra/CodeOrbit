@@ -1,4 +1,9 @@
-import type { ProjectLanguage, TemplateId } from '@codeorbit/shared';
+import {
+  PROJECT_LANGUAGES,
+  type ProjectLanguage,
+  TEMPLATE_IDS,
+  type TemplateId
+} from '@codeorbit/shared';
 import mongoose, { type Document, Schema } from 'mongoose';
 
 export interface ProjectDoc extends Document {
@@ -21,7 +26,7 @@ const projectSchema = new Schema<ProjectDoc>(
     name: { type: String, required: true, trim: true, maxlength: 80 },
     language: {
       type: String,
-      enum: ['javascript', 'typescript', 'python', 'java', 'cpp', 'html'],
+      enum: [...PROJECT_LANGUAGES],
       required: true,
       default: 'javascript'
     },
@@ -33,14 +38,7 @@ const projectSchema = new Schema<ProjectDoc>(
     },
     template: {
       type: String,
-      enum: [
-        'blank-js',
-        'node-starter',
-        'python-starter',
-        'java-starter',
-        'cpp-starter',
-        'web-html-css-js'
-      ],
+      enum: [...TEMPLATE_IDS],
       required: true,
       default: 'blank-js'
     },
