@@ -1,0 +1,569 @@
+import {
+  type MvpLanguageId,
+  type SampleRunResultDto,
+  type SubmissionDto,
+  type Verdict
+} from '@codeorbit/shared';
+import Editor from '@monaco-editor/react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  History,
+  Lightbulb,
+  Play,
+  RotateCcw,
+  Send
+} from 'lucide-react';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { setupMonacoEnvironment } from '../../lib/monaco/setup';
+import { safeStorageGet, safeStorageSet } from '../../lib/offlineBuffer';
+import { ApiClientError } from '../../services/apiClient';
+import { fetchFeatureFlags, fetchLanguages } from '../../services/executionApi';
+import {
+  fetchPracticeProblem,
+  fetchPracticeSubmissions,
+  runPracticeSample,
+  submitPracticeSolution
+} from '../../services/practiceApi';
+import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
+import { ErrorBoundary } from '../../shared-ui/ErrorBoundary';
+import { WorkspaceLayout } from '../../shared-ui/Layouts';
+import { Button, ErrorState } from '../../shared-ui/Primitives';
+import { useToast } from '../../shared-ui/ToastProvider';
+
+setupMonacoEnvironment();
+
+type LeftTab = 'description' | 'hints' | 'editorial' | 'submissions';
+
+const MONACO_LANG_MAP: Record<MvpLanguageId, string> = {
+  javascript: 'javascript',
+  python: 'python',
+  java: 'java',
+  cpp: 'cpp'
+};
+
+function draftStorageKey(slug: string, lang: MvpLanguageId): string {
+  return `codeorbit:dsa-draft:${slug}:${lang}`;
+}
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `sub-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function verdictStyle(verdict: Verdict): string {
+  if (verdict === 'ACCEPTED') return 'bg-emerald-950 text-emerald-300';
+  if (verdict === 'TIME_LIMIT' || verdict === 'MEMORY_LIMIT' || verdict === 'OUTPUT_LIMIT') {
+    return 'bg-amber-950 text-amber-300';
+  }
+  return 'bg-red-950 text-red-300';
+}
+
+function renderInlineCode(text: string): ReactElement {
+  const parts = text.split(/(`[^`]+`)/g);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
+          <code
+            key={idx}
+            className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-sky-300"
+          >
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          <span key={idx}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+export default function ProblemWorkspacePage(): ReactElement {
+  const { slug = '' } = useParams();
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
+
+  const [language, setLanguage] = useState<MvpLanguageId>('javascript');
+  const [code, setCode] = useState<string>('');
+  const [leftTab, setLeftTab] = useState<LeftTab>('description');
+  const [revealedHintCount, setRevealedHintCount] = useState<number>(0);
+  const [lastSampleRun, setLastSampleRun] = useState<SampleRunResultDto | null>(null);
+  const [lastSubmission, setLastSubmission] = useState<SubmissionDto | null>(null);
+
+  const problemQuery = useQuery({
+    queryKey: ['practice-problem', slug],
+    queryFn: () => fetchPracticeProblem(slug),
+    enabled: slug.length > 0
+  });
+
+  const featuresQuery = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: fetchFeatureFlags,
+    staleTime: 60_000
+  });
+
+  const languagesQuery = useQuery({
+    queryKey: ['languages'],
+    queryFn: fetchLanguages,
+    staleTime: 30_000
+  });
+
+  const submissionsQuery = useQuery({
+    queryKey: ['practice-submissions', slug],
+    queryFn: () => fetchPracticeSubmissions(slug, 20),
+    enabled: slug.length > 0
+  });
+
+  const problem = problemQuery.data?.problem ?? null;
+  const languages = useMemo(
+    () => languagesQuery.data?.languages ?? [],
+    [languagesQuery.data?.languages]
+  );
+  const selectedRuntime = useMemo(
+    () => languages.find((l) => l.id === language) ?? null,
+    [languages, language]
+  );
+  const executionEnabled = featuresQuery.data?.FEATURE_EXECUTION ?? false;
+
+  // Hydrate per-language local draft or starter code (Phase 4.3: preserve draft across language switch & refresh)
+  useEffect(() => {
+    if (!problem) return;
+    const saved = safeStorageGet(draftStorageKey(problem.slug, language));
+    setCode(saved !== null ? saved : problem.starterCode[language]);
+  }, [problem, language]);
+
+  const handleCodeChange = (next: string) => {
+    setCode(next);
+    if (problem) {
+      safeStorageSet(draftStorageKey(problem.slug, language), next);
+    }
+  };
+
+  const handleResetStarter = () => {
+    if (!problem) return;
+    const starter = problem.starterCode[language];
+    setCode(starter);
+    safeStorageSet(draftStorageKey(problem.slug, language), starter);
+    pushToast('Reset code to starter template.', 'info');
+  };
+
+  const runSampleMutation = useMutation({
+    mutationFn: () => runPracticeSample(slug, { language, code }),
+    onSuccess: (res) => {
+      setLastSampleRun(res);
+      setLastSubmission(null);
+    },
+    onError: (err) => {
+      pushToast(err instanceof ApiClientError ? err.message : 'Sample run failed.', 'error');
+    }
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: () => submitPracticeSolution(slug, { language, code }, generateIdempotencyKey()),
+    onSuccess: (res) => {
+      setLastSubmission(res.submission);
+      setLastSampleRun(null);
+      void queryClient.invalidateQueries({ queryKey: ['practice-submissions', slug] });
+      void queryClient.invalidateQueries({ queryKey: ['practice-problem', slug] });
+      void queryClient.invalidateQueries({ queryKey: ['practice-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['practice-problems'] });
+      pushToast(
+        res.submission.verdict === 'ACCEPTED'
+          ? 'Accepted! All test cases passed.'
+          : `Submission judged: ${res.submission.verdict}`,
+        res.submission.verdict === 'ACCEPTED' ? 'success' : 'info'
+      );
+    },
+    onError: (err) => {
+      pushToast(err instanceof ApiClientError ? err.message : 'Submission failed.', 'error');
+    }
+  });
+
+  if (problemQuery.isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl p-8">
+        <DelayedSkeleton lines={8} />
+      </div>
+    );
+  }
+
+  if (problemQuery.isError || !problem) {
+    return (
+      <div className="mx-auto max-w-3xl p-8">
+        <ErrorState
+          title="Could not load problem"
+          message={
+            problemQuery.error instanceof ApiClientError
+              ? problemQuery.error.message
+              : 'Problem not found.'
+          }
+          onRetry={() => void problemQuery.refetch()}
+        />
+        <Link to="/practice" className="mt-4 inline-block text-sm text-sky-400 hover:underline">
+          Back to DSA Practice
+        </Link>
+      </div>
+    );
+  }
+
+  const canExecute =
+    executionEnabled &&
+    selectedRuntime?.status === 'available' &&
+    !runSampleMutation.isPending &&
+    !submitMutation.isPending;
+
+  const activeResult = lastSubmission ?? lastSampleRun;
+
+  return (
+    <WorkspaceLayout>
+      <div className="flex h-full flex-col">
+        {/* Top Bar */}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 py-2 text-xs">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/practice"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Problems</span>
+            </Link>
+            <h1 className="font-semibold text-white">{problem.title}</h1>
+            <span className="rounded-full bg-slate-800 px-2 py-0.5 capitalize text-slate-300">
+              {problem.difficulty}
+            </span>
+            <span className="rounded bg-slate-800/80 px-2 py-0.5 text-slate-400">
+              {problem.topic}
+            </span>
+            {problem.solved ? (
+              <span className="inline-flex items-center gap-1 text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Solved
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Solution language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as MvpLanguageId)}
+              className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200"
+            >
+              {languages.length > 0 ? (
+                languages.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.displayName} ({l.runtimeVersion})
+                  </option>
+                ))
+              ) : (
+                <option value={language}>{language}</option>
+              )}
+            </select>
+            <Button variant="ghost" className="px-2 py-1 text-xs" onClick={handleResetStarter}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reset</span>
+            </Button>
+            <Button
+              variant="secondary"
+              className="px-2.5 py-1 text-xs"
+              disabled={!canExecute}
+              onClick={() => runSampleMutation.mutate()}
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{runSampleMutation.isPending ? 'Running...' : 'Run Samples'}</span>
+            </Button>
+            <Button
+              variant="primary"
+              className="px-2.5 py-1 text-xs"
+              disabled={!canExecute}
+              onClick={() => submitMutation.mutate()}
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{submitMutation.isPending ? 'Judging...' : 'Submit'}</span>
+            </Button>
+          </div>
+        </header>
+
+        {!executionEnabled || selectedRuntime?.status === 'unavailable' ? (
+          <div className="flex items-center gap-2 bg-amber-950/60 px-4 py-1.5 text-xs text-amber-200">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {!executionEnabled
+                ? 'Docker sandbox runner is offline on this machine. Your code drafts auto-save per language while you solve; install Docker Desktop + start the runner service to judge live.'
+                : `${selectedRuntime?.displayName} is waiting for Docker sandbox verification.`}
+            </span>
+          </div>
+        ) : null}
+
+        {/* Split Main Content */}
+        <div className="grid flex-1 overflow-hidden lg:grid-cols-2">
+          {/* Left Panel: Statement / Hints / Editorial / Submissions */}
+          <ErrorBoundary label="Problem Description">
+            <div className="flex h-full flex-col overflow-hidden border-r border-slate-800 bg-slate-950/70">
+              <div className="flex items-center gap-1 border-b border-slate-800 px-3 text-xs">
+                {(
+                  [
+                    ['description', 'Description'],
+                    ['hints', `Hints (${problem.hints.length})`],
+                    ['editorial', 'Editorial'],
+                    ['submissions', 'Submissions']
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setLeftTab(key)}
+                    className={`border-b-2 px-3 py-2 font-medium ${
+                      leftTab === key
+                        ? 'border-sky-400 text-white'
+                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 text-sm leading-relaxed text-slate-200">
+                {leftTab === 'description' ? (
+                  <div className="space-y-5">
+                    <p>{renderInlineCode(problem.statement)}</p>
+
+                    <div>
+                      <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Constraints
+                      </h2>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-slate-300">
+                        {problem.constraints.map((c) => (
+                          <li key={c}>{c}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Sample Tests ({problem.sampleTests.length} visible ·{' '}
+                        {problem.hiddenTestCount} hidden)
+                      </h2>
+                      {problem.sampleTests.map((tc) => (
+                        <div
+                          key={tc.index}
+                          className="rounded-xl border border-slate-800 bg-slate-900 p-3 font-mono text-xs"
+                        >
+                          <div className="text-slate-400">Sample #{tc.index + 1} Input</div>
+                          <pre className="mt-1 whitespace-pre-wrap text-slate-100">{tc.input}</pre>
+                          <div className="mt-2 text-slate-400">Expected Output</div>
+                          <pre className="mt-1 whitespace-pre-wrap text-emerald-300">
+                            {tc.expectedOutput}
+                          </pre>
+                          {tc.explanation ? (
+                            <p className="mt-2 font-sans text-slate-400">{tc.explanation}</p>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="border-t border-slate-800 pt-3 text-xs text-slate-500">
+                      Limits: {problem.timeLimitSec}s · {problem.memoryLimitMb} MB · Checker:{' '}
+                      {problem.checkerMode} · License: {problem.license}
+                    </div>
+                  </div>
+                ) : null}
+
+                {leftTab === 'hints' ? (
+                  <div className="space-y-3">
+                    <p className="text-xs text-slate-400">
+                      Hints unlock progressively from a gentle nudge to pseudo-code so you keep full
+                      problem-solving ownership.
+                    </p>
+                    {problem.hints.slice(0, revealedHintCount).map((h) => (
+                      <div
+                        key={h.level}
+                        className="rounded-xl border border-slate-800 bg-slate-900 p-4"
+                      >
+                        <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+                          <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            Hint {h.level}: {h.title}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-slate-200">{h.text}</p>
+                      </div>
+                    ))}
+                    {revealedHintCount < problem.hints.length ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => setRevealedHintCount((n) => n + 1)}
+                      >
+                        Reveal Hint #{revealedHintCount + 1}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {leftTab === 'editorial' ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-sky-400">
+                      <BookOpen className="h-4 w-4" aria-hidden="true" />
+                      <span>Editorial Analysis</span>
+                    </div>
+                    <p className="text-slate-200">{renderInlineCode(problem.editorial)}</p>
+                  </div>
+                ) : null}
+
+                {leftTab === 'submissions' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      <History className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Your Submissions</span>
+                    </div>
+                    {(submissionsQuery.data?.submissions ?? []).length === 0 ? (
+                      <p className="text-xs text-slate-400">No submissions recorded yet.</p>
+                    ) : (
+                      (submissionsQuery.data?.submissions ?? []).map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => setLastSubmission(sub)}
+                          className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left text-xs hover:border-slate-700"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 font-semibold ${verdictStyle(
+                                sub.verdict
+                              )}`}
+                            >
+                              {sub.verdict}
+                            </span>
+                            <span className="text-slate-300">
+                              {sub.passedCount}/{sub.totalCount} tests · {sub.language}
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-slate-400">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            {sub.totalRunMs}ms
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </ErrorBoundary>
+
+          {/* Right Panel: Monaco Editor + Judge Results */}
+          <div className="flex h-full flex-col overflow-hidden">
+            <ErrorBoundary label="Solution Editor">
+              <div className="flex-1 overflow-hidden">
+                <Editor
+                  height="100%"
+                  theme="vs-dark"
+                  path={`dsa://${problem.slug}/${language}`}
+                  language={MONACO_LANG_MAP[language]}
+                  value={code}
+                  onChange={(v) => handleCodeChange(v ?? '')}
+                  options={{
+                    fontSize: 14,
+                    minimap: { enabled: false },
+                    automaticLayout: true,
+                    tabSize: 2,
+                    scrollBeyondLastLine: false
+                  }}
+                />
+              </div>
+            </ErrorBoundary>
+
+            {/* Judge Verdict & Test Output Panel */}
+            <section
+              aria-label="Judge output"
+              className="h-56 overflow-y-auto border-t border-slate-800 bg-slate-950 p-4 text-xs"
+            >
+              {!activeResult ? (
+                <p className="text-slate-400">
+                  Use <strong>Run Samples</strong> to test against visible examples or{' '}
+                  <strong>Submit</strong> to evaluate against all visible and hidden test cases.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-semibold ${verdictStyle(
+                          activeResult.verdict
+                        )}`}
+                      >
+                        {activeResult.verdict}
+                      </span>
+                      <span className="text-slate-300">
+                        {activeResult.passedCount} / {activeResult.totalCount} passed
+                      </span>
+                    </div>
+                    <span className="text-slate-400">{activeResult.totalRunMs} ms total</span>
+                  </div>
+
+                  {activeResult.compileOutput ? (
+                    <pre className="rounded-lg border border-red-900/60 bg-red-950/30 p-2 font-mono text-red-300">
+                      {activeResult.compileOutput}
+                    </pre>
+                  ) : null}
+
+                  <div className="space-y-2">
+                    {activeResult.results.map((r) => (
+                      <div
+                        key={r.testIndex}
+                        className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-slate-200">
+                            {r.hidden
+                              ? `Hidden Test #${r.testIndex + 1}`
+                              : `Sample Test #${r.testIndex + 1}`}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-medium ${verdictStyle(
+                                r.verdict
+                              )}`}
+                            >
+                              {r.verdict}
+                            </span>
+                            <span className="text-slate-400">{r.runMs}ms</span>
+                          </div>
+                        </div>
+                        {!r.hidden && r.verdict !== 'ACCEPTED' ? (
+                          <div className="mt-2 grid gap-2 font-mono sm:grid-cols-2">
+                            <div>
+                              <div className="text-slate-500">Actual</div>
+                              <pre className="whitespace-pre-wrap text-red-300">
+                                {r.actualOutput ?? '(empty)'}
+                              </pre>
+                            </div>
+                            <div>
+                              <div className="text-slate-500">Expected</div>
+                              <pre className="whitespace-pre-wrap text-emerald-300">
+                                {r.expectedOutput ?? '(empty)'}
+                              </pre>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+    </WorkspaceLayout>
+  );
+}

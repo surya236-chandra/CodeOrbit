@@ -1,0 +1,501 @@
+import {
+  type ExecutionJobDto,
+  type FileRecord,
+  type LanguageRuntimeDto,
+  MVP_LANGUAGE_IDS,
+  type MvpLanguageId,
+  isTerminalExecutionStatus
+} from '@codeorbit/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  History,
+  Play,
+  Square,
+  Terminal
+} from 'lucide-react';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { ApiClientError } from '../../services/apiClient';
+import {
+  cancelExecution,
+  createExecution,
+  fetchExecution,
+  fetchExecutionHistory,
+  fetchFeatureFlags,
+  fetchLanguages
+} from '../../services/executionApi';
+import { subscribeToExecutionJob } from '../../services/socketClient';
+import { Button } from '../../shared-ui/Primitives';
+import { useToast } from '../../shared-ui/ToastProvider';
+
+export interface ExecutionPanelProps {
+  projectId: string;
+  projectLanguage: string;
+  files: FileRecord[];
+  activeFilePath: string | null;
+  onBeforeRun?: () => Promise<void>;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+}
+
+function resolveInitialLanguage(projectLanguage: string): MvpLanguageId {
+  return (MVP_LANGUAGE_IDS as readonly string[]).includes(projectLanguage)
+    ? (projectLanguage as MvpLanguageId)
+    : 'javascript';
+}
+
+type PanelTab = 'output' | 'stderr' | 'stdin' | 'history';
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `run-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function verdictTone(
+  verdict: ExecutionJobDto['verdict'],
+  status: ExecutionJobDto['status']
+): string {
+  if (status === 'queued' || status === 'running') return 'bg-sky-950 text-sky-300';
+  if (status === 'cancelled') return 'bg-slate-800 text-slate-300';
+  if (verdict === 'ACCEPTED') return 'bg-emerald-950 text-emerald-300';
+  if (verdict === 'TIME_LIMIT' || verdict === 'MEMORY_LIMIT' || verdict === 'OUTPUT_LIMIT') {
+    return 'bg-amber-950 text-amber-300';
+  }
+  return 'bg-red-950 text-red-300';
+}
+
+function detectLanguageFromFilePath(filePath: string | null): MvpLanguageId | null {
+  if (!filePath) return null;
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith('.py')) return 'python';
+  if (lower.endsWith('.java')) return 'java';
+  if (lower.endsWith('.cpp') || lower.endsWith('.cc') || lower.endsWith('.cxx')) return 'cpp';
+  if (lower.endsWith('.js') || lower.endsWith('.mjs') || lower.endsWith('.cjs'))
+    return 'javascript';
+  return null;
+}
+
+export function ExecutionPanel({
+  projectId,
+  projectLanguage,
+  files,
+  activeFilePath,
+  onBeforeRun,
+  collapsed,
+  onToggleCollapse
+}: ExecutionPanelProps): ReactElement {
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
+
+  const [selectedLanguage, setSelectedLanguage] = useState<MvpLanguageId>(() =>
+    resolveInitialLanguage(projectLanguage)
+  );
+  const [selectedEntryFile, setSelectedEntryFile] = useState<string>('');
+  const [stdin, setStdin] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<PanelTab>('output');
+  const [currentJob, setCurrentJob] = useState<ExecutionJobDto | null>(null);
+
+  const featuresQuery = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: fetchFeatureFlags,
+    staleTime: 60_000
+  });
+
+  const languagesQuery = useQuery({
+    queryKey: ['languages'],
+    queryFn: fetchLanguages,
+    staleTime: 30_000
+  });
+
+  const historyQuery = useQuery({
+    queryKey: ['execution-history', projectId],
+    queryFn: () => fetchExecutionHistory(projectId, 15),
+    enabled: projectId.length > 0
+  });
+
+  const languages = useMemo<LanguageRuntimeDto[]>(
+    () => languagesQuery.data?.languages ?? [],
+    [languagesQuery.data?.languages]
+  );
+
+  const selectedRuntime = useMemo(
+    () => languages.find((l) => l.id === selectedLanguage) ?? null,
+    [languages, selectedLanguage]
+  );
+
+  const executionFeatureEnabled = featuresQuery.data?.FEATURE_EXECUTION ?? false;
+
+  // Auto-align selected language when user switches to a .py/.java/.cpp/.js file
+  useEffect(() => {
+    const inferred = detectLanguageFromFilePath(activeFilePath);
+    if (inferred) {
+      setSelectedLanguage(inferred);
+    }
+  }, [activeFilePath]);
+
+  // Keep entryFile synchronized to a runnable code file (never defaulting to README.md if code files exist)
+  useEffect(() => {
+    const isCodeFile = (p: string) => /\.(js|mjs|cjs|py|java|cpp|cc|cxx)$/i.test(p);
+    if (
+      selectedEntryFile &&
+      files.some((f) => f.path === selectedEntryFile) &&
+      isCodeFile(selectedEntryFile)
+    ) {
+      return;
+    }
+    if (
+      activeFilePath &&
+      files.some((f) => f.path === activeFilePath) &&
+      isCodeFile(activeFilePath)
+    ) {
+      setSelectedEntryFile(activeFilePath);
+      return;
+    }
+    const preferred =
+      files.find((f) => /^(src\/)?(index|main)\.(js|py|java|cpp)$/i.test(f.path)) ??
+      files.find((f) => isCodeFile(f.path)) ??
+      files[0];
+    if (preferred) {
+      setSelectedEntryFile(preferred.path);
+    }
+  }, [activeFilePath, files, selectedEntryFile]);
+
+  const isRunning = currentJob !== null && !isTerminalExecutionStatus(currentJob.status);
+
+  // Real-time Socket.IO subscription + polling fallback for active jobs
+  useEffect(() => {
+    if (!currentJob || isTerminalExecutionStatus(currentJob.status)) return;
+    const jobId = currentJob.id;
+
+    const unsubscribe = subscribeToExecutionJob(jobId, (event) => {
+      setCurrentJob(event.job);
+      if (isTerminalExecutionStatus(event.job.status)) {
+        void queryClient.invalidateQueries({ queryKey: ['execution-history', projectId] });
+        if (event.job.stderr && !event.job.stdout) {
+          setActiveTab('stderr');
+        }
+      }
+    });
+
+    const pollTimer = window.setInterval(() => {
+      void fetchExecution(jobId)
+        .then((res) => {
+          setCurrentJob(res.job);
+          if (isTerminalExecutionStatus(res.job.status)) {
+            void queryClient.invalidateQueries({ queryKey: ['execution-history', projectId] });
+          }
+        })
+        .catch(() => undefined);
+    }, 1500);
+
+    return () => {
+      unsubscribe();
+      window.clearInterval(pollTimer);
+    };
+  }, [currentJob?.id, currentJob?.status, projectId, queryClient]);
+
+  const runMutation = useMutation({
+    mutationFn: async () => {
+      if (onBeforeRun) {
+        await onBeforeRun();
+      }
+      const entryFile = selectedEntryFile || activeFilePath || files[0]?.path;
+      return createExecution(
+        {
+          projectId,
+          language: selectedLanguage,
+          ...(entryFile ? { entryFile } : {}),
+          stdin
+        },
+        generateIdempotencyKey()
+      );
+    },
+    onSuccess: (res) => {
+      setCurrentJob(res.job);
+      setActiveTab('output');
+      void queryClient.invalidateQueries({ queryKey: ['execution-history', projectId] });
+    },
+    onError: (err) => {
+      pushToast(
+        err instanceof ApiClientError ? err.message : 'Unable to start execution.',
+        'error'
+      );
+    }
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (jobId: string) => cancelExecution(jobId),
+    onSuccess: (res) => {
+      setCurrentJob(res.job);
+      void queryClient.invalidateQueries({ queryKey: ['execution-history', projectId] });
+      pushToast('Execution cancelled.', 'info');
+    },
+    onError: (err) => {
+      pushToast(
+        err instanceof ApiClientError ? err.message : 'Could not cancel execution.',
+        'error'
+      );
+    }
+  });
+
+  const canRun =
+    executionFeatureEnabled &&
+    selectedRuntime?.status === 'available' &&
+    files.length > 0 &&
+    !isRunning &&
+    !runMutation.isPending;
+
+  return (
+    <section
+      aria-label="Code execution panel"
+      className={`flex flex-col border-t border-slate-800 bg-slate-950 text-xs ${
+        collapsed ? 'h-10' : 'h-64'
+      }`}
+    >
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold text-slate-200 hover:bg-slate-800"
+            aria-expanded={!collapsed}
+          >
+            <Terminal className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+            <span>Run</span>
+            {collapsed ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+
+          {/* Language + Runtime Version Selector (EC-098) */}
+          <select
+            aria-label="Execution language"
+            value={selectedLanguage}
+            onChange={(e) => setSelectedLanguage(e.target.value as MvpLanguageId)}
+            className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
+          >
+            {languages.length > 0 ? (
+              languages.map((lang) => (
+                <option key={lang.id} value={lang.id}>
+                  {lang.displayName} ({lang.runtimeVersion})
+                </option>
+              ))
+            ) : (
+              <option value={selectedLanguage}>{selectedLanguage}</option>
+            )}
+          </select>
+          {selectedRuntime ? (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                executionFeatureEnabled && selectedRuntime.status === 'available'
+                  ? 'bg-emerald-950 text-emerald-300'
+                  : 'bg-amber-950 text-amber-300'
+              }`}
+            >
+              {executionFeatureEnabled && selectedRuntime.status === 'available'
+                ? 'Sandbox Ready'
+                : 'Docker Runner Offline'}
+            </span>
+          ) : null}
+
+          {/* Entrypoint Selector (EC-097) */}
+          <select
+            aria-label="Entry file"
+            value={selectedEntryFile}
+            onChange={(e) => setSelectedEntryFile(e.target.value)}
+            className="max-w-[200px] rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
+          >
+            {files.map((f) => (
+              <option key={f.id} value={f.path}>
+                {f.path}
+              </option>
+            ))}
+          </select>
+
+          {!isRunning ? (
+            <Button
+              variant="primary"
+              className="px-2.5 py-1 text-xs"
+              disabled={!canRun}
+              onClick={() => runMutation.mutate()}
+            >
+              <Play className="h-3 w-3" aria-hidden="true" />
+              <span>{runMutation.isPending ? 'Starting...' : 'Run'}</span>
+            </Button>
+          ) : (
+            <Button
+              variant="danger"
+              className="px-2.5 py-1 text-xs"
+              disabled={cancelMutation.isPending}
+              onClick={() => currentJob && cancelMutation.mutate(currentJob.id)}
+            >
+              <Square className="h-3 w-3" aria-hidden="true" />
+              <span>Cancel</span>
+            </Button>
+          )}
+        </div>
+
+        {/* Metrics & Verdict Bar (EC-105) */}
+        <div className="flex items-center gap-2 text-[11px] text-slate-400">
+          {currentJob ? (
+            <>
+              <span
+                className={`rounded-full px-2 py-0.5 font-medium ${verdictTone(
+                  currentJob.verdict,
+                  currentJob.status
+                )}`}
+              >
+                {currentJob.verdict ?? currentJob.status.toUpperCase()}
+              </span>
+              {currentJob.exitCode !== null ? <span>exit {currentJob.exitCode}</span> : null}
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                {currentJob.metrics.runMs}ms
+              </span>
+            </>
+          ) : selectedRuntime ? (
+            <span>
+              Limits: {selectedRuntime.limits.timeoutSec}s · {selectedRuntime.limits.memoryMb}MB
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {!collapsed ? (
+        <div className="flex flex-1 flex-col overflow-hidden">
+          {/* Status Notices */}
+          {!executionFeatureEnabled ? (
+            <div className="flex items-center gap-2 bg-amber-950/60 px-3 py-1.5 text-amber-200">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Sandbox code runner is offline on this machine (Docker Desktop is required to run
+                isolated JavaScript, Python, Java, and C++ containers safely).
+              </span>
+            </div>
+          ) : selectedRuntime?.status === 'unavailable' ? (
+            <div className="flex items-center gap-2 bg-amber-950/60 px-3 py-1.5 text-amber-200">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {selectedRuntime.displayName} ({selectedRuntime.runtimeVersion}) is waiting for
+                Docker sandbox verification. Start Docker Desktop and the runner service to enable
+                Run.
+              </span>
+            </div>
+          ) : null}
+
+          {currentJob?.outputTruncated ? (
+            <div className="flex items-center gap-2 bg-amber-950/70 px-3 py-1 text-amber-200">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Output exceeded the 64 KB cap and was truncated.</span>
+            </div>
+          ) : null}
+
+          {/* Sub-tabs */}
+          <div className="flex items-center gap-1 border-b border-slate-800 bg-slate-900/60 px-3">
+            {(
+              [
+                ['output', 'Output'],
+                ['stderr', currentJob?.stderr ? 'Errors (!)' : 'Errors'],
+                ['stdin', 'Stdin'],
+                ['history', 'History']
+              ] as const
+            ).map(([tabKey, label]) => (
+              <button
+                key={tabKey}
+                type="button"
+                onClick={() => setActiveTab(tabKey)}
+                className={`border-b-2 px-2.5 py-1.5 text-xs font-medium ${
+                  activeTab === tabKey
+                    ? 'border-sky-400 text-white'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {tabKey === 'history' ? (
+                  <span className="inline-flex items-center gap-1">
+                    <History className="h-3 w-3" aria-hidden="true" />
+                    {label}
+                  </span>
+                ) : (
+                  label
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Tab Content */}
+          <div className="flex-1 overflow-auto p-3 font-mono text-xs">
+            {activeTab === 'output' ? (
+              <pre className="whitespace-pre-wrap break-words text-slate-200">
+                {currentJob
+                  ? currentJob.stdout ||
+                    (isRunning ? 'Running in isolated sandbox...' : '(no stdout output)')
+                  : 'Press Run to execute your project inside an isolated sandbox.'}
+              </pre>
+            ) : null}
+
+            {activeTab === 'stderr' ? (
+              <pre className="whitespace-pre-wrap break-words text-red-300">
+                {currentJob?.stderr || '(no compiler or runtime errors)'}
+              </pre>
+            ) : null}
+
+            {activeTab === 'stdin' ? (
+              <div className="flex h-full flex-col gap-1 font-sans">
+                <label htmlFor="codeorbit-stdin" className="text-[11px] text-slate-400">
+                  Standard input (max 64 KB; empty stdin immediately sends EOF to the program):
+                </label>
+                <textarea
+                  id="codeorbit-stdin"
+                  value={stdin}
+                  onChange={(e) => setStdin(e.target.value)}
+                  placeholder="Enter program stdin..."
+                  className="flex-1 resize-none rounded border border-slate-700 bg-slate-900 p-2 font-mono text-xs text-slate-100"
+                />
+              </div>
+            ) : null}
+
+            {activeTab === 'history' ? (
+              <div className="space-y-1 font-sans">
+                {(historyQuery.data?.executions ?? []).length === 0 ? (
+                  <p className="text-slate-400">No executions recorded for this project yet.</p>
+                ) : (
+                  (historyQuery.data?.executions ?? []).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setCurrentJob(item);
+                        setActiveTab(item.stderr && !item.stdout ? 'stderr' : 'output');
+                      }}
+                      className="flex w-full items-center justify-between rounded border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-left hover:border-slate-700 hover:bg-slate-900"
+                    >
+                      <span className="truncate text-slate-200">
+                        {item.entryFile} ({item.language})
+                      </span>
+                      <span className="flex items-center gap-2 text-[11px] text-slate-400">
+                        <span
+                          className={`rounded px-1.5 py-0.5 ${verdictTone(item.verdict, item.status)}`}
+                        >
+                          {item.verdict ?? item.status}
+                        </span>
+                        <span>{item.metrics.runMs}ms</span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" role="img" aria-labelledby="title desc">
+  <title id="title">CodeOrbit System Architecture and Trust Boundaries</title>
+  <desc id="desc">Modular monolith Express API, React Vite SPA, isolated Runner and Terminal workers, separate Preview origin, MongoDB, Redis, Upstash, and external services with trust boundaries TB-1 to TB-6.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="820" fill="url(#bg)" rx="14"/>
+
+  <!-- Header -->
+  <text x="36" y="44" fill="#f8fafc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" font-weight="700">CodeOrbit IDE — System Architecture &amp; Trust Boundaries</text>
+  <text x="36" y="68" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Source: PROJECT_PLAN.md (ADR-001 to ADR-012, C1–C10) · Modular Monolith + 2 Isolated Workers · Zero docker.sock in API</text>
+
+  <!-- Browser Zone -->
+  <rect x="28" y="92" width="320" height="460" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="44" y="116" fill="#38bdf8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">BROWSER ZONE (UNTRUSTED CLIENT)</text>
+
+  <!-- Client SPA -->
+  <rect x="44" y="132" width="288" height="236" rx="10" fill="#1e293b" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="58" y="156" fill="#f8fafc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">client/ (React + Vite SPA)</text>
+  <text x="58" y="176" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Origin: CLIENT_ORIGIN (Vercel / Local)</text>
+  <rect x="58" y="190" width="124" height="50" rx="6" fill="#0f172a" stroke="#334155"/>
+  <text x="68" y="210" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">TanStack Query</text>
+  <text x="68" y="228" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Server data only</text>
+  <rect x="192" y="190" width="126" height="50" rx="6" fill="#0f172a" stroke="#334155"/>
+  <text x="202" y="210" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">Redux Toolkit</text>
+  <text x="202" y="228" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">IDE/UI state only</text>
+  <rect x="58" y="250" width="260" height="48" rx="6" fill="#0f172a" stroke="#334155"/>
+  <text x="68" y="270" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">Monaco Editor + Web Workers (lazy)</text>
+  <text x="68" y="286" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">IndexedDB offline buffer · BroadcastChannel</text>
+  <rect x="58" y="308" width="260" height="46" rx="6" fill="#0f172a" stroke="#334155"/>
+  <text x="68" y="328" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">apiClient + socketClient</text>
+  <text x="68" y="344" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Single-flight 401 refresh · CSRF · X-Request-Id</text>
+
+  <!-- TB-4 Preview Iframe -->
+  <rect x="44" y="396" width="288" height="140" rx="10" fill="#1f1629" stroke="#c084fc" stroke-width="1.5"/>
+  <text x="58" y="420" fill="#e9d5ff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">Live Preview Sandbox (TB-4)</text>
+  <text x="58" y="440" fill="#d8b4fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Origin: PREVIEW_ORIGIN (*.preview.localhost)</text>
+  <text x="58" y="462" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• &lt;iframe sandbox&gt; WITHOUT allow-same-origin</text>
+  <text x="58" y="482" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Short-lived signed URLs + strict CSP</text>
+  <text x="58" y="502" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Origin-checked postMessage console bridge</text>
+  <text x="58" y="522" fill="#f87171" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">✕ Zero access to cookies / localStorage</text>
+
+  <!-- TB-1 label -->
+  <rect x="356" y="210" width="76" height="44" rx="6" fill="#1e1b4b" stroke="#818cf8"/>
+  <text x="394" y="229" text-anchor="middle" fill="#c7d2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">TB-1</text>
+  <text x="394" y="245" text-anchor="middle" fill="#a5b4fc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="9">HTTPS + WS</text>
+
+  <!-- Backend Modular Monolith -->
+  <rect x="444" y="92" width="420" height="460" rx="12" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+  <text x="460" y="116" fill="#34d399" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">APPLICATION PLANE — server/ (MODULAR MONOLITH)</text>
+  <text x="460" y="135" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Express /api/v1 + Socket.IO · Zod .strict() · Helmet · CSRF · Fail-Closed Limits</text>
+
+  <!-- Core Middleware Bar -->
+  <rect x="460" y="148" width="388" height="42" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="654" y="166" text-anchor="middle" fill="#ecfdf5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">Middleware Pipeline: RequestId → Helmet/CORS → CSRF → Auth → RateLimit → Zod → Ownership</text>
+  <text x="654" y="182" text-anchor="middle" fill="#a7f3d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Idempotency-Key · Fail-Closed Redis/DB Check · Pino Secret Redaction</text>
+
+  <!-- 17 Modules Grid -->
+  <rect x="460" y="202" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="521" y="224" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">auth · users (P1)</text>
+  <rect x="593" y="202" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="654" y="224" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">projects · files (P2)</text>
+  <rect x="726" y="202" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="787" y="224" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">languages (P3)</text>
+
+  <rect x="460" y="248" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="521" y="270" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">executions (P3)</text>
+  <rect x="593" y="248" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="654" y="270" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">practice/judge (P4)</text>
+  <rect x="726" y="248" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="787" y="270" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">workspace-sync</text>
+
+  <rect x="460" y="294" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="521" y="316" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">github (P5)</text>
+  <rect x="593" y="294" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="654" y="316" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">preview · docs (P5)</text>
+  <rect x="726" y="294" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="787" y="316" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">goals · ai (P6)</text>
+
+  <rect x="460" y="340" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="521" y="362" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">terminal (P7)</text>
+  <rect x="593" y="340" width="122" height="36" rx="5" fill="#1e293b" stroke="#475569"/>
+  <text x="654" y="362" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">extensions (P7)</text>
+  <rect x="726" y="340" width="122" height="36" rx="5" fill="#1e293b" stroke="#ef4444"/>
+  <text x="787" y="362" text-anchor="middle" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">admin (P8 · TB-6)</text>
+
+  <!-- Health + Jobs + Shared -->
+  <rect x="460" y="390" width="188" height="58" rx="6" fill="#172554" stroke="#3b82f6"/>
+  <text x="554" y="412" text-anchor="middle" fill="#dbeafe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">health · config/features (P0)</text>
+  <text x="554" y="430" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">/healthz · /readyz · 6 Feature Flags</text>
+
+  <rect x="660" y="390" width="188" height="58" rx="6" fill="#1e293b" stroke="#f59e0b"/>
+  <text x="754" y="412" text-anchor="middle" fill="#fef3c7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">jobs/ Cron &amp; Reapers</text>
+  <text x="754" y="430" text-anchor="middle" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">TTL · Orphans · DailyStats · Links</text>
+
+  <!-- Zero Docker Callout -->
+  <rect x="460" y="462" width="388" height="74" rx="8" fill="#1c1917" stroke="#f87171" stroke-width="1.5"/>
+  <text x="476" y="484" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">HARD SECURITY BOUNDARY (ADR-004 / G5)</text>
+  <text x="476" y="503" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• API process NEVER mounts /var/run/docker.sock</text>
+  <text x="476" y="521" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• AI context builder physically excludes TestCases (TB-5 / C9)</text>
+
+  <!-- TB-2 label -->
+  <rect x="876" y="210" width="76" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="914" y="229" text-anchor="middle" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">TB-2</text>
+  <text x="914" y="245" text-anchor="middle" fill="#fcd34d" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="9">Service Token</text>
+  <text x="914" y="257" text-anchor="middle" fill="#fcd34d" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="9">+ Redis Queue</text>
+
+  <!-- Isolated Execution Zone -->
+  <rect x="964" y="92" width="288" height="460" rx="12" fill="#1a1215" stroke="#f87171" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="980" y="116" fill="#f87171" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">ISOLATED WORKER ZONE (TB-3)</text>
+
+  <!-- Runner Worker -->
+  <rect x="980" y="132" width="256" height="216" rx="10" fill="#27171d" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="994" y="156" fill="#ffe4e6" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">runner/ (Phase 3 Execution)</text>
+  <text x="994" y="175" fill="#fda4af" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Zero DB / GitHub / AI secrets</text>
+  <rect x="994" y="188" width="228" height="146" rx="8" fill="#0f172a" stroke="#f43f5e"/>
+  <text x="1006" y="208" fill="#fecdd3" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">Ephemeral Docker Container</text>
+  <text x="1006" y="226" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• Non-root UID · --cap-drop=ALL</text>
+  <text x="1006" y="242" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• --network none · --read-only</text>
+  <text x="1006" y="258" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• --pids-limit · --memory (256/512M)</text>
+  <text x="1006" y="274" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• no-new-privileges · seccomp</text>
+  <text x="1006" y="290" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• 10s SIGKILL · 64KB output cap</text>
+  <text x="1006" y="308" fill="#fbbf24" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="600">Upgrade path: gVisor / Firecracker</text>
+  <text x="1006" y="324" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Verified: JS · Python · Java · C++</text>
+
+  <!-- Terminal Service -->
+  <rect x="980" y="366" width="256" height="170" rx="10" fill="#1e1b2e" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="994" y="390" fill="#ede9fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">terminal-service/ (Phase 7)</text>
+  <text x="994" y="409" fill="#c4b5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">node-pty inside isolated container</text>
+  <text x="994" y="432" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 1 container / user, ≤3 shells (C4)</text>
+  <text x="994" y="452" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 5m idle / 60m max lifetime (C5)</text>
+  <text x="994" y="472" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 60s reconnect ring buffer</text>
+  <text x="994" y="492" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Workspace Sync materialize/diff</text>
+  <text x="994" y="514" fill="#fbbf24" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Gated by FEATURE_TERMINAL</text>
+
+  <!-- Data & External Plane (Bottom Row) -->
+  <rect x="28" y="586" width="1224" height="206" rx="12" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+  <text x="44" y="610" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">DATA, INFRASTRUCTURE &amp; EXTERNAL SERVICES PLANE</text>
+
+  <!-- shared/ -->
+  <rect x="44" y="626" width="184" height="148" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="58" y="648" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">shared/ (ADR-009)</text>
+  <text x="58" y="670" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Zod schemas</text>
+  <text x="58" y="690" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 34 Error Codes</text>
+  <text x="58" y="710" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 8 Judge Verdicts</text>
+  <text x="58" y="730" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Roles &amp; Languages</text>
+  <text x="58" y="750" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Used by all 4 packages</text>
+
+  <!-- MongoDB -->
+  <rect x="244" y="626" width="224" height="148" rx="8" fill="#052e16" stroke="#22c55e"/>
+  <text x="258" y="648" fill="#dcfce7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">MongoDB (Source of Truth)</text>
+  <text x="258" y="670" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 24 formal collections (§10)</text>
+  <text x="258" y="690" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Authoritative Files &amp; Sessions</text>
+  <text x="258" y="710" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Atomic baseVersion &amp; quotas</text>
+  <text x="258" y="730" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Scoped transactions + TTLs</text>
+  <text x="258" y="750" fill="#86efac" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">migrate-mongo up/down + dump drill</text>
+
+  <!-- Local Redis -->
+  <rect x="484" y="626" width="224" height="148" rx="8" fill="#2c1016" stroke="#f43f5e"/>
+  <text x="498" y="648" fill="#ffe4e6" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">Local Redis (Docker · C7)</text>
+  <text x="498" y="670" fill="#fecdd3" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Execution job queue</text>
+  <text x="498" y="690" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Per-user concurrency locks</text>
+  <text x="498" y="710" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Socket.IO pub/sub disconnect</text>
+  <text x="498" y="730" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Idempotency key cache (24h)</text>
+  <text x="498" y="750" fill="#fda4af" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Down → Fail Closed (503)</text>
+
+  <!-- Upstash + Email -->
+  <rect x="724" y="626" width="240" height="148" rx="8" fill="#1e293b" stroke="#f59e0b"/>
+  <text x="738" y="648" fill="#fef3c7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">Upstash REST + SMTP (G1/C7)</text>
+  <text x="738" y="670" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Upstash: REST rate-limits &amp;</text>
+  <text x="738" y="688" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">  revocation cache ONLY</text>
+  <text x="738" y="712" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Mailpit (dev) / Resend-Brevo</text>
+  <text x="738" y="730" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">  for verify/reset/delete mail</text>
+  <text x="738" y="750" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Circuit breaker + timeouts</text>
+
+  <!-- External APIs -->
+  <rect x="980" y="626" width="256" height="148" rx="8" fill="#1e293b" stroke="#818cf8"/>
+  <text x="994" y="648" fill="#e0e7ff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">External Providers (SSRF Safe)</text>
+  <text x="994" y="670" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• GitHub App / OAuth (P5)</text>
+  <text x="994" y="690" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">  AES-GCM tokens + Secret Scan</text>
+  <text x="994" y="712" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• AI: Ollama / BYO Key (P6)</text>
+  <text x="994" y="730" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">  Allow-list context · Graceful off</text>
+  <text x="994" y="750" fill="#a5b4fc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Retry + backoff + jitter + CB</text>
+
+  <!-- Connector Arrows -->
+  <line x1="332" y1="232" x2="442" y2="232" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <line x1="864" y1="236" x2="962" y2="236" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#arrowAmber)"/>
+  <line x1="864" y1="440" x2="978" y2="440" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="560" y1="552" x2="360" y2="624" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="654" y1="552" x2="600" y2="624" stroke="#f87171" stroke-width="2" marker-end="url(#arrowRed)"/>
+  <line x1="740" y1="552" x2="830" y2="624" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+  <line x1="810" y1="552" x2="1060" y2="624" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1108" y1="552" x2="640" y2="624" stroke="#f87171" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrowRed)"/>
+</svg>

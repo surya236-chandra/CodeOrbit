@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">CodeOrbit 24-Collection MongoDB Domain Map and 6-Layer Security Defense</title>
+  <desc id="desc">All 24 formal MongoDB collections grouped by domain alongside the 6 concentric security defense layers protecting CodeOrbit.</desc>
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="760" fill="url(#bg6)" rx="14"/>
+  <text x="36" y="44" fill="#f8fafc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" font-weight="700">MongoDB 24-Collection Domain Map &amp; 6-Layer Security Defense-in-Depth</text>
+  <text x="36" y="68" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Source: PROJECT_PLAN.md §10 (Original + New Collections) &amp; §13 (Security Controls)</text>
+
+  <!-- Left Half: 24 Collections Grid -->
+  <rect x="36" y="92" width="760" height="636" rx="12" fill="#0f172a" stroke="#22c55e" stroke-width="1.8"/>
+  <text x="56" y="120" fill="#4ade80" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">MONGODB AUTHORITATIVE SCHEMA — 24 FORMAL COLLECTIONS (§10)</text>
+
+  <!-- Identity (4) -->
+  <rect x="56" y="138" width="350" height="132" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="70" y="160" fill="#7dd3fc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Identity &amp; Access (Phase 1 · 4)</text>
+  <text x="70" y="182" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Users — unique(email), status, role, timezone</text>
+  <text x="70" y="201" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Sessions — TTL, tokenHash, family reuse kill</text>
+  <text x="70" y="220" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• EmailTokens (new) — TTL, single-use verify/reset</text>
+  <text x="70" y="239" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Settings — 1 per user, theme, editor, aiConsent</text>
+
+  <!-- Core IDE (3) -->
+  <rect x="424" y="138" width="352" height="132" rx="8" fill="#1e293b" stroke="#60a5fa"/>
+  <text x="438" y="160" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Core IDE &amp; Files (Phase 2 · 3)</text>
+  <text x="438" y="182" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Projects — index(ownerId, updatedAt), storageBytes</text>
+  <text x="438" y="201" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Files — unique(projectId, path), atomic version</text>
+  <text x="438" y="220" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• FileRevisions — capped N + daily snapshot</text>
+  <text x="438" y="244" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Files ≤256KB text-only · User quota 25MB source</text>
+
+  <!-- Execution & Judge (5) -->
+  <rect x="56" y="286" width="350" height="150" rx="8" fill="#1e293b" stroke="#f87171"/>
+  <text x="70" y="308" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Execution &amp; DSA Judge (Phases 3–4 · 5)</text>
+  <text x="70" y="330" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Languages (new) — runtime image, limits, verifiedAt</text>
+  <text x="70" y="349" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• ExecutionJobs — TTL, unique(userId, idempKey)</text>
+  <text x="70" y="368" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Problems — unique(slug), license, starterCode</text>
+  <text x="70" y="387" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• TestCases — select:false hidden cases, checker</text>
+  <text x="70" y="406" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Submissions — index(userId, createdAt), verdict</text>
+
+  <!-- DevTools & Goals & AI (6) -->
+  <rect x="424" y="286" width="352" height="150" rx="8" fill="#1e293b" stroke="#34d399"/>
+  <text x="438" y="308" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">DevTools, Goals &amp; AI (Phases 5–6 · 6)</text>
+  <text x="438" y="330" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• GitConnections — AES-GCM token, keyVersion</text>
+  <text x="438" y="349" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Bookmarks (new) — unique(userId, url)</text>
+  <text x="438" y="368" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Goals — versioned targets, history immutable</text>
+  <text x="438" y="387" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Activities — compound(userId, localDate)</text>
+  <text x="438" y="406" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• DailyStats (new) — unique(userId, localDate)</text>
+  <text x="438" y="425" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• AIConversations — capped msgs, retention TTL</text>
+
+  <!-- Terminal & Extensions (3) -->
+  <rect x="56" y="452" width="350" height="132" rx="8" fill="#1e293b" stroke="#a855f7"/>
+  <text x="70" y="474" fill="#d8b4fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Terminal &amp; Extensions (Phase 7 · 3)</text>
+  <text x="70" y="496" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• WorkspaceSessions (new) — containerId, TTL+reaper</text>
+  <text x="70" y="515" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Extensions — declarative manifest, apiVersion</text>
+  <text x="70" y="534" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• InstalledExtensions — unique(userId, extId)</text>
+  <text x="70" y="558" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">No executable extension code in v1 (ADR-007)</text>
+
+  <!-- Platform & Admin (3) -->
+  <rect x="424" y="452" width="352" height="132" rx="8" fill="#1e293b" stroke="#f59e0b"/>
+  <text x="438" y="474" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Platform, Moderation &amp; Audit (P0/P8 · 3)</text>
+  <text x="438" y="496" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• FeatureFlags (new) — key, enabled, rolloutPct</text>
+  <text x="438" y="515" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Reports (new) — abuse queue, moderation status</text>
+  <text x="438" y="534" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• AuditLogs — append-only, admin-only, zero secrets</text>
+  <text x="438" y="558" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Total: 4 + 3 + 5 + 6 + 3 + 3 = 24 Collections</text>
+
+  <!-- Data Invariants Footer -->
+  <rect x="56" y="600" width="720" height="108" rx="8" fill="#052e16" stroke="#22c55e"/>
+  <text x="72" y="622" fill="#dcfce7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Database Governance &amp; Account Deletion Saga Order (Phase 8.2 / EC-025)</text>
+  <text x="72" y="644" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 16 MB Margin (EC-149) · E11000 → 409 (EC-148) · Reversible migrate-mongo up/down (EC-150)</text>
+  <text x="72" y="664" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• 7-Day Grace Cascade: Sessions → ExecutionJobs → Submissions → AIConversations →</text>
+  <text x="72" y="683" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">  Files/Revisions → Projects → GitConnections → Activities → User (AuditLogs anonymized)</text>
+
+  <!-- Right Half: 6-Layer Security Defense-in-Depth -->
+  <rect x="820" y="92" width="424" height="636" rx="12" fill="#0f172a" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="840" y="120" fill="#f87171" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">6-LAYER SECURITY DEFENSE-IN-DEPTH</text>
+
+  <rect x="840" y="142" width="384" height="82" rx="8" fill="#1e1b4b" stroke="#6366f1"/>
+  <text x="856" y="164" fill="#c7d2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Layer 1 · Perimeter &amp; Transport</text>
+  <text x="856" y="185" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Helmet · Strict CORS · CSP · Body Caps (413)</text>
+  <text x="856" y="203" fill="#a5b4fc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Slowloris Timeouts · Separate PREVIEW_ORIGIN</text>
+
+  <rect x="840" y="236" width="384" height="82" rx="8" fill="#172554" stroke="#3b82f6"/>
+  <text x="856" y="258" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Layer 2 · Identity, CSRF &amp; Rate Limits</text>
+  <text x="856" y="279" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Argon2id · HttpOnly Cookies · Refresh Family Kill</text>
+  <text x="856" y="297" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Double-Submit CSRF · Fail-Closed Redis Throttles</text>
+
+  <rect x="840" y="330" width="384" height="82" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <text x="856" y="352" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Layer 3 · Validation &amp; Authorization</text>
+  <text x="856" y="373" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Zod .strict() · NoSQL Sanitize · pathSafe() Fuzz</text>
+  <text x="856" y="391" fill="#a7f3d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Central ownerId Guard (404) · WS Handshake + Room</text>
+
+  <rect x="840" y="424" width="384" height="82" rx="8" fill="#451a03" stroke="#f59e0b"/>
+  <text x="856" y="446" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Layer 4 · Crypto, Secrets &amp; AI Guard</text>
+  <text x="856" y="467" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">AES-256-GCM + keyVersion · Pre-Push Secret Scan</text>
+  <text x="856" y="485" fill="#fcd34d" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">AI Allow-List (No TestCases) · SSRF Private-IP Block</text>
+
+  <rect x="840" y="518" width="384" height="82" rx="8" fill="#450a0a" stroke="#ef4444"/>
+  <text x="856" y="540" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Layer 5 · Compute &amp; Container Isolation</text>
+  <text x="856" y="561" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">No docker.sock in API · --network none · --cap-drop</text>
+  <text x="856" y="579" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Abuse Suite First · Orphan Reaper · gVisor Upgrade Path</text>
+
+  <rect x="840" y="612" width="384" height="96" rx="8" fill="#2e1065" stroke="#a855f7"/>
+  <text x="856" y="634" fill="#e9d5ff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700">Layer 6 · Observability, Audit &amp; Kill Switches</text>
+  <text x="856" y="655" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Pino PII Redaction · Append-Only AuditLogs</text>
+  <text x="856" y="673" fill="#d8b4fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">6 FEATURE_* Kill Switches · gitleaks + npm audit CI</text>
+  <text x="856" y="691" fill="#f87171" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Instant Admin Suspend → Redis Pub/Sub Socket Kill</text>
+</svg>

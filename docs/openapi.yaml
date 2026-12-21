@@ -1,0 +1,308 @@
+openapi: 3.1.0
+info:
+  title: CodeOrbit IDE API
+  version: 1.0.0
+  description: |
+    Production API contract for CodeOrbit IDE (MERN + TypeScript + Redis + Socket.IO + isolated Docker runners).
+    All responses follow the canonical envelope `{ success, data, error, requestId }` and error codes from `PROJECT_PLAN.md §22`.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local development server
+security:
+  - cookieAuth: []
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: codeorbit_access
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ApiEnvelope:
+      type: object
+      required: [success, data, error, requestId]
+      properties:
+        success:
+          type: boolean
+        data:
+          nullable: true
+        error:
+          nullable: true
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_FAILED
+                - UNAUTHENTICATED
+                - FORBIDDEN
+                - ACCOUNT_SUSPENDED
+                - EMAIL_NOT_VERIFIED
+                - TOKEN_EXPIRED
+                - TOKEN_REUSED
+                - NOT_FOUND
+                - FILE_EXISTS
+                - VERSION_CONFLICT
+                - ALREADY_FINISHED
+                - NON_FAST_FORWARD
+                - MERGE_CONFLICT
+                - INVALID_PATH
+                - INVALID_MOVE
+                - FILE_TOO_LARGE
+                - QUOTA_EXCEEDED
+                - UNSUPPORTED_FILE_TYPE
+                - ARCHIVE_REJECTED
+                - SECRET_DETECTED
+                - NO_ENTRYPOINT
+                - LANGUAGE_UNAVAILABLE
+                - MANIFEST_INVALID
+                - PERMISSION_DENIED_EXT
+                - AI_CONTEXT_DENIED
+                - RATE_LIMITED
+                - DAILY_LIMIT_REACHED
+                - DUPLICATE_REQUEST
+                - RUNNER_UNAVAILABLE
+                - AI_UNAVAILABLE
+                - GITHUB_REAUTH_REQUIRED
+                - GITHUB_RATE_LIMITED
+                - SERVICE_UNAVAILABLE
+                - INTERNAL_ERROR
+            message:
+              type: string
+            details:
+              nullable: true
+        requestId:
+          type: string
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe (zero external I/O)
+      security: []
+      responses:
+        '200': { description: Process alive }
+  /readyz:
+    get:
+      summary: Readiness probe (MongoDB & Redis checks)
+      security: []
+      responses:
+        '200': { description: Dependencies healthy }
+        '503': { description: Dependency unavailable }
+  /config/features:
+    get:
+      summary: Active platform feature flags (ADR-012)
+      security: []
+      responses:
+        '200': { description: Feature flag map }
+  /auth/register:
+    post:
+      summary: Register account (anti-enumeration generic response per EC-053)
+      security: []
+      responses:
+        '202': { description: Accepted }
+  /auth/login:
+    post:
+      summary: Authenticate user and issue HttpOnly cookies
+      security: []
+      responses:
+        '200': { description: Authenticated }
+        '401': { description: Invalid credentials }
+        '429': { description: Rate limited }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token with single-flight grace window (EC-021, EC-022)
+      responses:
+        '200': { description: Rotated session tokens }
+        '401': { description: Token reused or expired }
+  /auth/logout:
+    post:
+      summary: Revoke current or all device sessions
+      responses:
+        '200': { description: Signed out }
+  /auth/me:
+    get:
+      summary: Authenticated user profile & current session ID
+      responses:
+        '200': { description: User summary }
+  /auth/sessions:
+    get:
+      summary: List active user sessions
+      responses:
+        '200': { description: Active sessions }
+  /projects:
+    get:
+      summary: List owned projects and storage quota usage
+      responses:
+        '200': { description: Project list }
+    post:
+      summary: Create project from starter template
+      responses:
+        '201': { description: Project created }
+  /projects/{projectId}/files:
+    get:
+      summary: List active files in owned project
+      responses:
+        '200': { description: File list }
+    post:
+      summary: Create file (pathSafe + atomic storage quota)
+      responses:
+        '201': { description: File created }
+  /projects/{projectId}/files/{fileId}:
+    patch:
+      summary: Save file with optimistic concurrency baseVersion (EC-003)
+      responses:
+        '200': { description: File updated }
+        '409': { description: VERSION_CONFLICT with serverFile }
+  /languages:
+    get:
+      summary: List language runtimes with real verification status (AH-04)
+      responses:
+        '200': { description: Language registry }
+  /executions:
+    post:
+      summary: Queue isolated code execution job (requires Idempotency-Key)
+      responses:
+        '202': { description: Execution queued }
+        '503': { description: RUNNER_UNAVAILABLE }
+  /practice/dashboard:
+    get:
+      summary: DSA practice progress, streak, and stable Daily Four recommendations
+      responses:
+        '200': { description: Practice dashboard }
+  /practice/problems:
+    get:
+      summary: List published CC-BY-4.0 DSA problems (never exposes hidden TestCases)
+      responses:
+        '200': { description: Problem list }
+  /practice/problems/{slug}/submit:
+    post:
+      summary: Judge solution against visible and hidden tests (8 canonical verdicts)
+      responses:
+        '201': { description: Submission judged }
+  /github/projects/{projectId}/scan-secrets:
+    post:
+      summary: Pre-push secret scan (masked findings)
+      responses:
+        '200': { description: Secret scan report }
+  /github/projects/{projectId}/commit-push:
+    post:
+      summary: Non-force commit & push behind FEATURE_GITHUB_PUSH
+      responses:
+        '200': { description: Commit pushed }
+        '422': { description: SECRET_DETECTED }
+  /preview/projects/{projectId}/token:
+    post:
+      summary: Mint short-lived HMAC preview token for distinct PREVIEW_ORIGIN (EC-047)
+      responses:
+        '200': { description: Preview URL & token }
+  /docs:
+    get:
+      summary: Curated official documentation catalog & contextual recommendations
+      responses:
+        '200': { description: Docs catalog }
+  /goals/analytics:
+    get:
+      summary: IANA timezone-aware coding heatmap, streaks, and versioned goals
+      responses:
+        '200': { description: Analytics summary }
+  /activity/heartbeat:
+    post:
+      summary: Clamped & windowKey-deduplicated active coding heartbeat (EC-141)
+      responses:
+        '200': { description: Heartbeat recorded }
+  /ai/health:
+    get:
+      summary: AI provider availability and selectable models (zero secrets returned)
+      responses:
+        '200': { description: AI health }
+  /ai/chat:
+    post:
+      summary: Context-fenced AI coding assistant (sensitive-file consent & secret redaction)
+      responses:
+        '200': { description: AI reply }
+        '403': { description: AI_CONTEXT_DENIED }
+  /terminal/sessions:
+    get:
+      summary: List active isolated workspace terminal sessions
+      responses:
+        '200': { description: Sessions }
+    post:
+      summary: Launch isolated terminal session (1 container / max 3 shells per user)
+      responses:
+        '201': { description: Session created }
+  /extensions:
+    get:
+      summary: List declarative v1 extensions catalog (zero executable JS per ADR-007)
+      responses:
+        '200': { description: Extensions catalog }
+    post:
+      summary: Validate & publish private declarative extension manifest
+      responses:
+        '201': { description: Extension published }
+  /users/me/profile:
+    get:
+      summary: Read authenticated user profile, settings, and deletion status
+      responses:
+        '200': { description: Profile & settings }
+    patch:
+      summary: Update profile name or IANA timezone (EC-040)
+      responses:
+        '200': { description: Profile updated }
+  /users/me/settings:
+    patch:
+      summary: Update editor preferences & theme
+      responses:
+        '200': { description: Settings updated }
+  /users/me/export:
+    get:
+      summary: Export user GDPR archive (profile, settings, projects & files; secrets redacted)
+      responses:
+        '200': { description: JSON export archive }
+  /users/me/delete-request:
+    post:
+      summary: Schedule 7-day grace account deletion and immediately revoke all sessions (EC-025)
+      responses:
+        '200': { description: Deletion scheduled }
+  /admin/users:
+    get:
+      summary: Admin paginated user directory (requires role=admin)
+      responses:
+        '200': { description: User page }
+        '403': { description: FORBIDDEN }
+  /admin/users/{userId}/suspend:
+    post:
+      summary: Suspend user, revoke sessions, cancel jobs, force-disconnect sockets, log AuditLogs (EC-024, EC-050)
+      responses:
+        '200': { description: User suspended }
+  /admin/users/{userId}/restore:
+    post:
+      summary: Restore suspended/deleted user account
+      responses:
+        '200': { description: User restored }
+  /admin/users/{userId}/role:
+    patch:
+      summary: Update user role with last-admin protection (EC-050)
+      responses:
+        '200': { description: Role updated }
+  /admin/languages/{languageId}:
+    patch:
+      summary: Enable or disable language runtime availability
+      responses:
+        '200': { description: Language updated }
+  /admin/extensions/{slug}/moderate:
+    post:
+      summary: Remove extension and force-disable all user installs (EC-139)
+      responses:
+        '200': { description: Extension moderated }
+  /admin/queue:
+    get:
+      summary: Live execution queue depth, 24h failure count, and active terminal count
+      responses:
+        '200': { description: Queue metrics }
+  /admin/audit-logs:
+    get:
+      summary: Paginated append-only security and admin AuditLogs viewer
+      responses:
+        '200': { description: Audit logs }

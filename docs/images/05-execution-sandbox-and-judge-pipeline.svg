@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" width="1280" height="780" role="img" aria-labelledby="title desc">
+  <title id="title">Sandboxed Execution Engine, Workspace Sync, and DSA Judge Verdict Pipeline</title>
+  <desc id="desc">Visual pipeline of Phase 3 non-interactive execution sandbox, Phase 4 DSA judge verdict precedence and hidden test isolation, and ADR-006 Workspace Sync Service.</desc>
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="a5r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+    <marker id="a5g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="780" fill="url(#bg5)" rx="14"/>
+  <text x="36" y="44" fill="#f8fafc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" font-weight="700">Phase 3, 4 &amp; 5 — Execution Sandbox, DSA Judge &amp; Workspace Sync</text>
+  <text x="36" y="68" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Source: PROJECT_PLAN.md §9, §12 (Phases 3–5), §22 (Verdicts), ADR-004, ADR-006, ADR-008, C3, C9, C10</text>
+
+  <!-- SECTION 1: EXECUTION PIPELINE -->
+  <rect x="36" y="90" width="1208" height="236" rx="12" fill="#0f172a" stroke="#f87171" stroke-width="1.8"/>
+  <text x="56" y="116" fill="#f87171" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.5" font-weight="700">1. PHASE 3 — NON-INTERACTIVE SANDBOXED EXECUTION PIPELINE (FEATURE_EXECUTION)</text>
+
+  <rect x="56" y="136" width="184" height="106" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="148" y="158" text-anchor="middle" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">POST /executions</text>
+  <text x="148" y="177" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Idempotency-Key</text>
+  <text x="148" y="194" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Verified language?</text>
+  <text x="148" y="211" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Daily quota (100)</text>
+  <text x="148" y="228" text-anchor="middle" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• Redis down → 503</text>
+
+  <line x1="240" y1="189" x2="274" y2="189" stroke="#38bdf8" stroke-width="2" marker-end="url(#a5)"/>
+
+  <rect x="278" y="136" width="184" height="106" rx="8" fill="#2c1016" stroke="#f43f5e"/>
+  <text x="370" y="158" text-anchor="middle" fill="#ffe4e6" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Local Redis Queue</text>
+  <text x="370" y="177" text-anchor="middle" fill="#fecdd3" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Per-user lock (1)</text>
+  <text x="370" y="194" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• State: queued</text>
+  <text x="370" y="211" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Queue position/ETA</text>
+  <text x="370" y="228" text-anchor="middle" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• Cancel signal chan</text>
+
+  <line x1="462" y1="189" x2="496" y2="189" stroke="#f87171" stroke-width="2" marker-end="url(#a5r)"/>
+
+  <rect x="500" y="136" width="212" height="106" rx="8" fill="#27171d" stroke="#fb7185"/>
+  <text x="606" y="158" text-anchor="middle" fill="#ffe4e6" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">runner/ Worker (Isolated)</text>
+  <text x="606" y="177" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Pre-job disk check (EC-100)</text>
+  <text x="606" y="194" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• POSIX path boundary (EC-160)</text>
+  <text x="606" y="211" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Heartbeat + orphan reaper</text>
+  <text x="606" y="228" text-anchor="middle" fill="#fda4af" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• Zero DB / GitHub / AI creds</text>
+
+  <line x1="712" y1="189" x2="746" y2="189" stroke="#f87171" stroke-width="2" marker-end="url(#a5r)"/>
+
+  <rect x="750" y="130" width="256" height="118" rx="8" fill="#1c1917" stroke="#ef4444" stroke-width="2"/>
+  <text x="878" y="150" text-anchor="middle" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Ephemeral Docker Sandbox</text>
+  <text x="764" y="169" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">non-root · --network none · --read-only</text>
+  <text x="764" y="185" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">tmpfs capped · --pids-limit · --cap-drop ALL</text>
+  <text x="764" y="201" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">no-new-privileges · seccomp · 256/512MB</text>
+  <text x="764" y="217" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">10s SIGKILL watchdog · 64KB output cap</text>
+  <text x="764" y="235" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">EOF on empty stdin · strip host paths</text>
+
+  <line x1="1006" y1="189" x2="1040" y2="189" stroke="#34d399" stroke-width="2" marker-end="url(#a5g)"/>
+
+  <rect x="1044" y="136" width="180" height="106" rx="8" fill="#052e16" stroke="#22c55e"/>
+  <text x="1134" y="158" text-anchor="middle" fill="#dcfce7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Result + Stream</text>
+  <text x="1134" y="177" text-anchor="middle" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Auth WS namespace</text>
+  <text x="1134" y="194" text-anchor="middle" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Poll fallback</text>
+  <text x="1134" y="211" text-anchor="middle" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Clean run metrics</text>
+  <text x="1134" y="228" text-anchor="middle" fill="#86efac" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• Container removed</text>
+
+  <!-- State Machine Bar -->
+  <rect x="56" y="260" width="1168" height="48" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text x="72" y="280" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700">JOB STATE MACHINE:</text>
+  <text x="220" y="280" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5">queued ──► running ──► { succeeded | failed | timeout | memory | cancelled | error }</text>
+  <text x="72" y="298" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Cancel queued → remove · Cancel running → SIGKILL container · Cancel terminal → 409 ALREADY_FINISHED (EC-018)</text>
+
+  <!-- SECTION 2: DSA JUDGE PIPELINE -->
+  <rect x="36" y="346" width="1208" height="200" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="1.8"/>
+  <text x="56" y="372" fill="#60a5fa" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.5" font-weight="700">2. PHASE 4 — DSA PRACTICE JUDGE &amp; VERDICT PRECEDENCE (C9, EC-036, EC-044–046, EC-106–110)</text>
+
+  <rect x="56" y="390" width="236" height="136" rx="8" fill="#1e293b" stroke="#3b82f6"/>
+  <text x="70" y="412" fill="#dbeafe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Submission Guard</text>
+  <text x="70" y="432" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Code ≤ 64 KB (EC-110)</text>
+  <text x="70" y="450" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Idempotency-Key required</text>
+  <text x="70" y="468" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Randomized hidden order</text>
+  <text x="70" y="486" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Inputs streamed via file</text>
+  <text x="70" y="504" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Hidden TestCases select:false</text>
+
+  <line x1="292" y1="458" x2="328" y2="458" stroke="#38bdf8" stroke-width="2" marker-end="url(#a5)"/>
+
+  <rect x="332" y="390" width="278" height="136" rx="8" fill="#1e293b" stroke="#3b82f6"/>
+  <text x="346" y="412" fill="#dbeafe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Output Comparer &amp; Special Checker</text>
+  <text x="346" y="432" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Trim trailing spaces &amp; normalize \r\n (EC-044)</text>
+  <text x="346" y="450" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Float epsilon tolerance mode (EC-045)</text>
+  <text x="346" y="468" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Optional unordered-lines mode</text>
+  <text x="346" y="486" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Sandboxed special checker (EC-046/109)</text>
+  <text x="346" y="504" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• stopOnFirstFail: hidden test data redacted</text>
+
+  <line x1="610" y1="458" x2="646" y2="458" stroke="#38bdf8" stroke-width="2" marker-end="url(#a5)"/>
+
+  <!-- Verdict Priority Ladder -->
+  <rect x="650" y="390" width="574" height="136" rx="8" fill="#172554" stroke="#60a5fa"/>
+  <text x="666" y="412" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Strict Verdict Precedence (Highest Priority → Lowest)</text>
+
+  <rect x="666" y="424" width="68" height="32" rx="5" fill="#7f1d1d" stroke="#ef4444"/>
+  <text x="700" y="444" text-anchor="middle" fill="#fee2e2" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">1. CE</text>
+  <text x="742" y="444" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">&gt;</text>
+
+  <rect x="754" y="424" width="68" height="32" rx="5" fill="#7c2d12" stroke="#f97316"/>
+  <text x="788" y="444" text-anchor="middle" fill="#ffedd5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">2. RE</text>
+  <text x="830" y="444" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">&gt;</text>
+
+  <rect x="842" y="424" width="68" height="32" rx="5" fill="#78350f" stroke="#f59e0b"/>
+  <text x="876" y="444" text-anchor="middle" fill="#fef3c7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">3. TLE</text>
+  <text x="918" y="444" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">&gt;</text>
+
+  <rect x="930" y="424" width="68" height="32" rx="5" fill="#713f12" stroke="#eab308"/>
+  <text x="964" y="444" text-anchor="middle" fill="#fef9c3" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">4. MLE</text>
+  <text x="1006" y="444" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">&gt;</text>
+
+  <rect x="1018" y="424" width="68" height="32" rx="5" fill="#581c87" stroke="#a855f7"/>
+  <text x="1052" y="444" text-anchor="middle" fill="#f3e8ff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">5. OLE</text>
+  <text x="1094" y="444" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">&gt;</text>
+
+  <rect x="1106" y="424" width="102" height="32" rx="5" fill="#1e293b" stroke="#94a3b8"/>
+  <text x="1157" y="444" text-anchor="middle" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">6. WA &gt; 7. AC</text>
+
+  <rect x="666" y="468" width="542" height="44" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+  <text x="680" y="487" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">SYSTEM FAULT ISOLATION: INTERNAL_EXECUTION_ERROR</text>
+  <text x="680" y="503" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Runner crash or infra failure is NEVER blamed on the user → auto-retried once, then flagged clearly.</text>
+
+  <!-- SECTION 3: WORKSPACE SYNC SERVICE (ADR-006) -->
+  <rect x="36" y="566" width="1208" height="186" rx="12" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+  <text x="56" y="592" fill="#34d399" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.5" font-weight="700">3. PHASE 5 &amp; 7 — WORKSPACE SYNC SERVICE (ADR-006 / C3: MONGODB SOURCE OF TRUTH ↔ EPHEMERAL DISK)</text>
+
+  <rect x="56" y="612" width="212" height="114" rx="8" fill="#052e16" stroke="#22c55e"/>
+  <text x="162" y="634" text-anchor="middle" fill="#dcfce7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">1. MongoDB Source of Truth</text>
+  <text x="162" y="655" text-anchor="middle" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Files + FileRevisions</text>
+  <text x="162" y="673" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Source files only ≤25MB (C2)</text>
+  <text x="162" y="691" text-anchor="middle" fill="#86efac" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">No node_modules / .git blobs</text>
+
+  <line x1="268" y1="669" x2="314" y2="669" stroke="#34d399" stroke-width="2" marker-end="url(#a5g)"/>
+
+  <rect x="318" y="612" width="240" height="114" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="438" y="634" text-anchor="middle" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">2. Materialize to Runner Disk</text>
+  <text x="438" y="655" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Per-session isolated directory</text>
+  <text x="438" y="673" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">pathSafe() + POSIX paths</text>
+  <text x="438" y="691" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Supports git, npm, compilers, PTY</text>
+
+  <line x1="558" y1="669" x2="604" y2="669" stroke="#34d399" stroke-width="2" marker-end="url(#a5g)"/>
+
+  <rect x="608" y="612" width="268" height="114" rx="8" fill="#1e293b" stroke="#f59e0b"/>
+  <text x="742" y="634" text-anchor="middle" fill="#fef3c7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">3. Run Tool + Dry-Run Diff</text>
+  <text x="742" y="655" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Filter out .git, node_modules, dist</text>
+  <text x="742" y="673" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Skip binaries / files &gt; 256 KB</text>
+  <text x="742" y="691" text-anchor="middle" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Secret scan before GitHub push (EC-032)</text>
+
+  <line x1="876" y1="669" x2="922" y2="669" stroke="#34d399" stroke-width="2" marker-end="url(#a5g)"/>
+
+  <rect x="926" y="612" width="298" height="114" rx="8" fill="#064e3b" stroke="#34d399"/>
+  <text x="1075" y="634" text-anchor="middle" fill="#ecfdf5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">4. Safe Writeback + Cleanup</text>
+  <text x="1075" y="655" text-anchor="middle" fill="#d1fae5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Snapshot FileRevisions before write</text>
+  <text x="1075" y="673" text-anchor="middle" fill="#d1fae5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Enforce 25 MB quota &amp; baseVersion</text>
+  <text x="1075" y="691" text-anchor="middle" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Reaper deletes ephemeral workspace dir</text>
+</svg>

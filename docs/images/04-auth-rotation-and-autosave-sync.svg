@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">Auth Refresh Rotation and Offline-First Autosave Concurrency Flows</title>
+  <desc id="desc">Detailed flow diagrams for Phase 1 rotating refresh token family revocation and Phase 2 serial autosave queue, IndexedDB offline buffer, and 409 VERSION_CONFLICT resolution.</desc>
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="a4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="a4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+    <marker id="a4g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="a4y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="760" fill="url(#bg4)" rx="14"/>
+  <text x="36" y="44" fill="#f8fafc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" font-weight="700">Phase 1 &amp; Phase 2 Critical Flows — Auth Rotation &amp; Autosave Sync</text>
+  <text x="36" y="68" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Source: PROJECT_PLAN.md §12 (Phases 1.2–1.3, 2.2–2.4), §21.2 (EC-001, EC-003, EC-021, EC-022, EC-049)</text>
+
+  <!-- TOP FLOW: PHASE 1 AUTH REFRESH ROTATION -->
+  <rect x="36" y="92" width="1208" height="304" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="56" y="120" fill="#38bdf8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">A. PHASE 1 — AUTH REFRESH TOKEN ROTATION &amp; REUSE DETECTION (ADR-003, EC-021, EC-022)</text>
+
+  <rect x="56" y="142" width="190" height="90" rx="8" fill="#1e293b" stroke="#60a5fa"/>
+  <text x="151" y="166" text-anchor="middle" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">1. Client 401 Handler</text>
+  <text x="151" y="186" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Queues concurrent calls</text>
+  <text x="151" y="203" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Single in-flight refresh</text>
+  <text x="151" y="220" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">POST /auth/refresh + CSRF</text>
+
+  <line x1="246" y1="187" x2="286" y2="187" stroke="#38bdf8" stroke-width="2" marker-end="url(#a4b)"/>
+
+  <rect x="290" y="142" width="220" height="90" rx="8" fill="#1e293b" stroke="#60a5fa"/>
+  <text x="400" y="166" text-anchor="middle" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">2. Lookup Sessions (MongoDB)</text>
+  <text x="400" y="186" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Hash incoming refresh cookie</text>
+  <text x="400" y="203" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Check Redis revocation cache</text>
+  <text x="400" y="220" text-anchor="middle" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Verify User.status === 'active'</text>
+
+  <line x1="510" y1="187" x2="554" y2="187" stroke="#38bdf8" stroke-width="2" marker-end="url(#a4b)"/>
+
+  <!-- Decision Box -->
+  <rect x="558" y="142" width="204" height="90" rx="8" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.8"/>
+  <text x="660" y="168" text-anchor="middle" fill="#e0e7ff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">3. Token Status Check</text>
+  <text x="660" y="189" text-anchor="middle" fill="#a5b4fc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Active? · In grace window?</text>
+  <text x="660" y="207" text-anchor="middle" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Or previously rotated?</text>
+
+  <!-- Green Path: Valid / Grace -->
+  <line x1="762" y1="168" x2="824" y2="168" stroke="#34d399" stroke-width="2" marker-end="url(#a4g)"/>
+  <text x="793" y="160" text-anchor="middle" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">VALID</text>
+
+  <rect x="828" y="132" width="394" height="96" rx="8" fill="#052e16" stroke="#22c55e"/>
+  <text x="844" y="154" fill="#dcfce7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">4A. Rotate &amp; Issue Fresh Cookies (200 OK)</text>
+  <text x="844" y="174" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Store new hashed refresh token in same family (7 d TTL)</text>
+  <text x="844" y="192" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Issue Access JWT (15 m) in HttpOnly; Secure; SameSite=Lax</text>
+  <text x="844" y="210" fill="#86efac" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">• Multi-tab concurrent call within grace reuses result (EC-022)</text>
+
+  <!-- Red Path: Reuse Attack -->
+  <path d="M 660 232 L 660 296 L 824 296" fill="none" stroke="#f87171" stroke-width="2.2" marker-end="url(#a4r)"/>
+  <text x="742" y="286" text-anchor="middle" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">ROTATED TOKEN REUSED</text>
+
+  <rect x="828" y="246" width="394" height="126" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="844" y="268" fill="#fee2e2" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">4B. REUSE ATTACK DETECTED (401 TOKEN_REUSED)</text>
+  <text x="844" y="289" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Immediately revoke ENTIRE Sessions.family in MongoDB</text>
+  <text x="844" y="308" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Publish revocation to Redis cache + clear browser cookies</text>
+  <text x="844" y="327" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Append AuditLogs record (userId, ip, family, timestamp)</text>
+  <text x="844" y="346" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• BroadcastChannel logs out all tabs → force re-login</text>
+
+  <!-- Footer Note Flow A -->
+  <rect x="56" y="254" width="540" height="118" rx="8" fill="#172554" stroke="#3b82f6"/>
+  <text x="72" y="276" fill="#dbeafe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Related Auth Security Invariants</text>
+  <text x="72" y="297" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Password Reset (EC-023) &amp; Admin Suspend (EC-024): Revoke ALL sessions + drop WS</text>
+  <text x="72" y="316" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Blocked Cookies (EC-062): Detect once, stop 401 refresh loop, show help screen</text>
+  <text x="72" y="335" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• JWT Secret Rotation (EC-063) &amp; Clock Skew (EC-064): kid lookup + 30s leeway</text>
+  <text x="72" y="354" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Redis Down (EC-019): Fail CLOSED with 503 SERVICE_UNAVAILABLE</text>
+
+  <!-- BOTTOM FLOW: PHASE 2 AUTOSAVE, OFFLINE & 409 CONFLICT -->
+  <rect x="36" y="420" width="1208" height="312" rx="12" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+  <text x="56" y="448" fill="#34d399" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">B. PHASE 2 — SERIAL AUTOSAVE, OFFLINE INDEXEDDB BUFFER &amp; 409 VERSION_CONFLICT (EC-001, EC-003, EC-049)</text>
+
+  <rect x="56" y="470" width="180" height="96" rx="8" fill="#1e293b" stroke="#34d399"/>
+  <text x="146" y="494" text-anchor="middle" fill="#ecfdf5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">1. Monaco Edit</text>
+  <text x="146" y="514" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">Debounced per-file</text>
+  <text x="146" y="531" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">serial save queue</text>
+  <text x="146" y="548" text-anchor="middle" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Max 1 in-flight/file</text>
+
+  <line x1="236" y1="518" x2="274" y2="518" stroke="#34d399" stroke-width="2" marker-end="url(#a4g)"/>
+
+  <rect x="278" y="470" width="194" height="96" rx="8" fill="#1e1b4b" stroke="#818cf8"/>
+  <text x="375" y="494" text-anchor="middle" fill="#e0e7ff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">2. Online Check</text>
+  <text x="375" y="514" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">navigator.onLine &amp;</text>
+  <text x="375" y="531" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">network reachable?</text>
+  <text x="375" y="548" text-anchor="middle" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Status: saving/offline</text>
+
+  <!-- Offline branch down -->
+  <line x1="375" y1="566" x2="375" y2="604" stroke="#fbbf24" stroke-width="2" marker-end="url(#a4y)"/>
+  <text x="415" y="590" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">OFFLINE</text>
+
+  <rect x="56" y="608" width="460" height="104" rx="8" fill="#451a03" stroke="#f59e0b"/>
+  <text x="72" y="630" fill="#fef3c7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">Offline IndexedDB Buffer (EC-001)</text>
+  <text x="72" y="650" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Persist unsaved buffer keyed by (fileId, baseVersion)</text>
+  <text x="72" y="669" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• UI shows "Offline: changes saved locally" badge</text>
+  <text x="72" y="688" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• On reconnect: replay queued saves in order with original baseVersion</text>
+
+  <!-- Online branch right -->
+  <line x1="472" y1="518" x2="522" y2="518" stroke="#34d399" stroke-width="2" marker-end="url(#a4g)"/>
+  <text x="497" y="510" text-anchor="middle" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">ONLINE</text>
+
+  <rect x="526" y="470" width="278" height="96" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="665" y="492" text-anchor="middle" fill="#e0f2fe" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">3. PATCH /files/:fileId (baseVersion)</text>
+  <text x="665" y="512" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">pathSafe() · ≤256KB · UTF-8 · Atomic Quota</text>
+  <text x="665" y="530" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">findOneAndUpdate({_id, ownerId, version: base})</text>
+  <text x="665" y="548" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5">{ $set: {content}, $inc: {version: 1} }</text>
+
+  <!-- Match -> 200 -->
+  <line x1="804" y1="498" x2="858" y2="498" stroke="#34d399" stroke-width="2" marker-end="url(#a4g)"/>
+  <text x="831" y="490" text-anchor="middle" fill="#6ee7b7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">MATCH</text>
+
+  <rect x="862" y="462" width="360" height="98" rx="8" fill="#052e16" stroke="#22c55e"/>
+  <text x="878" y="484" fill="#dcfce7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">4A. 200 Saved (version = base + 1)</text>
+  <text x="878" y="504" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Snapshot FileRevisions every Nth save / debounce</text>
+  <text x="878" y="522" fill="#bbf7d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• BroadcastChannel notifies sibling tabs (EC-049)</text>
+  <text x="878" y="540" fill="#86efac" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Status badge → "Saved" · clear IndexedDB entry</text>
+
+  <!-- Stale -> 409 -->
+  <path d="M 665 566 L 665 650 L 858 650" fill="none" stroke="#f87171" stroke-width="2.2" marker-end="url(#a4r)"/>
+  <text x="762" y="640" text-anchor="middle" fill="#fca5a5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">STALE VERSION (409)</text>
+
+  <rect x="862" y="578" width="360" height="134" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="878" y="600" fill="#fee2e2" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">4B. 409 VERSION_CONFLICT (EC-003)</text>
+  <text x="878" y="620" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• Server returns authoritative latest copy + version</text>
+  <text x="878" y="639" fill="#fecaca" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• NEVER auto-overwrites user edits silently</text>
+  <text x="878" y="658" fill="#fde68a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">• UI opens 3-way resolution dialog:</text>
+  <text x="878" y="677" fill="#fef08a" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">  [Keep Mine] · [Take Theirs] · [Open Monaco Diff]</text>
+  <text x="878" y="696" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">• Same check guards AI Diff-Apply in Phase 6 (EC-037)</text>
+</svg>
