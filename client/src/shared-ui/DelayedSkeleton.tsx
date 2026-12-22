@@ -28,12 +28,12 @@ export function DelayedSkeleton({
     <div
       role="status"
       aria-label="Loading"
-      className={`animate-pulse space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 ${className}`}
+      className={`animate-pulse space-y-3 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 ${className}`}
     >
       {Array.from({ length: lines }).map((_, idx) => (
         <div
           key={idx}
-          className={`h-4 rounded bg-slate-800 ${idx === lines - 1 ? 'w-2/3' : 'w-full'}`}
+          className={`h-3.5 bg-[var(--co-bg-elevated)] ${idx === lines - 1 ? 'w-2/3' : 'w-full'}`}
         />
       ))}
     </div>

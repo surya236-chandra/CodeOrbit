@@ -132,23 +132,23 @@ export function WorkspaceExtensionsPanel({
   return (
     <aside
       aria-label="IDE Extensions manager"
-      className="flex h-full flex-col border-r border-slate-800 bg-slate-950/90 text-xs"
+      className="flex h-full flex-col border-r border-[var(--co-border)] bg-[var(--co-bg-surface)] text-xs"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-        <div className="flex items-center gap-1.5 font-semibold text-white">
-          <Puzzle className="h-3.5 w-3.5 text-pink-400" aria-hidden="true" />
+      <div className="flex items-center justify-between border-b border-[var(--co-border)] px-3 py-2 font-mono">
+        <div className="flex items-center gap-1.5 font-bold uppercase text-white">
+          <Puzzle className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
           <span>Extensions</span>
-          <span className="rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+          <span className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-0.5 text-[10px] text-[var(--co-accent)]">
             {runtime.activeExtensions.length}
           </span>
         </div>
         <Link to="/extensions" className="text-[11px] text-[var(--co-accent)] hover:underline">
-          Manifest Builder →
+          Builder ↗
         </Link>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-800 bg-slate-900/60 px-2 pt-1 text-[11px]">
+      <div className="flex border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2 pt-1 font-mono text-[11px] uppercase">
         <button
           type="button"
           onClick={() => setTab('active')}
@@ -188,7 +188,7 @@ export function WorkspaceExtensionsPanel({
                 {runtime.pendingReconsent.map((ext) => (
                   <div
                     key={ext.slug}
-                    className="rounded-lg border border-amber-700/60 bg-amber-950/30 p-2.5 text-[11px] text-amber-200"
+                    className="border border-amber-500/60 bg-amber-950/30 p-2.5 text-[11px] text-amber-200"
                   >
                     <div className="flex items-center gap-1.5 font-semibold">
                       <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function WorkspaceExtensionsPanel({
                       type="button"
                       disabled={!extEnabled || reconsentMutation.isPending}
                       onClick={() => reconsentMutation.mutate(ext.slug)}
-                      className="mt-2 rounded bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                      className="mt-2 bg-amber-400 px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-slate-950 hover:bg-amber-300 disabled:opacity-50"
                     >
                       Re-consent &amp; Enable
                     </button>
@@ -212,7 +212,7 @@ export function WorkspaceExtensionsPanel({
 
             {/* EC-136 Conflict & Reserved Keybinding Notices */}
             {runtime.conflicts.length > 0 || runtime.blockedKeybindings.length > 0 ? (
-              <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 text-[11px] text-slate-300">
+              <div className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2.5 text-[11px] text-slate-300">
                 <div className="flex items-center gap-1.5 font-semibold text-amber-300">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Runtime Guardrails</span>
@@ -234,8 +234,8 @@ export function WorkspaceExtensionsPanel({
             ) : null}
 
             {runtime.activeExtensions.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 p-4 text-center">
-                <p className="text-slate-300">No extensions installed yet.</p>
+              <div className="border border-dashed border-[var(--co-border-strong)] p-4 text-center">
+                <p className="font-mono text-slate-300">No extensions installed yet.</p>
                 <p className="mt-1 text-[11px] text-slate-500">
                   Install React, Express/FastAPI, DSA snippets, themes, or shortcuts to activate
                   them right inside Monaco.
@@ -243,7 +243,7 @@ export function WorkspaceExtensionsPanel({
                 <button
                   type="button"
                   onClick={() => setTab('browse')}
-                  className="co-btn-primary mt-3 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                  className="co-btn-primary mt-3 px-3 py-1.5 text-xs"
                 >
                   Browse Marketplace
                 </button>
@@ -266,25 +266,25 @@ export function WorkspaceExtensionsPanel({
                         return (
                           <div
                             key={snip.id}
-                            className={`rounded-lg border p-2 ${
+                            className={`border p-2 ${
                               matchesCurrent
-                                ? 'border-sky-500/35 bg-sky-950/20'
-                                : 'border-slate-800 bg-slate-900/70'
+                                ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/5'
+                                : 'border-[var(--co-border)] bg-[var(--co-bg-canvas)]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-1.5">
-                                <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-sky-300">
+                                <code className="border border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[var(--co-accent)]">
                                   {snip.prefix}
                                 </code>
-                                <span className="rounded bg-slate-800/80 px-1 py-0.5 text-[10px] text-slate-400">
+                                <span className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] px-1 py-0.5 font-mono text-[10px] text-slate-400">
                                   {snip.language}
                                 </span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => onInsertSnippet(snip)}
-                                className="shrink-0 rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/30"
+                                className="shrink-0 border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--co-accent)] hover:bg-[var(--co-accent)] hover:text-[var(--co-accent-contrast)]"
                               >
                                 Insert
                               </button>
@@ -310,12 +310,12 @@ export function WorkspaceExtensionsPanel({
                         return (
                           <div
                             key={t.extensionSlug}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/75 p-2"
+                            className="flex items-center justify-between gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 font-semibold text-slate-100">
                                 <span
-                                  className="h-3 w-3 rounded-full border border-white/20"
+                                  className="h-3 w-3 border border-white/25"
                                   style={{ backgroundColor: t.accent }}
                                   aria-hidden="true"
                                 />
@@ -330,10 +330,10 @@ export function WorkspaceExtensionsPanel({
                             <button
                               type="button"
                               onClick={() => onSelectExtTheme(isApplied ? null : t.extensionSlug)}
-                              className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                                 isApplied
-                                  ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
-                                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                                  ? 'border-[var(--co-accent)] bg-[var(--co-accent)]/15 text-[var(--co-accent)]'
+                                  : 'border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] text-slate-200 hover:border-[var(--co-accent)]'
                               }`}
                             >
                               {isApplied ? 'Active (Reset)' : 'Apply'}
@@ -358,12 +358,12 @@ export function WorkspaceExtensionsPanel({
                         return (
                           <div
                             key={cmd.id}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/75 p-2"
+                            className="flex items-center justify-between gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2"
                           >
                             <div className="min-w-0">
                               <div className="truncate font-medium text-slate-200">{cmd.title}</div>
                               {shortcut ? (
-                                <span className="mt-0.5 inline-block rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                                <span className="mt-0.5 inline-block border border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--co-accent)]">
                                   {shortcut}
                                 </span>
                               ) : null}
@@ -371,7 +371,7 @@ export function WorkspaceExtensionsPanel({
                             <button
                               type="button"
                               onClick={() => onRunCommand(cmd)}
-                              className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+                              className="inline-flex shrink-0 items-center gap-1 border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--co-accent)] hover:bg-[var(--co-accent)] hover:text-[var(--co-accent-contrast)]"
                             >
                               <Play className="h-2.5 w-2.5" aria-hidden="true" />
                               <span>Run</span>
@@ -392,11 +392,11 @@ export function WorkspaceExtensionsPanel({
                     {runtime.activeExtensions.map((ext) => (
                       <div
                         key={ext.slug}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-2"
+                        className="flex items-center justify-between gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2.5 py-2"
                       >
                         <div className="min-w-0">
                           <div className="truncate font-semibold text-slate-100">{ext.name}</div>
-                          <div className="text-[10px] text-slate-500">
+                          <div className="font-mono text-[10px] text-slate-500">
                             v{ext.version} · {ext.permissions.join(', ')}
                           </div>
                         </div>
@@ -405,7 +405,7 @@ export function WorkspaceExtensionsPanel({
                           aria-label={`Uninstall ${ext.name}`}
                           disabled={!extEnabled || uninstallMutation.isPending}
                           onClick={() => uninstallMutation.mutate(ext.slug)}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-400 disabled:opacity-40"
+                          className="p-1 text-slate-500 hover:bg-[var(--co-bg-elevated)] hover:text-rose-400 disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -428,8 +428,8 @@ export function WorkspaceExtensionsPanel({
                 aria-label="Search extensions"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search React, DSA, Dracula, snippets..."
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none"
+                placeholder="SEARCH REACT, DSA, SNIPPETS..."
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-1.5 pl-8 pr-2.5 font-mono text-xs text-white placeholder:text-slate-600 focus:border-[var(--co-accent)] focus:outline-none"
               />
             </div>
 
@@ -438,11 +438,11 @@ export function WorkspaceExtensionsPanel({
               return (
                 <div
                   key={ext.slug}
-                  className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5"
+                  className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold text-white">{ext.name}</div>
+                      <div className="font-mono font-bold text-white">{ext.name}</div>
                       <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
                         {ext.description}
                       </p>
@@ -453,7 +453,7 @@ export function WorkspaceExtensionsPanel({
                       {ext.permissions.map((p) => (
                         <span
                           key={p}
-                          className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400"
+                          className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-slate-400"
                         >
                           {p}
                         </span>
@@ -464,7 +464,7 @@ export function WorkspaceExtensionsPanel({
                         type="button"
                         disabled={!extEnabled || uninstallMutation.isPending}
                         onClick={() => uninstallMutation.mutate(ext.slug)}
-                        className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--co-accent)] hover:border-rose-500 hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-50"
                       >
                         <Check className="h-3 w-3" aria-hidden="true" />
                         <span>Installed</span>
@@ -474,7 +474,7 @@ export function WorkspaceExtensionsPanel({
                         type="button"
                         disabled={!extEnabled || installMutation.isPending}
                         onClick={() => installMutation.mutate(ext.slug)}
-                        className="co-btn-primary inline-flex items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-semibold disabled:opacity-50"
+                        className="co-btn-primary inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] disabled:opacity-50"
                       >
                         <Download className="h-3 w-3" aria-hidden="true" />
                         <span>Install</span>

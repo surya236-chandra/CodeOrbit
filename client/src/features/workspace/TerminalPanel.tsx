@@ -461,17 +461,19 @@ export function TerminalPanel({
   return (
     <section
       aria-label="Isolated workspace terminal"
-      className="flex h-72 flex-col border-t border-slate-800 bg-slate-950 text-xs"
+      className="flex h-72 flex-col border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2 font-mono">
         <div className="flex flex-wrap items-center gap-2">
-          <TerminalSquare className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          <span className="font-semibold text-white">Workspace Terminal</span>
+          <TerminalSquare className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+          <span className="text-xs font-bold uppercase text-white">Workspace Terminal</span>
           {session ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                  isFirecracker ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-300'
+                className={`border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  isFirecracker
+                    ? 'border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 text-[var(--co-accent)]'
+                    : 'border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] text-slate-300'
                 }`}
               >
                 {isFirecracker ? 'Firecracker Linux VM' : 'Read-Only Console'}
@@ -481,10 +483,10 @@ export function TerminalPanel({
                   key={idx}
                   type="button"
                   onClick={() => setActiveShellIdx(idx)}
-                  className={`rounded px-2 py-0.5 text-[11px] ${
+                  className={`border px-2 py-0.5 text-[11px] font-bold ${
                     activeShellIdx === idx
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                      : 'border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] text-slate-300 hover:border-[var(--co-accent)]'
                   }`}
                 >
                   shell-{idx + 1}
@@ -498,7 +500,7 @@ export function TerminalPanel({
                       href={p.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded bg-sky-950/80 px-2 py-0.5 text-[10px] text-sky-300 hover:bg-sky-900"
+                      className="inline-flex items-center gap-1 border border-cyan-500/50 bg-cyan-950/60 px-2 py-0.5 text-[10px] text-cyan-300 hover:bg-cyan-900"
                       title={`Open live dev server on port ${p.port}`}
                     >
                       <span>:{p.port}</span>
@@ -565,7 +567,7 @@ export function TerminalPanel({
             type="button"
             aria-label="Close terminal panel"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="border border-transparent p-1 text-slate-400 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -594,17 +596,17 @@ export function TerminalPanel({
           </p>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col overflow-hidden bg-[#070b14] font-mono text-xs">
+        <div className="flex flex-1 flex-col overflow-hidden bg-[#050607] font-mono text-sm">
           {isFirecracker ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/50 px-3 py-1 font-sans text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3 py-1 font-mono text-[11px]">
               <div className="flex flex-wrap items-center gap-1">
-                <span className="text-slate-500">Quick:</span>
+                <span className="text-slate-500 uppercase">QUICK:</span>
                 {hasPackageJson || hasRequirementsTxt ? (
                   <button
                     type="button"
                     disabled={execMutation.isPending || startDevMutation.isPending}
                     onClick={() => startDevMutation.mutate()}
-                    className="rounded border border-emerald-500/50 bg-emerald-950/70 px-2 py-0.5 font-medium text-emerald-300 hover:bg-emerald-900 hover:text-white disabled:opacity-50"
+                    className="border border-[var(--co-accent)] bg-[var(--co-accent)]/15 px-2 py-0.5 font-bold uppercase text-[var(--co-accent)] hover:bg-[var(--co-accent)] hover:text-[var(--co-accent-contrast)] disabled:opacity-50"
                   >
                     {startDevMutation.isPending ? 'Starting Dev...' : 'Install & Start Dev'}
                   </button>
@@ -615,7 +617,7 @@ export function TerminalPanel({
                     type="button"
                     disabled={execMutation.isPending}
                     onClick={() => executeTextCommand(q.cmd, q.detached ?? false)}
-                    className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300 hover:border-sky-500 hover:text-white disabled:opacity-50"
+                    className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-0.5 text-slate-300 hover:border-[var(--co-accent)] hover:text-[var(--co-accent)] disabled:opacity-50"
                   >
                     {q.label}
                   </button>

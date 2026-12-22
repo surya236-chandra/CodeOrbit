@@ -23,21 +23,21 @@ export function registerCodeOrbitMonacoThemes(): void {
     base: 'vs-dark',
     inherit: true,
     rules: [
-      { token: 'comment', foreground: '64748b', fontStyle: 'italic' },
-      { token: 'keyword', foreground: 'a78bfa' },
-      { token: 'string', foreground: '34d399' },
-      { token: 'number', foreground: 'fbbf24' },
-      { token: 'type', foreground: '38bdf8' },
-      { token: 'function', foreground: '7dd3fc' }
+      { token: 'comment', foreground: '5a6577', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '00f0ff' },
+      { token: 'string', foreground: 'c8ff00' },
+      { token: 'number', foreground: 'ffb800' },
+      { token: 'type', foreground: '67e8f9' },
+      { token: 'function', foreground: 'f4f6f8' }
     ],
     colors: {
-      'editor.background': '#0b1122',
-      'editor.foreground': '#f1f5f9',
-      'editor.lineHighlightBackground': '#141e38',
-      'editorLineNumber.foreground': '#475569',
-      'editorLineNumber.activeForeground': '#38bdf8',
-      'editor.selectionBackground': '#38bdf833',
-      'editorCursor.foreground': '#38bdf8'
+      'editor.background': '#07090b',
+      'editor.foreground': '#f4f6f8',
+      'editor.lineHighlightBackground': '#11151b',
+      'editorLineNumber.foreground': '#475261',
+      'editorLineNumber.activeForeground': '#c8ff00',
+      'editor.selectionBackground': '#c8ff0030',
+      'editorCursor.foreground': '#c8ff00'
     }
   });
 

@@ -25,31 +25,31 @@ export interface ThemeDefinition {
 export const THEME_DEFINITIONS: readonly ThemeDefinition[] = [
   {
     id: 'orbit-aurora',
-    name: 'Orbit Aurora',
-    tagline: 'Deep midnight slate with subtle cyan, violet & emerald accents',
+    name: 'Cyber Volt',
+    tagline: 'Pitch obsidian grid with acid-volt lime, cyber cyan & razor-sharp edges',
     monacoTheme: 'codeorbit-aurora',
-    swatches: ['#090d1a', '#38bdf8', '#a78bfa', '#34d399']
+    swatches: ['#050607', '#c8ff00', '#00f0ff', '#ff3b5c']
   },
   {
     id: 'tokyo-night',
-    name: 'Tokyo Night',
-    tagline: 'Indigo dark canvas with electric blue, magenta & mint highlights',
+    name: 'Tokyo Brutal',
+    tagline: 'Deep indigo matte canvas with electric blue, violet & sharp gridlines',
     monacoTheme: 'codeorbit-tokyo',
-    swatches: ['#13141f', '#7aa2f7', '#bb9af7', '#73daca']
+    swatches: ['#090a10', '#7aa2f7', '#bb9af7', '#73daca']
   },
   {
     id: 'catppuccin-mocha',
-    name: 'Catppuccin Mocha',
-    tagline: 'Warm charcoal surfaces with soft lavender, mauve & teal tones',
+    name: 'Mocha Grid',
+    tagline: 'Obsidian charcoal surfaces with crisp lavender, teal & peach highlights',
     monacoTheme: 'codeorbit-mocha',
-    swatches: ['#181825', '#b4befe', '#cba6f7', '#94e2d5']
+    swatches: ['#0e0e16', '#cba6f7', '#94e2d5', '#fab387']
   },
   {
     id: 'emerald-terminal',
-    name: 'Emerald Terminal',
-    tagline: 'Obsidian dark workspace with crisp emerald, cyan & warm amber',
+    name: 'Matrix Terminal',
+    tagline: 'Pitch green-black terminal with phosphor neon emerald, cyan & amber',
     monacoTheme: 'codeorbit-emerald',
-    swatches: ['#07100e', '#10b981', '#22d3ee', '#f59e0b']
+    swatches: ['#040908', '#00ff88', '#22d3ee', '#ffb800']
   }
 ];
 

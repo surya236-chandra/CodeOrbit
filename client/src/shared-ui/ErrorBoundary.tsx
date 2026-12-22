@@ -32,20 +32,20 @@ export class ErrorBoundary extends Component<Props, State> {
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-500/40 bg-red-950/30 p-6 text-slate-100"
-        >
-          <h2 className="text-base font-semibold text-red-300">
+        <div role="alert" className="border border-rose-500/60 bg-rose-950/30 p-6 text-slate-100">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-rose-400">
+            [ISOLATED_FAULT]
+          </p>
+          <h2 className="mt-1 font-mono text-sm font-bold uppercase text-rose-200">
             {this.props.label ? `${this.props.label} encountered an error` : 'Panel error'}
           </h2>
-          <p className="mt-1 text-sm text-slate-300">{this.state.message}</p>
+          <p className="mt-1 text-xs text-slate-300">{this.state.message}</p>
           <button
             type="button"
             onClick={this.handleReset}
-            className="mt-4 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
+            className="co-btn-primary mt-4 px-4 py-2 text-xs"
           >
-            Reload panel
+            Reload Panel
           </button>
         </div>
       );

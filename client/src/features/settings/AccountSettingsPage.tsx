@@ -126,13 +126,14 @@ export default function AccountSettingsPage(): ReactElement {
       onLogout={() => logoutMutation.mutate(false)}
     >
       <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
-            <Settings className="h-6 w-6 text-sky-400" aria-hidden="true" />
-            <span>Account & Privacy Settings</span>
+        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+          <span className="co-section-tag">/01 USER_CONFIGURATION</span>
+          <h1 className="co-font-display mt-1 flex items-center gap-2.5 text-3xl font-bold uppercase tracking-tight text-white">
+            <Settings className="h-6 w-6 text-[var(--co-accent)]" aria-hidden="true" />
+            <span>Account &amp; Privacy Settings</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Manage profile, IANA timezone, editor preferences, GDPR data export, and account
+          <p className="mt-1.5 font-mono text-sm text-slate-300">
+            Manage profile, IANA timezone, color theme, editor preferences, GDPR export, and account
             deletion.
           </p>
         </div>
@@ -149,9 +150,9 @@ export default function AccountSettingsPage(): ReactElement {
           <>
             {/* Profile & Timezone */}
             <Card>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <User className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Profile & Timezone</span>
+              <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-sm font-bold uppercase tracking-wider text-white">
+                <User className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>/02 Profile &amp; Timezone</span>
               </h2>
               <form onSubmit={handleProfileSubmit} className="mt-4 space-y-4">
                 <Input
@@ -168,24 +169,24 @@ export default function AccountSettingsPage(): ReactElement {
                   onChange={(e) => setTimezone(e.target.value)}
                   required
                 />
-                <p className="text-xs text-slate-400">
+                <p className="font-mono text-[11px] text-slate-400">
                   Changing timezone updates future daily goals and streak windows while keeping past
                   DailyStats intact (EC-040).
                 </p>
                 <Button type="submit" disabled={saveProfileMutation.isPending}>
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  <span>{saveProfileMutation.isPending ? 'Saving...' : 'Save Profile'}</span>
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{saveProfileMutation.isPending ? 'SAVING...' : 'SAVE PROFILE'}</span>
                 </Button>
               </form>
             </Card>
 
             {/* Appearance & Developer Theme */}
             <Card>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <Palette className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
-                <span>Appearance &amp; Editor Color Theme</span>
+              <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-sm font-bold uppercase tracking-wider text-white">
+                <Palette className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>/03 Appearance &amp; Editor Color Theme</span>
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-2 font-mono text-xs text-slate-300">
                 Applies instantly across the dashboard, workspace panels, and Monaco code editor.
               </p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -199,29 +200,26 @@ export default function AccountSettingsPage(): ReactElement {
                         setTheme(item.id);
                         pushToast(`Theme switched to ${item.name}.`, 'success');
                       }}
-                      className={`flex items-start justify-between gap-2 rounded-xl border p-3.5 text-left transition ${
+                      className={`flex items-start justify-between gap-2 border p-4 text-left transition ${
                         active
-                          ? 'border-[var(--co-accent)] bg-slate-900/90'
-                          : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                          ? 'border-[var(--co-accent)] bg-[var(--co-bg-elevated)]'
+                          : 'border-[var(--co-border)] bg-[var(--co-bg-canvas)] hover:border-[var(--co-border-strong)]'
                       }`}
                     >
                       <div>
-                        <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
+                        <div className="flex items-center gap-1.5 font-mono text-sm font-bold uppercase text-white">
                           <span>{item.name}</span>
                           {active ? (
-                            <Check
-                              className="h-3.5 w-3.5 text-[var(--co-accent)]"
-                              aria-hidden="true"
-                            />
+                            <Check className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
                           ) : null}
                         </div>
-                        <p className="mt-1 text-xs text-slate-400">{item.tagline}</p>
+                        <p className="mt-1 text-sm text-slate-300">{item.tagline}</p>
                       </div>
                       <span className="flex shrink-0 items-center gap-1 pt-0.5" aria-hidden="true">
                         {item.swatches.map((hex) => (
                           <span
                             key={hex}
-                            className="h-3 w-3 rounded-full border border-white/15"
+                            className="h-3.5 w-3.5 border border-white/20"
                             style={{ backgroundColor: hex }}
                           />
                         ))}
@@ -234,36 +232,38 @@ export default function AccountSettingsPage(): ReactElement {
 
             {/* Editor Preferences */}
             <Card>
-              <h2 className="text-base font-semibold text-white">Editor Preferences</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 text-sm">
-                <label className="space-y-1 text-slate-300">
-                  <span>Font Size (px)</span>
+              <h2 className="border-b border-[var(--co-border)] pb-3 font-mono text-sm font-bold uppercase tracking-wider text-white">
+                /04 Editor Preferences
+              </h2>
+              <div className="mt-4 grid gap-4 font-mono text-sm sm:grid-cols-2">
+                <label className="space-y-1.5 text-slate-300">
+                  <span className="uppercase">Font Size (px)</span>
                   <input
                     type="number"
                     min={10}
                     max={28}
                     value={fontSize}
                     onChange={(e) => setFontSize(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
                   />
                 </label>
-                <label className="space-y-1 text-slate-300">
-                  <span>Tab Size</span>
+                <label className="space-y-1.5 text-slate-300">
+                  <span className="uppercase">Tab Size</span>
                   <input
                     type="number"
                     min={2}
                     max={8}
                     value={tabSize}
                     onChange={(e) => setTabSize(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
                   />
                 </label>
-                <label className="space-y-1 text-slate-300">
-                  <span>Word Wrap</span>
+                <label className="space-y-1.5 text-slate-300">
+                  <span className="uppercase">Word Wrap</span>
                   <select
                     value={wordWrap}
                     onChange={(e) => setWordWrap(e.target.value as 'on' | 'off')}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
                   >
                     <option value="on">On</option>
                     <option value="off">Off</option>
@@ -275,7 +275,7 @@ export default function AccountSettingsPage(): ReactElement {
                     checked={minimap}
                     onChange={(e) => setMinimap(e.target.checked)}
                   />
-                  <span>Show Editor Minimap</span>
+                  <span className="uppercase">Show Editor Minimap</span>
                 </label>
               </div>
               <Button
@@ -284,18 +284,18 @@ export default function AccountSettingsPage(): ReactElement {
                 disabled={saveSettingsMutation.isPending}
                 onClick={() => saveSettingsMutation.mutate()}
               >
-                {saveSettingsMutation.isPending ? 'Saving...' : 'Save Editor Preferences'}
+                {saveSettingsMutation.isPending ? 'SAVING...' : 'SAVE EDITOR PREFERENCES'}
               </Button>
             </Card>
 
             {/* GDPR Data Export */}
             <Card>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <Download className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Export Your Data (GDPR)</span>
+              <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <Download className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>/05 Export Your Data (GDPR)</span>
               </h2>
-              <p className="mt-1 text-sm text-slate-400">
-                Download a complete JSON archive of your profile, settings, and all projects &
+              <p className="mt-2 text-xs text-slate-400">
+                Download a complete JSON archive of your profile, settings, and all projects &amp;
                 source files (sensitive tokens and password hashes are strictly excluded).
               </p>
               <Button
@@ -304,20 +304,20 @@ export default function AccountSettingsPage(): ReactElement {
                 disabled={exportMutation.isPending}
                 onClick={() => exportMutation.mutate()}
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {exportMutation.isPending ? 'Preparing Export...' : 'Download Data Export'}
+                  {exportMutation.isPending ? 'PREPARING EXPORT...' : 'DOWNLOAD DATA EXPORT'}
                 </span>
               </Button>
             </Card>
 
             {/* Danger Zone: Account Deletion */}
-            <Card className="border-red-900/60">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-red-300">
+            <Card className="border-rose-500/60">
+              <h2 className="flex items-center gap-2 border-b border-rose-500/30 pb-3 font-mono text-xs font-bold uppercase tracking-wider text-rose-300">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                <span>Delete Account (7-Day Grace Window)</span>
+                <span>/06 Delete Account (7-Day Grace Window)</span>
               </h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-2 text-xs text-slate-400">
                 Requesting deletion immediately revokes all active sessions, cancels running jobs,
                 and schedules a permanent cascade purge after 7 days (anonymized security audit logs
                 are retained per EC-025).
@@ -346,11 +346,11 @@ export default function AccountSettingsPage(): ReactElement {
                   }
                   onClick={() => deleteMutation.mutate()}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {deleteMutation.isPending
-                      ? 'Scheduling Deletion...'
-                      : 'Schedule Account Deletion'}
+                      ? 'SCHEDULING DELETION...'
+                      : 'SCHEDULE ACCOUNT DELETION'}
                   </span>
                 </Button>
               </div>

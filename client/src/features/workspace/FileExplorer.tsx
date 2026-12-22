@@ -99,10 +99,10 @@ function buildFileTree(files: FileRecord[]): TreeNode[] {
 function renderFileIcon(fileName: string): ReactElement {
   const lower = fileName.toLowerCase();
   if (lower.endsWith('.json')) {
-    return <FileJson className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />;
+    return <FileJson className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />;
   }
   if (lower.endsWith('.md') || lower.endsWith('.txt')) {
-    return <FileText className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />;
+    return <FileText className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />;
   }
   const colorClass =
     lower.endsWith('.tsx') || lower.endsWith('.ts')
@@ -122,7 +122,7 @@ function renderFileIcon(fileName: string): ReactElement {
                   : lower.endsWith('.vue')
                     ? 'text-emerald-400'
                     : 'text-sky-300';
-  return <FileCode2 className={`h-3.5 w-3.5 shrink-0 ${colorClass}`} aria-hidden="true" />;
+  return <FileCode2 className={`h-4 w-4 shrink-0 ${colorClass}`} aria-hidden="true" />;
 }
 
 export function FileExplorer({
@@ -210,7 +210,7 @@ export function FileExplorer({
           <li key={`dir:${node.fullPath}`}>
             <div
               style={{ paddingLeft: `${padLeft}px` }}
-              className="group flex items-center justify-between rounded-md py-1 pr-1.5 text-slate-300 hover:bg-slate-800/70"
+              className="group flex items-center justify-between py-1 pr-1.5 text-slate-300 hover:bg-[var(--co-bg-elevated)]"
             >
               <button
                 type="button"
@@ -218,14 +218,17 @@ export function FileExplorer({
                 className="flex min-w-0 flex-1 items-center gap-1 text-left"
               >
                 {isCollapsed ? (
-                  <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                  <ChevronRight
+                    className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                 )}
                 {isCollapsed ? (
-                  <Folder className="h-3.5 w-3.5 shrink-0 text-sky-400/80" aria-hidden="true" />
+                  <Folder className="h-4 w-4 shrink-0 text-sky-400/80" aria-hidden="true" />
                 ) : (
-                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
+                  <FolderOpen className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
                 )}
                 <span className="truncate font-medium">{node.name}</span>
               </button>
@@ -266,20 +269,19 @@ export function FileExplorer({
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
                 autoFocus
-                className="min-w-0 flex-1 rounded border border-sky-500 bg-slate-900 px-2 py-1 text-xs text-white"
+                className="min-w-0 flex-1 border border-[var(--co-accent)] bg-[var(--co-bg-canvas)] px-2 py-1 font-mono text-xs text-white"
               />
-              <button
-                type="submit"
-                className="rounded bg-sky-500 px-2 py-1 text-[11px] font-medium text-slate-950"
-              >
+              <button type="submit" className="co-btn-primary px-2 py-1 text-[11px]">
                 OK
               </button>
             </form>
           ) : (
             <div
               style={{ paddingLeft: `${padLeft + 12}px` }}
-              className={`group flex items-center justify-between rounded-md py-1 pr-1.5 ${
-                isSelected ? 'bg-sky-500/20 text-sky-200' : 'text-slate-300 hover:bg-slate-800/70'
+              className={`group flex items-center justify-between py-1 pr-1.5 ${
+                isSelected
+                  ? 'border-l-2 border-l-[var(--co-accent)] bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
+                  : 'text-slate-300 hover:bg-[var(--co-bg-elevated)]'
               }`}
             >
               <button
@@ -288,11 +290,11 @@ export function FileExplorer({
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
               >
                 {renderFileIcon(node.name)}
-                <span className="truncate">{node.name}</span>
+                <span className="truncate font-mono">{node.name}</span>
                 {isDirty ? (
                   <span
                     title="Unsaved changes"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+                    className="h-1.5 w-1.5 shrink-0 bg-[var(--co-accent)]"
                   />
                 ) : null}
               </button>
@@ -326,15 +328,15 @@ export function FileExplorer({
   return (
     <aside
       aria-label="Workspace Explorer"
-      className="flex h-full flex-col border-r border-slate-800 bg-slate-950/95 text-slate-200"
+      className="flex h-full flex-col border-r border-[var(--co-border)] bg-[var(--co-bg-surface)] text-slate-200"
     >
-      <div className="flex border-b border-slate-800 text-xs">
+      <div className="flex border-b border-[var(--co-border)] font-mono text-xs uppercase">
         <button
           type="button"
           onClick={() => setTab('files')}
-          className={`flex-1 py-2 font-medium ${
+          className={`flex-1 py-2.5 font-bold ${
             tab === 'files'
-              ? 'border-b-2 border-sky-400 text-white'
+              ? 'border-b-2 border-[var(--co-accent)] text-[var(--co-accent)]'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -343,9 +345,9 @@ export function FileExplorer({
         <button
           type="button"
           onClick={() => setTab('search')}
-          className={`flex-1 py-2 font-medium ${
+          className={`flex-1 py-2.5 font-bold ${
             tab === 'search'
-              ? 'border-b-2 border-sky-400 text-white'
+              ? 'border-b-2 border-[var(--co-accent)] text-[var(--co-accent)]'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -354,9 +356,9 @@ export function FileExplorer({
         <button
           type="button"
           onClick={() => setTab('revisions')}
-          className={`flex-1 py-2 font-medium ${
+          className={`flex-1 py-2.5 font-bold ${
             tab === 'revisions'
-              ? 'border-b-2 border-sky-400 text-white'
+              ? 'border-b-2 border-[var(--co-accent)] text-[var(--co-accent)]'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -376,7 +378,7 @@ export function FileExplorer({
                   setNewPath(e.target.value);
                   setPathError('');
                 }}
-                className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 placeholder:text-slate-500"
+                className="min-w-0 flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-[var(--co-accent)] focus:outline-none"
               />
               <Button
                 type="submit"
@@ -395,10 +397,10 @@ export function FileExplorer({
                 aria-label="Toggle folder mode"
                 title={newFolderMode ? 'Switch to New File' : 'Switch to New Folder'}
                 onClick={() => setNewFolderMode((v) => !v)}
-                className={`rounded-md border px-2 py-1 text-xs ${
+                className={`border px-2 py-1 text-xs ${
                   newFolderMode
-                    ? 'border-sky-500 bg-sky-500/20 text-sky-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'
+                    ? 'border-[var(--co-accent)] bg-[var(--co-accent)]/15 text-[var(--co-accent)]'
+                    : 'border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] text-slate-400 hover:text-white'
                 }`}
               >
                 <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -411,7 +413,7 @@ export function FileExplorer({
             ) : null}
           </form>
 
-          <ul className="mt-2.5 flex-1 space-y-0.5 overflow-y-auto text-xs">
+          <ul className="mt-3 flex-1 space-y-1 overflow-y-auto text-sm">
             {renderTreeNodes(tree, 0)}
           </ul>
         </div>
@@ -424,7 +426,7 @@ export function FileExplorer({
                 placeholder="Search project..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+                className="min-w-0 flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 font-mono text-xs text-slate-100"
               />
               <Button type="submit" className="px-2.5 py-1.5 text-xs" aria-label="Run search">
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -448,9 +450,9 @@ export function FileExplorer({
                   <button
                     type="button"
                     onClick={() => onSelectFile(m.fileId)}
-                    className="w-full rounded-md border border-slate-800 bg-slate-900/70 p-2 text-left hover:border-sky-500/40"
+                    className="w-full border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2 text-left hover:border-[var(--co-accent)]"
                   >
-                    <p className="font-medium text-sky-300">
+                    <p className="font-mono font-bold text-[var(--co-accent)]">
                       {m.path}:{m.line}
                     </p>
                     <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
@@ -477,7 +479,7 @@ export function FileExplorer({
               revisions.map((rev) => (
                 <li
                   key={rev.id}
-                  className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-900/70 p-2"
+                  className="flex items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2"
                 >
                   <div>
                     <p className="font-semibold text-slate-200">v{rev.version}</p>

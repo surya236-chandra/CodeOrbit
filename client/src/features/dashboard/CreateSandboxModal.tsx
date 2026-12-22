@@ -14,44 +14,44 @@ type FilterTab = 'popular' | TemplateCategory;
 const RECENT_STORAGE_KEY = 'codeorbit:recent-templates';
 
 const BADGE_STYLES: Record<string, string> = {
-  REACT: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
-  TSX: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-  NEXT: 'bg-slate-200/15 text-white border-slate-400/40',
-  VUE: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  SVELTE: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-  HTML: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  WEB: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  NODE: 'bg-lime-500/20 text-lime-300 border-lime-500/40',
-  'TS API': 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-  FASTAPI: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
-  FLASK: 'bg-slate-500/25 text-slate-200 border-slate-500/40',
-  FULLSTACK: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
-  JS: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
-  ESM: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
-  PY: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
-  JAVA: 'bg-red-500/20 text-red-300 border-red-500/40',
-  'C++': 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+  REACT: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/50',
+  TSX: 'bg-sky-500/15 text-sky-300 border-sky-500/50',
+  NEXT: 'bg-slate-200/10 text-white border-slate-400/50',
+  VUE: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/50',
+  SVELTE: 'bg-orange-500/15 text-orange-300 border-orange-500/50',
+  HTML: 'bg-amber-500/15 text-amber-300 border-amber-500/50',
+  WEB: 'bg-amber-500/15 text-amber-300 border-amber-500/50',
+  NODE: 'bg-lime-500/15 text-lime-300 border-lime-500/50',
+  'TS API': 'bg-blue-500/15 text-blue-300 border-blue-500/50',
+  FASTAPI: 'bg-teal-500/15 text-teal-300 border-teal-500/50',
+  FLASK: 'bg-slate-500/20 text-slate-200 border-slate-500/50',
+  FULLSTACK: 'bg-violet-500/15 text-violet-300 border-violet-500/50',
+  JS: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/50',
+  ESM: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/50',
+  PY: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/50',
+  JAVA: 'bg-rose-500/15 text-rose-300 border-rose-500/50',
+  'C++': 'bg-purple-500/15 text-purple-300 border-purple-500/50'
 };
 
 const FILTER_TABS: ReadonlyArray<{ id: FilterTab; label: string; icon: ReactElement }> = [
   {
     id: 'popular',
     label: 'Popular',
-    icon: <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+    icon: <Sparkles className="h-4 w-4" aria-hidden="true" />
   },
-  { id: 'frontend', label: 'Frontend', icon: <Globe className="h-3.5 w-3.5" aria-hidden="true" /> },
-  { id: 'backend', label: 'Backend', icon: <Server className="h-3.5 w-3.5" aria-hidden="true" /> },
+  { id: 'frontend', label: 'Frontend', icon: <Globe className="h-4 w-4" aria-hidden="true" /> },
+  { id: 'backend', label: 'Backend', icon: <Server className="h-4 w-4" aria-hidden="true" /> },
   {
     id: 'fullstack',
     label: 'Fullstack',
-    icon: <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+    icon: <Layers className="h-4 w-4" aria-hidden="true" />
   },
   {
     id: 'languages',
     label: 'Languages',
-    icon: <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+    icon: <Code2 className="h-4 w-4" aria-hidden="true" />
   },
-  { id: 'web', label: 'Browser', icon: <Box className="h-3.5 w-3.5" aria-hidden="true" /> }
+  { id: 'web', label: 'Browser', icon: <Box className="h-4 w-4" aria-hidden="true" /> }
 ];
 
 function loadRecentTemplateIds(): TemplateId[] {
@@ -165,7 +165,9 @@ export function CreateSandboxModal({
 
   const renderCard = (tpl: ProjectTemplateSummary) => {
     const active = tpl.id === selectedTemplate?.id;
-    const badgeTone = BADGE_STYLES[tpl.badge] ?? 'bg-slate-800 text-slate-200 border-slate-700';
+    const badgeTone =
+      BADGE_STYLES[tpl.badge] ??
+      'bg-[var(--co-bg-elevated)] text-slate-200 border-[var(--co-border-strong)]';
 
     return (
       <button
@@ -173,41 +175,41 @@ export function CreateSandboxModal({
         type="button"
         onClick={() => setSelectedId(tpl.id)}
         onDoubleClick={() => submitTemplate(tpl)}
-        className={`group flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
+        className={`group flex flex-col justify-between border p-3.5 text-left transition ${
           active
-            ? 'border-sky-400 bg-sky-500/10 ring-1 ring-sky-400/50'
-            : 'border-slate-800 bg-slate-950/80 hover:border-slate-600 hover:bg-slate-900'
+            ? 'border-[var(--co-accent)] bg-[var(--co-accent)]/10 ring-1 ring-[var(--co-accent)]'
+            : 'border-[var(--co-border)] bg-[var(--co-bg-canvas)] hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)]'
         }`}
       >
         <div>
           <div className="flex items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${badgeTone}`}
+              className={`inline-flex items-center border px-2.5 py-0.5 font-mono text-xs font-bold tracking-wide uppercase ${badgeTone}`}
             >
               {tpl.badge}
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-slate-300">
               {tpl.runtime === 'sandbox' ? (
                 <>
-                  <Cpu className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                  <Cpu className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
                   <span>{tpl.defaultPort ? `:${tpl.defaultPort}` : 'VM'}</span>
                 </>
               ) : (
                 <>
-                  <Globe className="h-3 w-3 text-amber-400" aria-hidden="true" />
-                  <span>Browser</span>
+                  <Globe className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  <span>WEB</span>
                 </>
               )}
             </span>
           </div>
-          <p className="mt-2.5 text-sm font-semibold text-white">{tpl.name}</p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-3 font-mono text-sm font-bold uppercase text-white">{tpl.name}</p>
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-300">
             {tpl.description}
           </p>
         </div>
-        <div className="mt-3 flex items-center justify-between text-[10px] text-slate-500">
-          <span>CodeOrbit Official</span>
-          <span>{tpl.fileCount} files</span>
+        <div className="mt-3 flex items-center justify-between border-t border-[var(--co-border)] pt-2 font-mono text-xs text-slate-500">
+          <span>OFFICIAL</span>
+          <span>{tpl.fileCount} FILES</span>
         </div>
       </button>
     );
@@ -218,33 +220,36 @@ export function CreateSandboxModal({
       role="dialog"
       aria-modal="true"
       aria-label="Create Sandbox"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0d111a] shadow-2xl"
+        className="co-corner-frame flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-white">Create Sandbox</h2>
-            <p className="text-xs text-slate-400">
-              Pick a framework, backend API, or language runtime — runs live in Firecracker VM
+            <p className="co-section-tag">// PROVISION_MICROVM</p>
+            <h2 className="co-font-display mt-1 text-2xl font-bold uppercase text-white">
+              Create Sandbox
+            </h2>
+            <p className="font-mono text-sm text-slate-300">
+              Pick a framework, backend API, or language runtime — boots live in Firecracker VM
             </p>
           </div>
           <button
             type="button"
             aria-label="Close create modal"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="border border-[var(--co-border-strong)] p-2 text-slate-300 hover:border-[var(--co-accent)] hover:text-[var(--co-accent)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Category Tabs + Search */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 px-6 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] px-6 py-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTER_TABS.map((tab) => (
               <button
@@ -254,10 +259,10 @@ export function CreateSandboxModal({
                   setActiveTab(tab.id);
                   setSearch('');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 border px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition ${
                   activeTab === tab.id && !search
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                    : 'border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-slate-200 hover:border-[var(--co-border-strong)] hover:text-white'
                 }`}
               >
                 {tab.icon}
@@ -266,18 +271,18 @@ export function CreateSandboxModal({
             ))}
           </div>
 
-          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+          <div className="relative min-w-[230px] flex-1 sm:max-w-xs">
             <Search
-              className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
               aria-hidden="true"
             />
             <input
               ref={searchInputRef}
               aria-label="Search templates"
-              placeholder="Search templates... (press /)"
+              placeholder="SEARCH TEMPLATES... (/)"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-2 pl-9 pr-3 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none"
             />
           </div>
         </div>
@@ -286,8 +291,8 @@ export function CreateSandboxModal({
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {!search && recentTemplates.length > 0 ? (
             <div>
-              <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Recently Used
+              <h3 className="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--co-accent)]">
+                // RECENTLY_USED
               </h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {recentTemplates.map(renderCard)}
@@ -297,20 +302,23 @@ export function CreateSandboxModal({
 
           <div>
             <div className="mb-2.5 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                 {search
-                  ? `Search results (${visibleTemplates.length})`
-                  : (FILTER_TABS.find((t) => t.id === activeTab)?.label ?? 'Templates')}
+                  ? `SEARCH_RESULTS (${visibleTemplates.length})`
+                  : (
+                      FILTER_TABS.find((t) => t.id === activeTab)?.label ?? 'Templates'
+                    ).toUpperCase()}
               </h3>
-              <span className="text-[11px] text-slate-500">
-                Tip: double-click any card to launch immediately
+              <span className="font-mono text-[10px] text-slate-500">
+                DOUBLE-CLICK ANY CARD TO LAUNCH
               </span>
             </div>
 
             {visibleTemplates.length === 0 ? (
-              <p className="rounded-xl border border-slate-800 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
-                No templates matched "{search}". Try searching "react", "next", "vue", "express",
-                "fastapi", or "python".
+              <p className="border border-dashed border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-6 text-center font-mono text-xs text-slate-400">
+                No templates matched &ldquo;{search}&rdquo;. Try searching &ldquo;react&rdquo;,
+                &ldquo;next&rdquo;, &ldquo;vue&rdquo;, &ldquo;express&rdquo;, &ldquo;fastapi&rdquo;,
+                or &ldquo;python&rdquo;.
               </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -323,23 +331,23 @@ export function CreateSandboxModal({
         {/* Bottom Launch Bar */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-950/90 px-6 py-3.5"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-6 py-3.5"
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
             <input
               aria-label="Workspace name"
               placeholder={
-                selectedTemplate ? `Name (default: ${selectedTemplate.id})` : 'Workspace name'
+                selectedTemplate ? `NAME (DEFAULT: ${selectedTemplate.id})` : 'WORKSPACE NAME'
               }
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              className="min-w-[220px] flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3.5 py-2 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none"
             />
             <select
               aria-label="Visibility"
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as 'private' | 'public')}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200"
+              className="border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono text-sm text-slate-200 uppercase"
             >
               <option value="private">Private</option>
               <option value="public">Public</option>
@@ -352,10 +360,10 @@ export function CreateSandboxModal({
             </Button>
             <Button type="submit" variant="primary" disabled={!selectedTemplate || isSubmitting}>
               {isSubmitting
-                ? 'Creating...'
+                ? 'PROVISIONING...'
                 : selectedTemplate
-                  ? `Create ${selectedTemplate.name}`
-                  : 'Create Sandbox'}
+                  ? `CREATE ${selectedTemplate.name} ↗`
+                  : 'CREATE SANDBOX'}
             </Button>
           </div>
         </form>

@@ -188,18 +188,18 @@ export function PackagesPanel({
   return (
     <aside
       aria-label="Packages Manager"
-      className="flex h-full flex-col border-r border-slate-800 bg-slate-950/95 p-3 text-xs text-slate-200"
+      className="flex h-full flex-col border-r border-[var(--co-border)] bg-[var(--co-bg-surface)] p-3 text-xs text-slate-200"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-          <Package className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+      <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-2 font-mono">
+        <span className="inline-flex items-center gap-1.5 font-bold uppercase text-white">
+          <Package className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
           <span>Packages</span>
         </span>
         <select
           aria-label="Package manager"
           value={manager}
           onChange={(e) => setManager(e.target.value as PackageManagerId)}
-          className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-200"
+          className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-0.5 text-[11px] text-slate-200"
         >
           <option value="npm">npm</option>
           <option value="pnpm">pnpm</option>
@@ -226,7 +226,7 @@ export function PackagesPanel({
             value={pkgInput}
             disabled={busy}
             onChange={(e) => setPkgInput(e.target.value)}
-            className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white placeholder:text-slate-500"
+            className="min-w-0 flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1.5 font-mono text-xs text-white placeholder:text-slate-600"
           />
           <Button
             type="submit"
@@ -260,7 +260,7 @@ export function PackagesPanel({
               type="button"
               disabled={busy}
               onClick={() => installMutation.mutate([chip])}
-              className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300 hover:border-sky-500 hover:text-white disabled:opacity-50"
+              className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:border-[var(--co-accent)] hover:text-[var(--co-accent)] disabled:opacity-50"
             >
               + {chip}
             </button>
@@ -269,7 +269,7 @@ export function PackagesPanel({
       </div>
 
       {lastLog ? (
-        <div className="mt-3 rounded-md border border-slate-800 bg-slate-900/80 p-2 font-mono text-[11px] text-sky-300">
+        <div className="mt-3 border border-[var(--co-accent)]/40 bg-[var(--co-bg-canvas)] p-2 font-mono text-[11px] text-[var(--co-accent)]">
           {lastLog}
         </div>
       ) : null}
@@ -284,7 +284,7 @@ export function PackagesPanel({
               {parsed.npmDeps.map((d) => (
                 <li
                   key={`${d.dev ? 'dev' : 'prod'}:${d.name}`}
-                  className="group flex items-center justify-between rounded bg-slate-900/70 px-2 py-1 text-[11px]"
+                  className="group flex items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2 py-1 text-[11px]"
                 >
                   <span className="truncate font-medium text-slate-200">{d.name}</span>
                   <div className="ml-2 flex shrink-0 items-center gap-1.5">
@@ -324,7 +324,7 @@ export function PackagesPanel({
                 return (
                   <li
                     key={line}
-                    className="group flex items-center justify-between rounded bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-200"
+                    className="group flex items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2 py-1 font-mono text-[11px] text-slate-200"
                   >
                     <span className="truncate">{line}</span>
                     <button

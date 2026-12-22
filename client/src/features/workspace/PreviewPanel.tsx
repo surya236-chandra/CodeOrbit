@@ -241,17 +241,19 @@ export function PreviewPanel({
   return (
     <aside
       aria-label="Isolated live preview"
-      className="flex h-full w-[420px] shrink-0 flex-col border-l border-slate-800 bg-slate-950 text-xs"
+      className="flex h-full w-[420px] shrink-0 flex-col border-l border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-xs"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
+      <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono">
         <div className="flex items-center gap-2">
-          <Eye className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-          <div className="flex rounded-md border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
+          <Eye className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
+          <div className="flex border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-0.5 text-[10px] uppercase">
             <button
               type="button"
               onClick={() => setMode('live')}
-              className={`rounded px-2 py-0.5 font-medium ${
-                mode === 'live' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+              className={`px-2 py-0.5 font-bold ${
+                mode === 'live'
+                  ? 'bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Live Server
@@ -259,8 +261,10 @@ export function PreviewPanel({
             <button
               type="button"
               onClick={() => setMode('static')}
-              className={`rounded px-2 py-0.5 font-medium ${
-                mode === 'static' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+              className={`px-2 py-0.5 font-bold ${
+                mode === 'static'
+                  ? 'bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Static HTML
@@ -287,7 +291,7 @@ export function PreviewPanel({
             type="button"
             aria-label="Close preview"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="border border-transparent p-1 text-slate-400 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -298,16 +302,16 @@ export function PreviewPanel({
         <>
           {/* Address & Port Bar (TC-SEC-P9-03: origin strictly locked to verified *.vercel.run VM port) */}
           {verifiedPorts.length > 0 ? (
-            <div className="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900/70 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-2.5 py-1.5">
               <select
                 aria-label="Preview port"
                 value={selectedPort}
                 onChange={(e) => setSelectedPort(Number(e.target.value))}
-                className="rounded border border-slate-700 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-sky-300"
+                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-1 font-mono text-[11px] text-[var(--co-accent)]"
               >
                 {verifiedPorts.map((p) => (
                   <option key={p.port} value={p.port}>
-                    :{p.port} {p.listening ? '● Live' : '(idle)'}
+                    :{p.port} {p.listening ? '■ LIVE' : '(idle)'}
                   </option>
                 ))}
               </select>
@@ -316,14 +320,14 @@ export function PreviewPanel({
                 value={livePath}
                 onChange={(e) => setLivePath(e.target.value)}
                 placeholder="/"
-                className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-slate-200"
+                className="min-w-0 flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 font-mono text-[11px] text-slate-200"
               />
               {fullLiveUrl && isPortListening ? (
                 <a
                   href={fullLiveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  className="p-1 text-slate-400 hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)]"
                   title="Open live preview in new tab"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -383,7 +387,7 @@ export function PreviewPanel({
                 </div>
 
                 {startupLogs ? (
-                  <div className="rounded-lg border border-slate-800 bg-[#070b14] p-2.5">
+                  <div className="border border-[var(--co-border)] bg-[#050607] p-2.5">
                     <div className="mb-1 text-[10px] font-semibold uppercase text-slate-400">
                       Dev Server Startup Logs
                     </div>

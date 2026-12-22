@@ -18,10 +18,10 @@ const GOAL_LABELS: Record<GoalType, string> = {
 };
 
 function heatColor(seconds: number): string {
-  if (seconds <= 0) return 'bg-slate-800';
-  if (seconds < 900) return 'bg-emerald-950 border-emerald-800';
-  if (seconds < 2700) return 'bg-emerald-800';
-  return 'bg-emerald-500';
+  if (seconds <= 0) return 'bg-[var(--co-bg-canvas)] border-[var(--co-border)]';
+  if (seconds < 900) return 'bg-[var(--co-accent)]/25 border-[var(--co-accent)]/40';
+  if (seconds < 2700) return 'bg-[var(--co-accent)]/60 border-[var(--co-accent)]/80';
+  return 'bg-[var(--co-accent)] border-[var(--co-accent)]';
 }
 
 export default function GoalsAnalyticsPage(): ReactElement {
@@ -63,13 +63,14 @@ export default function GoalsAnalyticsPage(): ReactElement {
   return (
     <AppLayout userName={user?.name} onLogout={() => logoutMutation.mutate(false)}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Goals & Coding Analytics</h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Timezone-safe ({tz}) streaks, active-tab coding tracker, and versioned goals.
-            </p>
-          </div>
+        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+          <span className="co-section-tag">/01 TELEMETRY_ANALYTICS</span>
+          <h1 className="co-font-display mt-1 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+            Goals &amp; Coding Analytics
+          </h1>
+          <p className="mt-1.5 font-mono text-sm text-slate-300">
+            Timezone-safe ({tz}) streaks, active-tab coding tracker, and versioned goals.
+          </p>
         </div>
 
         {analyticsQuery.isLoading ? (
@@ -86,53 +87,57 @@ export default function GoalsAnalyticsPage(): ReactElement {
           />
         ) : (
           <>
-            {/* Top Real KPI Row */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
+            {/* Top Real KPI Matrix */}
+            <div className="grid gap-px border border-[var(--co-border-strong)] bg-[var(--co-border)] sm:grid-cols-2 lg:grid-cols-4">
+              <div className="bg-[var(--co-bg-surface)] p-5">
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-slate-300">
                   <Flame className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                  <span>Current Streak</span>
+                  <span>CURRENT_STREAK</span>
                 </div>
-                <div className="mt-2 text-2xl font-bold text-white">{data.currentStreak} days</div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Longest: {data.longestStreak} days
+                <div className="co-font-display mt-2 text-3xl font-bold text-white">
+                  {data.currentStreak} DAYS
                 </div>
-              </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Clock className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                  <span>Last 7 Days Coding</span>
-                </div>
-                <div className="mt-2 text-2xl font-bold text-white">
-                  {data.weeklyCodingMinutes} min
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  {data.weeklyActiveDays} active day(s)
+                <div className="mt-1 font-mono text-xs uppercase text-slate-400">
+                  LONGEST: {data.longestStreak} DAYS
                 </div>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Award className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                  <span>Weekly Problems Solved</span>
+              <div className="bg-[var(--co-bg-surface)] p-5">
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-slate-300">
+                  <Clock className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                  <span>7D_CODING_TIME</span>
                 </div>
-                <div className="mt-2 text-2xl font-bold text-white">
+                <div className="co-font-display mt-2 text-3xl font-bold text-[var(--co-accent)]">
+                  {data.weeklyCodingMinutes} MIN
+                </div>
+                <div className="mt-1 font-mono text-xs uppercase text-slate-400">
+                  {data.weeklyActiveDays} ACTIVE DAY(S)
+                </div>
+              </div>
+              <div className="bg-[var(--co-bg-surface)] p-5">
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-slate-300">
+                  <Award className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                  <span>WEEKLY_SOLVED</span>
+                </div>
+                <div className="co-font-display mt-2 text-3xl font-bold text-white">
                   {data.weeklyProblemsSolved}
                 </div>
-                <div className="mt-1 text-xs text-slate-500">Today: {data.todayLocalDate}</div>
-              </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Calendar className="h-4 w-4 text-purple-400" aria-hidden="true" />
-                  <span>Top Languages (7d)</span>
+                <div className="mt-1 font-mono text-xs uppercase text-slate-400">
+                  TODAY: {data.todayLocalDate}
                 </div>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+              </div>
+              <div className="bg-[var(--co-bg-surface)] p-5">
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-slate-300">
+                  <Calendar className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                  <span>TOP_LANGUAGES_7D</span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-xs">
                   {data.topLanguages.length === 0 ? (
-                    <span className="text-slate-500">No coding sessions yet</span>
+                    <span className="text-slate-500">NO SESSIONS YET</span>
                   ) : (
                     data.topLanguages.map((l) => (
                       <span
                         key={l.language}
-                        className="rounded bg-slate-800 px-2 py-0.5 text-slate-200"
+                        className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-0.5 text-slate-200 uppercase"
                       >
                         {l.language} ({l.minutes}m)
                       </span>
@@ -144,15 +149,15 @@ export default function GoalsAnalyticsPage(): ReactElement {
 
             <div className="grid gap-6 lg:grid-cols-3">
               {/* Goals Panel */}
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
-                <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                  <Target className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                  <span>Your Active Goals</span>
+              <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5 lg:col-span-2">
+                <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                  <Target className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                  <span>/02 Active Goals</span>
                 </h2>
 
                 {data.goals.length === 0 ? (
                   <div className="mt-4 space-y-3">
-                    <p className="text-sm text-slate-400">
+                    <p className="font-mono text-xs text-slate-400">
                       No goals set yet. Pick a starter goal below or create a custom target:
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -160,7 +165,7 @@ export default function GoalsAnalyticsPage(): ReactElement {
                         <Button
                           key={s.label}
                           variant="secondary"
-                          className="text-xs"
+                          className="text-[11px]"
                           onClick={() =>
                             createGoalMutation.mutate({ goalType: s.goalType, target: s.target })
                           }
@@ -178,16 +183,18 @@ export default function GoalsAnalyticsPage(): ReactElement {
                       return (
                         <div
                           key={g.id}
-                          className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+                          className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4"
                         >
-                          <div className="flex items-center justify-between gap-2 text-sm">
-                            <span className="font-medium text-white">
+                          <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                            <span className="font-bold uppercase text-white">
                               {GOAL_LABELS[g.goalType]} (v{g.version})
                             </span>
-                            <div className="flex items-center gap-2 text-xs">
+                            <div className="flex items-center gap-2">
                               <span
                                 className={
-                                  g.completed ? 'font-semibold text-emerald-400' : 'text-slate-300'
+                                  g.completed
+                                    ? 'font-bold text-[var(--co-accent)]'
+                                    : 'text-slate-300'
                                 }
                               >
                                 {g.currentProgress} / {g.target}
@@ -196,15 +203,15 @@ export default function GoalsAnalyticsPage(): ReactElement {
                                 type="button"
                                 aria-label="Archive goal"
                                 onClick={() => archiveGoalMutation.mutate(g.id)}
-                                className="text-slate-500 hover:text-red-400"
+                                className="text-slate-500 hover:text-rose-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </div>
-                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
+                          <div className="mt-2 h-2 border border-[var(--co-border)] bg-[var(--co-bg-surface)]">
                             <div
-                              className={`h-full ${g.completed ? 'bg-emerald-500' : 'bg-sky-500'}`}
+                              className={`h-full ${g.completed ? 'bg-[var(--co-accent)]' : 'bg-cyan-400'}`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -220,13 +227,13 @@ export default function GoalsAnalyticsPage(): ReactElement {
                     e.preventDefault();
                     createGoalMutation.mutate({ goalType, target });
                   }}
-                  className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-4 text-xs"
+                  className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--co-border)] pt-4 font-mono text-xs"
                 >
                   <select
                     aria-label="Goal type"
                     value={goalType}
                     onChange={(e) => setGoalType(e.target.value as GoalType)}
-                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200"
+                    className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-slate-200"
                   >
                     {GOAL_TYPES.map((gt) => (
                       <option key={gt} value={gt}>
@@ -241,7 +248,7 @@ export default function GoalsAnalyticsPage(): ReactElement {
                     aria-label="Goal target"
                     value={target}
                     onChange={(e) => setTarget(Number(e.target.value) || 1)}
-                    className="w-24 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                    className="w-24 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-white"
                   />
                   <Button variant="primary" type="submit" disabled={createGoalMutation.isPending}>
                     Add Goal
@@ -250,13 +257,16 @@ export default function GoalsAnalyticsPage(): ReactElement {
               </section>
 
               {/* Heatmap Panel */}
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                <h2 className="text-base font-semibold text-white">Activity Heatmap</h2>
-                <p className="mt-1 text-xs text-slate-400">
+              <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+                <span className="co-section-tag">/03 MATRIX</span>
+                <h2 className="mt-1 font-mono text-sm font-bold uppercase text-white">
+                  Activity Heatmap
+                </h2>
+                <p className="mt-1 font-mono text-[11px] text-slate-400">
                   Recorded daily coding sessions over the past 90 days.
                 </p>
                 {data.heatmap.length === 0 ? (
-                  <p className="mt-4 text-xs text-slate-500">
+                  <p className="mt-4 font-mono text-xs text-slate-500">
                     Open a project in the IDE and start coding — your active time will appear here
                     automatically.
                   </p>
@@ -266,9 +276,7 @@ export default function GoalsAnalyticsPage(): ReactElement {
                       <div
                         key={cell.localDate}
                         title={`${cell.localDate}: ${Math.round(cell.codingSeconds / 60)} min`}
-                        className={`h-4 w-4 rounded border border-slate-700 ${heatColor(
-                          cell.codingSeconds
-                        )}`}
+                        className={`h-4 w-4 border ${heatColor(cell.codingSeconds)}`}
                       />
                     ))}
                   </div>

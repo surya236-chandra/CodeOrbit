@@ -30,8 +30,8 @@ export function ConflictModal({
       aria-labelledby="conflict-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
     >
-      <div className="flex h-[80vh] w-full max-w-5xl flex-col rounded-2xl border border-amber-500/40 bg-slate-900 shadow-2xl">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+      <div className="co-corner-frame flex h-[80vh] w-full max-w-5xl flex-col border border-amber-500/70 bg-[var(--co-bg-surface)] shadow-2xl">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-5 py-4">
           <div>
             <h2 id="conflict-title" className="text-base font-bold text-amber-300">
               Version conflict on {conflict.serverFile.path}

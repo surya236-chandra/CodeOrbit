@@ -33,10 +33,11 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactEleme
   }, []);
 
   const toneStyles: Record<ToastTone, string> = {
-    info: 'border-sky-500/40 bg-slate-900 text-sky-100',
-    success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100',
-    warning: 'border-amber-500/40 bg-amber-950/90 text-amber-100',
-    error: 'border-red-500/40 bg-red-950/90 text-red-100'
+    info: 'border-cyan-400/60 bg-[#0b0d10] text-cyan-100 border-l-4 border-l-cyan-400',
+    success:
+      'border-[var(--co-accent)] bg-[#0b0d10] text-[var(--co-text-primary)] border-l-4 border-l-[var(--co-accent)]',
+    warning: 'border-amber-400/70 bg-[#0b0d10] text-amber-100 border-l-4 border-l-amber-400',
+    error: 'border-rose-500/80 bg-[#14070b] text-rose-100 border-l-4 border-l-rose-500'
   };
 
   return (
@@ -50,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactEleme
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg ${toneStyles[toast.tone]}`}
+            className={`pointer-events-auto border px-4 py-3.5 font-mono text-sm shadow-2xl ${toneStyles[toast.tone]}`}
           >
             {toast.message}
           </div>

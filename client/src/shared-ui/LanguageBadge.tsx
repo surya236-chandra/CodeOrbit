@@ -215,9 +215,9 @@ export function LanguageBadge({
     : getLanguageColorStyle(language);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${style.badgeClass}`}
+      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] ${style.badgeClass}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dotClass}`} aria-hidden="true" />
+      <span className={`h-2 w-2 ${style.dotClass}`} aria-hidden="true" />
       <span>{customLabel ?? style.label}</span>
     </span>
   );

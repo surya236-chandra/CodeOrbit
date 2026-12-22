@@ -2,10 +2,10 @@ import type { GitHubRepoSummaryDto, ProjectLanguage, TemplateId } from '@codeorb
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
+  ArrowUpRight,
   Box,
   Copy,
   Download,
-  ExternalLink,
   GitBranch,
   Lock,
   MailCheck,
@@ -250,64 +250,86 @@ export function DashboardPage(): ReactElement {
       onLogout={() => void handleLogout(false)}
     >
       <div className="space-y-6">
-        {/* CodeSandbox-inspired Workspace Header */}
-        <section className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Welcome{user ? `, ${user.name}` : ''}</h1>
-            <p className="mt-1 text-sm text-slate-400">
-              {user?.email} · Timezone: {user?.timezone ?? 'UTC'} · Storage:{' '}
-              <span className="text-slate-200">
+        {/* /01 WORKSPACE CONTROL HEADER */}
+        <section className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="co-section-tag">/01 WORKSPACE_CONTROL</span>
+                {user?.emailVerified ? (
+                  <span className="inline-flex items-center gap-1.5 border border-[var(--co-accent)]/50 bg-[var(--co-accent)]/10 px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-[var(--co-accent)]">
+                    <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>VERIFIED</span>
+                  </span>
+                ) : null}
+              </div>
+              <h1 className="co-font-display mt-2 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+                WELCOME{user ? `, ${user.name}` : ''}
+              </h1>
+              <p className="mt-1.5 font-mono text-sm text-slate-300">
+                {user?.email} · TZ: {user?.timezone ?? 'UTC'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  aria-label="Search in workspace"
+                  placeholder="SEARCH_SANDBOXES..."
+                  value={workspaceSearch}
+                  onChange={(e) => setWorkspaceSearch(e.target.value)}
+                  className="w-56 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-2.5 pl-9 pr-3 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none sm:w-64"
+                />
+              </div>
+              <Button onClick={() => setShowCreateModal(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>CREATE</span>
+              </Button>
+              <Button variant="secondary" onClick={() => setShowGitHubImport((v) => !v)}>
+                <GitBranch className="h-4 w-4" aria-hidden="true" />
+                <span>IMPORT GITHUB</span>
+              </Button>
+              <Button variant="ghost" onClick={() => void handleLogout(true)}>
+                SIGN OUT ALL
+              </Button>
+            </div>
+          </div>
+
+          {/* Storage Quota Telemetry Bar */}
+          <div className="mt-5 border-t border-[var(--co-border)] pt-3.5">
+            <div className="flex items-center justify-between font-mono text-xs uppercase tracking-[0.12em] text-slate-300">
+              <span>STORAGE_QUOTA</span>
+              <span className="font-semibold text-white">
                 {formatBytes(usedBytes)} / {formatBytes(limitBytes)} ({usedPct}%)
               </span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500"
-                aria-hidden="true"
-              />
-              <input
-                aria-label="Search in workspace"
-                placeholder="Search in workspace..."
-                value={workspaceSearch}
-                onChange={(e) => setWorkspaceSearch(e.target.value)}
-                className="w-48 rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none sm:w-56"
+            </div>
+            <div className="mt-2 h-2 w-full border border-[var(--co-border)] bg-[var(--co-bg-canvas)]">
+              <div
+                className="h-full bg-[var(--co-accent)]"
+                style={{ width: `${Math.max(2, usedPct)}%` }}
               />
             </div>
-            <Button onClick={() => setShowCreateModal(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Create</span>
-            </Button>
-            <Button variant="secondary" onClick={() => setShowGitHubImport((v) => !v)}>
-              <GitBranch className="h-4 w-4" aria-hidden="true" />
-              <span>Import GitHub</span>
-            </Button>
-            <Button variant="ghost" onClick={() => void handleLogout(true)}>
-              Sign out all
-            </Button>
           </div>
         </section>
 
-        {/* Quick Launch Popular Frameworks Bar */}
+        {/* /02 QUICK LAUNCH POPULAR FRAMEWORKS MATRIX */}
         {(templatesQuery.data?.templates ?? []).length > 0 ? (
-          <section
-            aria-label="Quick create templates"
-            className="rounded-2xl border border-slate-800/90 bg-slate-900/50 p-4"
-          >
+          <section aria-label="Quick create templates">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Quick Start Frameworks & Runtimes
-              </span>
+              <span className="co-section-tag">/02 QUICK_LAUNCH_RUNTIMES</span>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="text-xs text-sky-400 hover:underline"
+                className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--co-accent)] hover:underline"
               >
-                Browse all {templatesQuery.data?.templates.length} templates →
+                BROWSE ALL {templatesQuery.data?.templates.length} TEMPLATES ↗
               </button>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid gap-px border border-[var(--co-border-strong)] bg-[var(--co-border)] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {(templatesQuery.data?.templates ?? [])
                 .filter((t) => t.popular)
                 .slice(0, 6)
@@ -326,17 +348,19 @@ export function DashboardPage(): ReactElement {
                           visibility: 'private'
                         })
                       }
-                      className="flex items-center gap-2.5 rounded-xl border border-[var(--co-border)] bg-slate-950/80 px-3 py-2.5 text-left transition hover:border-[var(--co-accent)] hover:bg-slate-900"
+                      className="group flex items-center gap-3 bg-[var(--co-bg-surface)] px-3.5 py-3.5 text-left transition hover:bg-[var(--co-bg-elevated)]"
                     >
                       <span
-                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${tplStyle.badgeClass}`}
+                        className={`border px-2 py-1 font-mono text-xs font-bold uppercase ${tplStyle.badgeClass}`}
                       >
                         {tpl.badge}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-white">{tpl.name}</p>
-                        <p className="truncate text-[10px] text-slate-400">
-                          {tpl.defaultPort ? `Port :${tpl.defaultPort}` : tpl.runtime}
+                        <p className="truncate font-mono text-sm font-bold text-white group-hover:text-[var(--co-accent)]">
+                          {tpl.name}
+                        </p>
+                        <p className="truncate font-mono text-xs text-slate-400">
+                          {tpl.defaultPort ? `PORT :${tpl.defaultPort}` : tpl.runtime.toUpperCase()}
                         </p>
                       </div>
                     </button>
@@ -349,31 +373,26 @@ export function DashboardPage(): ReactElement {
         {user && !user.emailVerified ? (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-950/30 p-4"
+            className="flex flex-wrap items-center justify-between gap-3 border border-amber-500/60 bg-amber-950/30 p-4"
           >
-            <div className="flex items-center gap-3 text-sm text-amber-200">
-              <ShieldAlert className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
+            <div className="flex items-center gap-3 font-mono text-xs text-amber-200">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
               <span>
                 Your email is not verified yet. Check your inbox for the verification link.
               </span>
             </div>
             <Button variant="secondary" onClick={() => void handleResendVerification()}>
-              Resend link
+              Resend Link
             </Button>
-          </div>
-        ) : user ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-950/40 px-3 py-1 text-xs font-medium text-emerald-300">
-            <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Email verified</span>
           </div>
         ) : null}
 
         {showGitHubImport ? (
           <Card>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <GitBranch className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Import from GitHub</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] pb-3">
+              <h2 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <GitBranch className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>// IMPORT FROM GITHUB</span>
               </h2>
               <Button variant="ghost" onClick={() => setShowGitHubImport(false)}>
                 Close
@@ -384,7 +403,7 @@ export function DashboardPage(): ReactElement {
                 <DelayedSkeleton lines={2} />
               </div>
             ) : !githubConnQuery.data?.connection.connected ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm text-slate-300">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4 text-xs text-slate-300">
                 <span>Connect your GitHub account to import any repository into CodeOrbit.</span>
                 <Button
                   onClick={async () => {
@@ -408,39 +427,39 @@ export function DashboardPage(): ReactElement {
                     }
                   }}
                 >
-                  Connect GitHub
+                  Connect GitHub ↗
                 </Button>
               </div>
             ) : (
               <div className="mt-3 space-y-2">
-                <p className="text-xs text-emerald-300">
-                  Connected as @{githubConnQuery.data.connection.username}
+                <p className="font-mono text-xs text-[var(--co-accent)]">
+                  CONNECTED AS @{githubConnQuery.data.connection.username}
                 </p>
                 {githubReposQuery.isLoading ? (
                   <DelayedSkeleton lines={3} />
                 ) : (githubReposQuery.data?.repos.length ?? 0) === 0 ? (
-                  <p className="text-xs text-slate-400">No GitHub repositories found.</p>
+                  <p className="font-mono text-xs text-slate-400">No GitHub repositories found.</p>
                 ) : (
                   <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
                     {(githubReposQuery.data?.repos ?? []).map((repoItem) => (
                       <div
                         key={repoItem.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs"
+                        className="flex items-center justify-between gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3 text-xs"
                       >
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 font-semibold text-slate-100">
+                          <div className="flex items-center gap-1.5 font-mono font-semibold text-slate-100">
                             <span className="truncate">{repoItem.fullName}</span>
                             {repoItem.private ? (
                               <Lock className="h-3 w-3 shrink-0 text-amber-400" />
                             ) : null}
                           </div>
-                          <p className="mt-0.5 truncate text-slate-400">
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
                             {repoItem.defaultBranch} · {Math.max(1, repoItem.sizeKb)} KB
                           </p>
                         </div>
                         <Button
                           variant="secondary"
-                          className="shrink-0 px-2.5 py-1 text-xs"
+                          className="shrink-0 px-2.5 py-1 text-[11px]"
                           disabled={importRepoMutation.isPending}
                           onClick={() => importRepoMutation.mutate(repoItem)}
                         >
@@ -456,14 +475,19 @@ export function DashboardPage(): ReactElement {
         ) : null}
 
         <div className="grid gap-6 lg:grid-cols-3">
+          {/* /03 RECENT SANDBOXES */}
           <ErrorBoundary label="Projects panel">
             <Card className="lg:col-span-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3.5">
                 <div>
-                  <h2 className="text-base font-semibold text-white">Recent Sandboxes</h2>
-                  <p className="text-xs text-slate-400">Pick up where you left off</p>
+                  <span className="co-section-tag">/03 RECENT_SANDBOXES</span>
+                  <h2 className="mt-1 font-mono text-base font-bold uppercase tracking-wider text-white">
+                    Active Projects
+                  </h2>
                 </div>
-                <span className="text-xs text-slate-400">{filteredProjects.length} active</span>
+                <span className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-1 font-mono text-xs font-bold uppercase text-slate-200">
+                  {filteredProjects.length} ACTIVE
+                </span>
               </div>
               <div className="mt-4">
                 {projectsQuery.isLoading ? (
@@ -493,22 +517,22 @@ export function DashboardPage(): ReactElement {
                     }
                   />
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     {filteredProjects.map((proj) => {
                       const tplMeta = templatesById.get(proj.template);
                       const colorStyle = getTemplateColorStyle(proj.template, proj.language);
                       return (
                         <div
                           key={proj.id}
-                          className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--co-border)] bg-slate-950/75 p-4 transition hover:border-[var(--co-border-strong)]"
+                          className="relative flex flex-col justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-5 transition hover:border-[var(--co-accent)]"
                         >
                           <span
                             aria-hidden="true"
-                            className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${colorStyle.accentBarClass}`}
+                            className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${colorStyle.accentBarClass}`}
                           />
                           <div>
                             <div className="flex items-start justify-between gap-2">
-                              <div className="flex min-w-0 items-center gap-2">
+                              <div className="flex min-w-0 items-center gap-2.5">
                                 <LanguageBadge
                                   language={proj.language}
                                   templateId={proj.template}
@@ -518,61 +542,61 @@ export function DashboardPage(): ReactElement {
                                 />
                                 <Link
                                   to={`/workspace/${proj.id}`}
-                                  className="truncate text-sm font-semibold text-white hover:text-[var(--co-accent)]"
+                                  className="truncate font-mono text-base font-bold text-white hover:text-[var(--co-accent)]"
                                 >
                                   {proj.name}
                                 </Link>
                               </div>
-                              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-slate-500">
-                                <Box className="h-3 w-3" aria-hidden="true" />
-                                <span>Sandbox</span>
+                              <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs uppercase text-slate-400">
+                                <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>VM</span>
                               </span>
                             </div>
-                            <p className="mt-1.5 text-xs text-slate-400">
+                            <p className="mt-2.5 font-mono text-xs text-slate-400">
                               {tplMeta?.name ?? proj.template} · {formatBytes(proj.storageBytes)} ·{' '}
                               {formatRelativeTime(proj.updatedAt)}
                             </p>
                           </div>
 
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--co-border)] pt-3.5">
                             <Link
                               to={`/workspace/${proj.id}`}
-                              className="co-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold transition"
+                              className="co-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
                             >
-                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Open IDE</span>
+                              <span>OPEN IDE</span>
+                              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
-                            <div className="flex items-center gap-0.5">
+                            <div className="flex items-center gap-1">
                               <Button
                                 variant="ghost"
-                                className="px-2 py-1 text-xs"
+                                className="px-2.5 py-2 text-xs"
                                 aria-label={`Duplicate ${proj.name}`}
                                 onClick={() => duplicateMutation.mutate(proj.id)}
                               >
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Copy className="h-4 w-4" aria-hidden="true" />
                               </Button>
                               <a
                                 href={getProjectExportUrl(proj.id)}
-                                className="inline-flex items-center rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+                                className="inline-flex items-center border border-transparent px-2.5 py-2 text-xs text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
                                 aria-label={`Export ${proj.name} as ZIP`}
                               >
-                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Download className="h-4 w-4" aria-hidden="true" />
                               </a>
                               <Button
                                 variant="ghost"
-                                className="px-2 py-1 text-xs"
+                                className="px-2.5 py-2 text-xs"
                                 aria-label={`Archive ${proj.name}`}
                                 onClick={() => archiveMutation.mutate(proj.id)}
                               >
-                                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Archive className="h-4 w-4" aria-hidden="true" />
                               </Button>
                               <Button
                                 variant="ghost"
-                                className="px-2 py-1 text-xs text-red-400 hover:text-red-300"
+                                className="px-2.5 py-2 text-xs text-rose-400 hover:text-rose-300"
                                 aria-label={`Delete ${proj.name}`}
                                 onClick={() => deleteMutation.mutate(proj.id)}
                               >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             </div>
                           </div>
@@ -585,11 +609,17 @@ export function DashboardPage(): ReactElement {
             </Card>
           </ErrorBoundary>
 
+          {/* /04 ACTIVE SESSIONS */}
           <ErrorBoundary label="Active sessions">
             <Card>
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-white">Active Sessions</h2>
-                <Smartphone className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3.5">
+                <div>
+                  <span className="co-section-tag">/04 TELEMETRY</span>
+                  <h2 className="mt-1 font-mono text-base font-bold uppercase tracking-wider text-white">
+                    Active Sessions
+                  </h2>
+                </div>
+                <Smartphone className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
               </div>
               <div className="mt-4 space-y-3">
                 {sessionsQuery.isLoading ? (
@@ -612,37 +642,40 @@ export function DashboardPage(): ReactElement {
                   sessionsQuery.data?.sessions.map((session) => (
                     <div
                       key={session.id}
-                      className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs"
+                      className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3.5 font-mono text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-slate-200">
-                          {session.isCurrent ? 'Current device' : 'Other session'}
+                        <span className="font-bold text-slate-100 uppercase">
+                          {session.isCurrent ? 'CURRENT_DEVICE' : 'REMOTE_SESSION'}
                         </span>
                         {session.isCurrent ? (
-                          <span className="rounded bg-sky-500/20 px-2 py-0.5 text-[11px] text-sky-300">
-                            Active
+                          <span className="border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/15 px-2 py-0.5 text-xs font-bold text-[var(--co-accent)]">
+                            LIVE
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 truncate text-slate-400" title={session.userAgent}>
+                      <p
+                        className="mt-1.5 truncate text-xs text-slate-300"
+                        title={session.userAgent}
+                      >
                         {session.userAgent}
                       </p>
-                      <p className="mt-0.5 text-slate-500">IP: {session.ip}</p>
-                      <div className="mt-2">
+                      <p className="mt-1 text-xs text-slate-500">IP: {session.ip}</p>
+                      <div className="mt-2.5">
                         {confirmSelfId === session.id ? (
                           <div className="flex items-center gap-2">
                             <Button
                               variant="danger"
-                              className="px-2.5 py-1 text-xs"
+                              className="px-2.5 py-1 text-[11px]"
                               onClick={() =>
                                 revokeMutation.mutate({ id: session.id, confirmSelf: true })
                               }
                             >
-                              Confirm sign out
+                              Confirm Exit
                             </Button>
                             <Button
                               variant="ghost"
-                              className="px-2.5 py-1 text-xs"
+                              className="px-2.5 py-1 text-[11px]"
                               onClick={() => setConfirmSelfId(null)}
                             >
                               Cancel
@@ -651,7 +684,7 @@ export function DashboardPage(): ReactElement {
                         ) : (
                           <Button
                             variant="ghost"
-                            className="px-2 py-1 text-xs text-red-300 hover:text-red-200"
+                            className="px-2 py-1 text-[11px] text-rose-400 hover:text-rose-300"
                             onClick={() => {
                               if (session.isCurrent) {
                                 setConfirmSelfId(session.id);

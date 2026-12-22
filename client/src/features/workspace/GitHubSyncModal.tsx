@@ -176,13 +176,13 @@ export function GitHubSyncModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 p-5 text-sm shadow-2xl"
+        className="co-corner-frame w-full max-w-xl border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-5 text-sm shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h2 className="flex items-center gap-2 font-semibold text-white">
-            <GitBranch className="h-4 w-4 text-sky-400" aria-hidden="true" />
-            <span>GitHub Connect, Import & Push</span>
+        <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3 font-mono">
+          <h2 className="flex items-center gap-2 font-bold uppercase text-white">
+            <GitBranch className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+            <span>GitHub Connect, Import &amp; Push</span>
           </h2>
           <button
             type="button"
@@ -196,10 +196,10 @@ export function GitHubSyncModal({
 
         <div className="mt-4 space-y-4">
           {/* Connection Status Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3 py-2.5 font-mono text-xs">
             <div className="flex items-center gap-2">
               <span
-                className={`h-2 w-2 rounded-full ${conn?.connected ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                className={`h-2 w-2 ${conn?.connected ? 'bg-[var(--co-accent)]' : 'bg-amber-400'}`}
               />
               <span>
                 {conn?.connected
@@ -248,7 +248,7 @@ export function GitHubSyncModal({
           </div>
 
           {!oauthConfigured ? (
-            <div className="flex items-center gap-2 rounded-lg bg-amber-950/60 p-3 text-xs text-amber-200">
+            <div className="flex items-center gap-2 border border-amber-500/60 bg-amber-950/50 p-3 font-mono text-xs text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 GitHub OAuth app credentials (<code>GITHUB_CLIENT_ID</code> /{' '}
@@ -303,7 +303,7 @@ export function GitHubSyncModal({
               </div>
 
               {findings.length > 0 ? (
-                <div className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-xs text-red-200">
+                <div className="border border-rose-500/60 bg-rose-950/40 p-3 text-xs text-rose-200">
                   <div className="flex items-center gap-1.5 font-semibold">
                     <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                     <span>{findings.length} potential secret(s) detected (masked):</span>
@@ -327,13 +327,13 @@ export function GitHubSyncModal({
               ) : null}
 
               {gitignored.length > 0 ? (
-                <div className="rounded-lg bg-amber-950/50 p-2 text-xs text-amber-200">
+                <div className="border border-amber-500/50 bg-amber-950/40 p-2 font-mono text-xs text-amber-200">
                   Note: {gitignored.join(', ')} match <code>.gitignore</code>.
                 </div>
               ) : null}
 
               {lastCommitUrl ? (
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/40 p-2.5 text-xs text-emerald-200">
+                <div className="flex items-center justify-between border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 p-2.5 font-mono text-xs text-[var(--co-accent)]">
                   <span>Commit pushed cleanly (non-force).</span>
                   <a
                     href={lastCommitUrl}
@@ -348,7 +348,7 @@ export function GitHubSyncModal({
               ) : null}
 
               {!pushEnabled ? (
-                <div className="flex items-center gap-2 rounded-lg bg-amber-950/60 p-3 text-xs text-amber-200">
+                <div className="flex items-center gap-2 border border-amber-500/60 bg-amber-950/50 p-3 font-mono text-xs text-amber-200">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     GitHub push is disabled until GitHub OAuth credentials and FEATURE_GITHUB_PUSH
@@ -356,13 +356,13 @@ export function GitHubSyncModal({
                   </span>
                 </div>
               ) : (
-                <div className="space-y-2.5 text-xs">
+                <div className="space-y-2.5 font-mono text-xs">
                   {conn?.connected && repos.length > 0 ? (
                     <select
                       aria-label="Pick target GitHub repository"
                       value={owner && repo ? `${owner}/${repo}` : ''}
                       onChange={(e) => handleSelectPushRepo(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                      className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-white"
                     >
                       <option value="">Select one of your GitHub repositories...</option>
                       {repos.map((r) => (
@@ -377,26 +377,26 @@ export function GitHubSyncModal({
                       placeholder="GitHub owner"
                       value={owner}
                       onChange={(e) => setOwner(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                      className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-white"
                     />
                     <input
                       placeholder="Repository name"
                       value={repo}
                       onChange={(e) => setRepo(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                      className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <input
                     placeholder="Branch (leave blank for default)"
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-white"
                   />
                   <input
                     placeholder="Commit message (required)"
                     value={commitMessage}
                     onChange={(e) => setCommitMessage(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-white"
                   />
                   <label className="flex items-center gap-2 text-slate-300">
                     <input
@@ -437,7 +437,7 @@ export function GitHubSyncModal({
                     placeholder="Filter your GitHub repositories..."
                     value={repoFilter}
                     onChange={(e) => setRepoFilter(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 font-mono text-white"
                   />
                   <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                     {reposQuery.isLoading ? (
@@ -448,7 +448,7 @@ export function GitHubSyncModal({
                       filteredRepos.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-2.5"
+                          className="flex items-center justify-between gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2.5"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 font-medium text-slate-100">

@@ -78,7 +78,7 @@ export function WorkspaceDocsPanel({
     return (
       <div
         key={doc.id}
-        className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 transition hover:border-slate-700"
+        className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-2.5 transition hover:border-[var(--co-accent)]"
       >
         <div className="flex items-start justify-between gap-1.5">
           <a
@@ -101,10 +101,10 @@ export function WorkspaceDocsPanel({
                 url: doc.url
               })
             }
-            className={`shrink-0 rounded p-1 ${
+            className={`shrink-0 p-1 ${
               isBookmarked
-                ? 'text-emerald-400'
-                : 'text-slate-500 hover:bg-slate-800 hover:text-white'
+                ? 'text-[var(--co-accent)]'
+                : 'text-slate-500 hover:bg-[var(--co-bg-elevated)] hover:text-white'
             }`}
           >
             {isBookmarked ? (
@@ -116,7 +116,7 @@ export function WorkspaceDocsPanel({
         </div>
         <div className="mt-1 flex items-center gap-1.5">
           <span
-            className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${doc.accentClass}`}
+            className={`border px-1.5 py-0.5 font-mono text-[10px] font-medium ${doc.accentClass}`}
           >
             {doc.source}
           </span>
@@ -130,19 +130,19 @@ export function WorkspaceDocsPanel({
   return (
     <aside
       aria-label="Official documentation sidebar"
-      className="flex h-full flex-col border-r border-slate-800 bg-slate-950/90 text-xs"
+      className="flex h-full flex-col border-r border-[var(--co-border)] bg-[var(--co-bg-surface)] text-xs"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-        <div className="flex items-center gap-1.5 font-semibold text-white">
-          <BookOpen className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+      <div className="flex items-center justify-between border-b border-[var(--co-border)] px-3 py-2 font-mono">
+        <div className="flex items-center gap-1.5 font-bold uppercase text-white">
+          <BookOpen className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
           <span>Official Docs</span>
         </div>
         <Link to="/docs" className="text-[11px] text-[var(--co-accent)] hover:underline">
-          Full Hub →
+          Full Hub ↗
         </Link>
       </div>
 
-      <div className="border-b border-slate-800 p-2.5">
+      <div className="border-b border-[var(--co-border)] p-2.5">
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"
@@ -152,8 +152,8 @@ export function WorkspaceDocsPanel({
             aria-label="Search official docs"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter React, MDN, Python, FastAPI..."
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none"
+            placeholder="FILTER REACT, MDN, PYTHON..."
+            className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-1.5 pl-8 pr-2.5 font-mono text-xs text-white placeholder:text-slate-600 focus:border-[var(--co-accent)] focus:outline-none"
           />
         </div>
       </div>
@@ -174,7 +174,7 @@ export function WorkspaceDocsPanel({
             {query.trim() ? `Matches (${filteredAll.length})` : 'More Official References'}
           </div>
           {filteredAll.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-800 p-3 text-center text-[11px] text-slate-500">
+            <p className="border border-dashed border-[var(--co-border-strong)] p-3 text-center font-mono text-[11px] text-slate-500">
               No docs matched &ldquo;{query}&rdquo;.
             </p>
           ) : (

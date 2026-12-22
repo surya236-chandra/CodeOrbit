@@ -11,9 +11,9 @@ import { AppLayout } from '../../shared-ui/Layouts';
 import { EmptyState, ErrorState } from '../../shared-ui/Primitives';
 
 function difficultyBadge(diff: DsaDifficulty): string {
-  if (diff === 'easy') return 'bg-emerald-950 text-emerald-300 border-emerald-800';
-  if (diff === 'medium') return 'bg-amber-950 text-amber-300 border-amber-800';
-  return 'bg-red-950 text-red-300 border-red-800';
+  if (diff === 'easy') return 'bg-emerald-950/60 text-emerald-300 border-emerald-500/60';
+  if (diff === 'medium') return 'bg-amber-950/60 text-amber-300 border-amber-500/60';
+  return 'bg-rose-950/60 text-rose-300 border-rose-500/60';
 }
 
 export default function PracticeDashboardPage(): ReactElement {
@@ -45,26 +45,29 @@ export default function PracticeDashboardPage(): ReactElement {
   return (
     <AppLayout userName={user?.name} onLogout={() => logoutMutation.mutate(false)}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="co-corner-frame flex flex-wrap items-center justify-between gap-4 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
           <div>
-            <h1 className="text-2xl font-bold text-white">DSA Practice Arena</h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <span className="co-section-tag">/01 ALGORITHMIC_COMBAT</span>
+            <h1 className="co-font-display mt-1 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+              DSA Practice Arena
+            </h1>
+            <p className="mt-1.5 font-mono text-sm text-slate-300">
               Original CC-BY-4.0 algorithmic challenges with deterministic sandbox judging.
             </p>
           </div>
           {dash ? (
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
-                <Award className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span className="font-semibold text-white">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-sm">
+              <div className="flex items-center gap-2 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-4 py-2.5">
+                <Award className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
+                <span className="font-bold text-white">
                   {dash.solvedCount} / {dash.totalProblems}
                 </span>
-                <span className="text-slate-400">solved</span>
+                <span className="text-xs uppercase text-slate-400">SOLVED</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
-                <Flame className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                <span className="font-semibold text-white">{dash.streakDays}</span>
-                <span className="text-slate-400">day streak</span>
+              <div className="flex items-center gap-2 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-4 py-2.5">
+                <Flame className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                <span className="font-bold text-white">{dash.streakDays}</span>
+                <span className="text-xs uppercase text-slate-400">DAY STREAK</span>
               </div>
             </div>
           ) : null}
@@ -86,19 +89,22 @@ export default function PracticeDashboardPage(): ReactElement {
         ) : dash ? (
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Daily Four Card */}
-            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                  <Sparkles className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                  <span>Daily Four ({dash.dailyDate})</span>
-                </h2>
-                <span className="text-xs text-slate-400">Locked for your local day</span>
+            <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5 lg:col-span-2">
+              <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3">
+                <div>
+                  <span className="co-section-tag">/02 DAILY_TARGETS</span>
+                  <h2 className="mt-1 flex items-center gap-2 font-mono text-base font-bold uppercase text-white">
+                    <Sparkles className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
+                    <span>Daily Four ({dash.dailyDate})</span>
+                  </h2>
+                </div>
+                <span className="font-mono text-xs uppercase text-slate-400">LOCKED_LOCAL_DAY</span>
               </div>
 
               {dash.dailyFour.length === 0 ? (
-                <p className="mt-4 text-sm text-emerald-300">
-                  All published challenges solved — great work! Revisit any problem below to
-                  optimize complexity.
+                <p className="mt-4 font-mono text-xs text-[var(--co-accent)]">
+                  All published challenges solved — revisit any problem below to optimize
+                  complexity.
                 </p>
               ) : (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -106,27 +112,27 @@ export default function PracticeDashboardPage(): ReactElement {
                     <Link
                       key={item.slug}
                       to={`/practice/${item.slug}`}
-                      className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/70 p-4 transition hover:border-sky-500/60"
+                      className="flex flex-col justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4 transition hover:border-[var(--co-accent)]"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-slate-100">{item.title}</span>
+                        <span className="font-mono text-base font-bold text-white">
+                          {item.title}
+                        </span>
                         {item.solved ? (
                           <CheckCircle2
-                            className="h-4 w-4 shrink-0 text-emerald-400"
+                            className="h-5 w-5 shrink-0 text-[var(--co-accent)]"
                             aria-label="Solved"
                           />
                         ) : null}
                       </div>
-                      <p className="mt-1 text-xs text-slate-400">{item.reason}</p>
-                      <div className="mt-3 flex items-center gap-2 text-[11px]">
+                      <p className="mt-2 text-sm text-slate-300">{item.reason}</p>
+                      <div className="mt-3.5 flex items-center gap-2 font-mono text-xs uppercase">
                         <span
-                          className={`rounded-full border px-2 py-0.5 capitalize ${difficultyBadge(
-                            item.difficulty
-                          )}`}
+                          className={`border px-2.5 py-0.5 ${difficultyBadge(item.difficulty)}`}
                         >
                           {item.difficulty}
                         </span>
-                        <span className="rounded-full bg-slate-800 px-2 py-0.5 text-slate-300">
+                        <span className="border border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] px-2.5 py-0.5 text-slate-200">
                           {item.topic}
                         </span>
                       </div>
@@ -137,28 +143,31 @@ export default function PracticeDashboardPage(): ReactElement {
             </section>
 
             {/* Progress Breakdown */}
-            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-              <h2 className="text-base font-semibold text-white">Progress Breakdown</h2>
-              <div className="mt-4 space-y-3 text-xs">
+            <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+              <span className="co-section-tag">/03 METRICS</span>
+              <h2 className="mt-1 font-mono text-sm font-bold uppercase text-white">
+                Progress Breakdown
+              </h2>
+              <div className="mt-4 space-y-3 font-mono text-xs">
                 {DSA_DIFFICULTIES.map((diff) => {
                   const row = dash.difficultyProgress[diff];
                   const pct = row.total > 0 ? Math.round((row.solved / row.total) * 100) : 0;
                   return (
                     <div key={diff}>
-                      <div className="flex justify-between capitalize text-slate-300">
+                      <div className="flex justify-between uppercase text-slate-300">
                         <span>{diff}</span>
                         <span>
                           {row.solved} / {row.total} ({pct}%)
                         </span>
                       </div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                      <div className="mt-1 h-1.5 border border-[var(--co-border)] bg-[var(--co-bg-canvas)]">
                         <div
                           className={`h-full ${
                             diff === 'easy'
-                              ? 'bg-emerald-500'
+                              ? 'bg-[var(--co-accent)]'
                               : diff === 'medium'
-                                ? 'bg-amber-500'
-                                : 'bg-red-500'
+                                ? 'bg-amber-400'
+                                : 'bg-rose-500'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
@@ -168,20 +177,20 @@ export default function PracticeDashboardPage(): ReactElement {
                 })}
               </div>
 
-              <div className="mt-5 border-t border-slate-800 pt-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  Topics
+              <div className="mt-5 border-t border-[var(--co-border)] pt-4">
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  TOPICS
                 </h3>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[10px] uppercase">
                   {dash.topicProgress.map((t) => (
                     <button
                       key={t.topic}
                       type="button"
                       onClick={() => setTopicFilter((prev) => (prev === t.topic ? '' : t.topic))}
-                      className={`rounded-lg border px-2 py-1 ${
+                      className={`border px-2 py-1 transition ${
                         topicFilter === t.topic
-                          ? 'border-sky-500 bg-sky-950 text-sky-200'
-                          : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
+                          ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)] font-bold'
+                          : 'border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-slate-300 hover:border-[var(--co-border-strong)]'
                       }`}
                     >
                       {t.topic} ({t.solved}/{t.total})
@@ -194,26 +203,31 @@ export default function PracticeDashboardPage(): ReactElement {
         ) : null}
 
         {/* Filterable Problem Table */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-white">All Challenges</h2>
+        <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] pb-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <span className="co-section-tag">/04 PROBLEM_INDEX</span>
+                <h2 className="mt-0.5 font-mono text-sm font-bold uppercase text-white">
+                  All Challenges
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setTopicFilter((prev) => (prev === 'basics' ? '' : 'basics'));
                   setDifficultyFilter('');
                 }}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                className={`border px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition ${
                   topicFilter === 'basics'
-                    ? 'border-emerald-500 bg-emerald-950 text-emerald-200'
-                    : 'border-slate-700 bg-slate-950 text-emerald-300 hover:border-emerald-500/60'
+                    ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                    : 'border-[var(--co-accent)]/50 bg-[var(--co-bg-canvas)] text-[var(--co-accent)] hover:bg-[var(--co-accent)]/10'
                 }`}
               >
                 Beginner Real-World Track (12)
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"
@@ -223,15 +237,15 @@ export default function PracticeDashboardPage(): ReactElement {
                   aria-label="Search problems"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search title or slug..."
-                  className="rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-slate-100"
+                  placeholder="SEARCH..."
+                  className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-1.5 pl-8 pr-3 text-slate-100 focus:border-[var(--co-accent)] focus:outline-none"
                 />
               </div>
               <select
                 aria-label="Filter by topic"
                 value={topicFilter}
                 onChange={(e) => setTopicFilter(e.target.value as DsaTopic | '')}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200"
+                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase"
               >
                 <option value="">All topics</option>
                 {DSA_TOPICS.map((t) => (
@@ -244,7 +258,7 @@ export default function PracticeDashboardPage(): ReactElement {
                 aria-label="Filter by difficulty"
                 value={difficultyFilter}
                 onChange={(e) => setDifficultyFilter(e.target.value as DsaDifficulty | '')}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200"
+                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase"
               >
                 <option value="">All difficulties</option>
                 {DSA_DIFFICULTIES.map((d) => (
@@ -257,7 +271,7 @@ export default function PracticeDashboardPage(): ReactElement {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'solved' | 'unsolved')}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200"
+                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase"
               >
                 <option value="all">All status</option>
                 <option value="unsolved">Unsolved</option>
@@ -286,54 +300,52 @@ export default function PracticeDashboardPage(): ReactElement {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                <table className="w-full text-left font-mono text-sm">
+                  <thead className="border-b border-[var(--co-border-strong)] text-xs uppercase tracking-[0.12em] text-slate-300">
                     <tr>
-                      <th className="py-2 pr-3">Status</th>
-                      <th className="py-2 pr-3">Title</th>
-                      <th className="py-2 pr-3">Topic</th>
-                      <th className="py-2 pr-3">Difficulty</th>
-                      <th className="py-2 text-right">Attempts</th>
+                      <th className="py-3 pr-3">Status</th>
+                      <th className="py-3 pr-3">Title</th>
+                      <th className="py-3 pr-3">Topic</th>
+                      <th className="py-3 pr-3">Difficulty</th>
+                      <th className="py-3 text-right">Attempts</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-[var(--co-border)]">
                     {problems.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-950/60">
-                        <td className="py-2.5 pr-3">
+                      <tr key={p.id} className="hover:bg-[var(--co-bg-elevated)]">
+                        <td className="py-3.5 pr-3">
                           {p.solved ? (
                             <CheckCircle2
-                              className="h-4 w-4 text-emerald-400"
+                              className="h-5 w-5 text-[var(--co-accent)]"
                               aria-label="Solved"
                             />
                           ) : (
-                            <span className="inline-block h-3 w-3 rounded-full border border-slate-700" />
+                            <span className="inline-block h-3.5 w-3.5 border border-[var(--co-border-strong)]" />
                           )}
                         </td>
-                        <td className="py-2.5 pr-3">
+                        <td className="py-3.5 pr-3">
                           <Link
                             to={`/practice/${p.slug}`}
-                            className="font-medium text-sky-400 hover:underline"
+                            className="font-bold text-white hover:text-[var(--co-accent)] hover:underline"
                           >
                             {p.title}
                           </Link>
                         </td>
-                        <td className="py-2.5 pr-3">
-                          <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                        <td className="py-3.5 pr-3">
+                          <span className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1 text-xs uppercase text-slate-200">
                             {p.topic}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-3">
+                        <td className="py-3.5 pr-3">
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-xs capitalize ${difficultyBadge(
+                            className={`border px-2.5 py-1 text-xs uppercase ${difficultyBadge(
                               p.difficulty
                             )}`}
                           >
                             {p.difficulty}
                           </span>
                         </td>
-                        <td className="py-2.5 text-right text-xs text-slate-400">
-                          {p.attemptCount}
-                        </td>
+                        <td className="py-3.5 text-right text-slate-300">{p.attemptCount}</td>
                       </tr>
                     ))}
                   </tbody>

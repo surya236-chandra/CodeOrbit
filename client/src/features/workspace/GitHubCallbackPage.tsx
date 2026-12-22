@@ -56,12 +56,12 @@ export default function GitHubCallbackPage(): ReactElement {
     <AuthLayout title="GitHub Connection" subtitle="Secure OAuth state & PKCE verification">
       <div className="space-y-4 text-sm">
         <div
-          className={`rounded-lg border p-3 ${
+          className={`border p-3 font-mono text-xs ${
             status === 'success'
-              ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200'
+              ? 'border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 text-[var(--co-accent)]'
               : status === 'error'
-                ? 'border-red-500/40 bg-red-950/40 text-red-200'
-                : 'border-slate-700 bg-slate-950 text-slate-300'
+                ? 'border-rose-500/60 bg-rose-950/40 text-rose-200'
+                : 'border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] text-slate-300'
           }`}
         >
           {message}

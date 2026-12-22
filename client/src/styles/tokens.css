@@ -1,46 +1,52 @@
 :root,
 html[data-theme='orbit-aurora'] {
   color-scheme: dark;
-  --co-bg-canvas: #090d1a;
-  --co-bg-surface: #11182c;
-  --co-bg-elevated: #19233d;
-  --co-bg-header: rgba(9, 13, 26, 0.88);
-  --co-border: #253252;
-  --co-border-strong: #394b75;
-  --co-text-primary: #f8fafc;
-  --co-text-secondary: #94a3b8;
-  --co-accent: #38bdf8;
-  --co-accent-strong: #0284c7;
-  --co-accent-secondary: #a78bfa;
-  --co-accent-tertiary: #34d399;
-  --co-accent-contrast: #03111f;
-  --co-accent-glow-1: rgba(56, 189, 248, 0.14);
-  --co-accent-glow-2: rgba(167, 139, 250, 0.12);
-  --co-accent-glow-3: rgba(52, 211, 153, 0.08);
-  --co-success: #22c55e;
-  --co-warning: #f59e0b;
-  --co-danger: #ef4444;
-  --co-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --co-bg-canvas: #050607;
+  --co-bg-surface: #0b0d10;
+  --co-bg-elevated: #12161b;
+  --co-bg-header: rgba(5, 6, 7, 0.94);
+  --co-border: #1e242c;
+  --co-border-strong: #343e4c;
+  --co-grid-line: rgba(200, 255, 0, 0.045);
+  --co-grid-line-strong: rgba(200, 255, 0, 0.09);
+  --co-text-primary: #f4f6f8;
+  --co-text-secondary: #8b95a5;
+  --co-accent: #c8ff00;
+  --co-accent-strong: #b0e600;
+  --co-accent-secondary: #00f0ff;
+  --co-accent-tertiary: #ff3b5c;
+  --co-accent-contrast: #050607;
+  --co-accent-glow-1: rgba(200, 255, 0, 0.14);
+  --co-accent-glow-2: rgba(0, 240, 255, 0.1);
+  --co-accent-glow-3: rgba(255, 59, 92, 0.08);
+  --co-success: #c8ff00;
+  --co-warning: #ffb800;
+  --co-danger: #ff3b5c;
+  --co-radius: 0px;
+  --co-font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --co-font-sans: 'Space Grotesk', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --co-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
 }
 
 html[data-theme='tokyo-night'] {
   color-scheme: dark;
-  --co-bg-canvas: #13141f;
-  --co-bg-surface: #1a1b26;
-  --co-bg-elevated: #24283b;
-  --co-bg-header: rgba(19, 20, 31, 0.9);
-  --co-border: #2f3549;
-  --co-border-strong: #414868;
-  --co-text-primary: #c0caf5;
-  --co-text-secondary: #9aa5ce;
+  --co-bg-canvas: #090a10;
+  --co-bg-surface: #10121c;
+  --co-bg-elevated: #181c2b;
+  --co-bg-header: rgba(9, 10, 16, 0.94);
+  --co-border: #24293d;
+  --co-border-strong: #3d4666;
+  --co-grid-line: rgba(122, 162, 247, 0.055);
+  --co-grid-line-strong: rgba(122, 162, 247, 0.11);
+  --co-text-primary: #e4eafc;
+  --co-text-secondary: #8e9bc4;
   --co-accent: #7aa2f7;
   --co-accent-strong: #5d87e8;
   --co-accent-secondary: #bb9af7;
   --co-accent-tertiary: #73daca;
-  --co-accent-contrast: #0f101a;
-  --co-accent-glow-1: rgba(122, 162, 247, 0.15);
-  --co-accent-glow-2: rgba(187, 154, 247, 0.13);
+  --co-accent-contrast: #070910;
+  --co-accent-glow-1: rgba(122, 162, 247, 0.16);
+  --co-accent-glow-2: rgba(187, 154, 247, 0.12);
   --co-accent-glow-3: rgba(115, 218, 202, 0.08);
   --co-success: #9ece6a;
   --co-warning: #e0af68;
@@ -49,22 +55,24 @@ html[data-theme='tokyo-night'] {
 
 html[data-theme='catppuccin-mocha'] {
   color-scheme: dark;
-  --co-bg-canvas: #181825;
-  --co-bg-surface: #1e1e2e;
-  --co-bg-elevated: #28283d;
-  --co-bg-header: rgba(24, 24, 37, 0.9);
-  --co-border: #313244;
+  --co-bg-canvas: #0e0e16;
+  --co-bg-surface: #151521;
+  --co-bg-elevated: #1e1e2e;
+  --co-bg-header: rgba(14, 14, 22, 0.94);
+  --co-border: #2b2c3f;
   --co-border-strong: #45475a;
+  --co-grid-line: rgba(203, 166, 247, 0.055);
+  --co-grid-line-strong: rgba(203, 166, 247, 0.11);
   --co-text-primary: #cdd6f4;
-  --co-text-secondary: #a6adc8;
-  --co-accent: #b4befe;
-  --co-accent-strong: #89b4fa;
-  --co-accent-secondary: #cba6f7;
-  --co-accent-tertiary: #94e2d5;
-  --co-accent-contrast: #11111b;
-  --co-accent-glow-1: rgba(180, 190, 254, 0.14);
-  --co-accent-glow-2: rgba(203, 166, 247, 0.13);
-  --co-accent-glow-3: rgba(148, 226, 213, 0.08);
+  --co-text-secondary: #9ca4c2;
+  --co-accent: #cba6f7;
+  --co-accent-strong: #b4befe;
+  --co-accent-secondary: #94e2d5;
+  --co-accent-tertiary: #fab387;
+  --co-accent-contrast: #0b0b12;
+  --co-accent-glow-1: rgba(203, 166, 247, 0.16);
+  --co-accent-glow-2: rgba(148, 226, 213, 0.12);
+  --co-accent-glow-3: rgba(250, 179, 135, 0.08);
   --co-success: #a6e3a1;
   --co-warning: #fab387;
   --co-danger: #f38ba8;
@@ -72,51 +80,127 @@ html[data-theme='catppuccin-mocha'] {
 
 html[data-theme='emerald-terminal'] {
   color-scheme: dark;
-  --co-bg-canvas: #07100e;
-  --co-bg-surface: #0c1a17;
-  --co-bg-elevated: #122622;
-  --co-border: #1e3a34;
-  --co-border-strong: #2d554c;
+  --co-bg-canvas: #040908;
+  --co-bg-surface: #091310;
+  --co-bg-elevated: #10201b;
+  --co-border: #19322a;
+  --co-border-strong: #2c5548;
+  --co-grid-line: rgba(0, 255, 136, 0.05);
+  --co-grid-line-strong: rgba(0, 255, 136, 0.1);
   --co-text-primary: #ecfdf5;
-  --co-text-secondary: #94b3ab;
-  --co-accent: #10b981;
-  --co-accent-strong: #059669;
+  --co-text-secondary: #89aca1;
+  --co-accent: #00ff88;
+  --co-accent-strong: #00d470;
   --co-accent-secondary: #22d3ee;
-  --co-accent-tertiary: #f59e0b;
-  --co-accent-contrast: #02140e;
-  --co-accent-glow-1: rgba(16, 185, 129, 0.15);
+  --co-accent-tertiary: #ffb800;
+  --co-accent-contrast: #03110c;
+  --co-accent-glow-1: rgba(0, 255, 136, 0.16);
   --co-accent-glow-2: rgba(34, 211, 238, 0.11);
-  --co-accent-glow-3: rgba(245, 158, 11, 0.07);
-  --co-success: #34d399;
-  --co-warning: #fbbf24;
-  --co-danger: #f87171;
+  --co-accent-glow-3: rgba(255, 184, 0, 0.07);
+  --co-success: #00ff88;
+  --co-warning: #ffb800;
+  --co-danger: #ff4d6d;
 }
 
-* {
+/* Global razor-sharp 0px geometry enforcement across the entire IDE */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+  border-radius: 0px !important;
+}
+
+html {
+  font-size: 16px;
 }
 
 body {
   font-family: var(--co-font-sans);
+  font-size: 15px;
+  line-height: 1.55;
   background-color: var(--co-bg-canvas);
   color: var(--co-text-primary);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Custom razor-sharp scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--co-bg-canvas);
+  border-left: 1px solid var(--co-border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--co-border-strong);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--co-accent);
+}
+
+.co-font-display {
+  font-family: var(--co-font-display);
+}
+
+.co-font-mono {
+  font-family: var(--co-font-mono);
+}
+
+/* Architectural Cyber Brutalist Exposed Grid Canvases */
 .co-app-canvas {
   background-color: var(--co-bg-canvas);
   background-image:
-    radial-gradient(ellipse 65% 38% at 15% -6%, var(--co-accent-glow-1), transparent 70%),
-    radial-gradient(ellipse 55% 34% at 88% -4%, var(--co-accent-glow-2), transparent 68%);
+    linear-gradient(to right, var(--co-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--co-grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 .co-hero-canvas {
   background-color: var(--co-bg-canvas);
   background-image:
-    radial-gradient(ellipse 68% 45% at 18% 0%, var(--co-accent-glow-1), transparent 72%),
-    radial-gradient(ellipse 56% 42% at 85% 6%, var(--co-accent-glow-2), transparent 70%),
-    radial-gradient(ellipse 40% 35% at 50% 60%, var(--co-accent-glow-3), transparent 75%);
+    linear-gradient(to right, var(--co-grid-line-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--co-grid-line-strong) 1px, transparent 1px),
+    radial-gradient(ellipse 52% 45% at 76% 24%, var(--co-accent-glow-1), transparent 68%),
+    radial-gradient(ellipse 38% 36% at 16% 78%, var(--co-accent-glow-2), transparent 72%);
+  background-size:
+    32px 32px,
+    32px 32px,
+    100% 100%,
+    100% 100%;
+}
+
+.co-top-accent-line {
+  background-image: linear-gradient(
+    90deg,
+    var(--co-accent) 0%,
+    var(--co-accent-secondary) 48%,
+    transparent 100%
+  );
+}
+
+.co-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.02) 0px,
+    rgba(255, 255, 255, 0.02) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.co-hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--co-accent) 0px,
+    var(--co-accent) 10px,
+    var(--co-bg-canvas) 10px,
+    var(--co-bg-canvas) 20px
+  );
 }
 
 .co-header-bar {
@@ -129,26 +213,81 @@ body {
   border-color: var(--co-border);
 }
 
+/* Brutalist Corner Tick Accents */
+.co-corner-frame {
+  position: relative;
+}
+
+.co-corner-frame::before,
+.co-corner-frame::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.co-corner-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--co-accent);
+  border-left: 2px solid var(--co-accent);
+}
+
+.co-corner-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--co-accent);
+  border-right: 2px solid var(--co-accent);
+}
+
+/* Primary Acid-Volt Sharp Brutalist Button */
 .co-btn-primary {
-  background-image: linear-gradient(135deg, var(--co-accent), var(--co-accent-secondary));
+  background-color: var(--co-accent);
   color: var(--co-accent-contrast);
-  box-shadow: 0 1px 12px -2px var(--co-accent-glow-1);
+  border: 1px solid var(--co-accent);
+  font-family: var(--co-font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
 }
 
 .co-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background-color: var(--co-accent-strong);
+  box-shadow: 3px 3px 0 0 rgba(255, 255, 255, 0.9);
+  transform: translate(-1px, -1px);
+}
+
+.co-btn-primary:active:not(:disabled) {
+  transform: translate(0px, 0px);
+  box-shadow: none;
 }
 
 .co-brand-pill {
-  background-image: linear-gradient(135deg, var(--co-accent), var(--co-accent-secondary));
+  background-color: var(--co-accent);
   color: var(--co-accent-contrast);
+  border: 1px solid var(--co-accent);
 }
 
 .co-nav-active {
   background-color: var(--co-bg-elevated);
-  color: var(--co-text-primary);
+  color: var(--co-accent);
   border-color: var(--co-border-strong);
   box-shadow: inset 0 -2px 0 0 var(--co-accent);
+}
+
+.co-section-tag {
+  font-family: var(--co-font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--co-accent);
 }
 
 :focus-visible {

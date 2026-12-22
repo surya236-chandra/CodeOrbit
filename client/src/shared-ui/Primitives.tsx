@@ -9,17 +9,19 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
 }): ReactElement {
   const styles = {
-    primary: 'co-btn-primary font-semibold disabled:opacity-50',
+    primary: 'co-btn-primary disabled:opacity-45',
     secondary:
-      'border border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] text-[var(--co-text-primary)] hover:brightness-110 disabled:opacity-50',
-    danger: 'bg-red-600 text-white hover:bg-red-500 disabled:opacity-50',
-    ghost: 'text-slate-300 hover:bg-slate-800/80 hover:text-white disabled:opacity-50'
+      'border border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] font-mono uppercase tracking-[0.06em] text-[var(--co-text-primary)] hover:border-[var(--co-accent)] hover:text-[var(--co-accent)] disabled:opacity-45',
+    danger:
+      'border border-rose-500 bg-rose-600 font-mono uppercase tracking-[0.06em] text-white hover:bg-rose-500 disabled:opacity-45',
+    ghost:
+      'border border-transparent font-mono uppercase tracking-[0.05em] text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white disabled:opacity-45'
   };
 
   return (
     <button
       {...rest}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition ${styles[variant]} ${className}`}
     >
       {children}
     </button>
@@ -38,8 +40,11 @@ export function Input({
   error?: string;
 }): ReactElement {
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-200">
+    <div className="space-y-2">
+      <label
+        htmlFor={id}
+        className="block font-mono text-xs font-bold uppercase tracking-[0.1em] text-slate-200"
+      >
         {label}
       </label>
       <input
@@ -47,13 +52,15 @@ export function Input({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         {...rest}
-        className={`w-full rounded-lg border bg-slate-950/90 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none ${
-          error ? 'border-red-500' : 'border-[var(--co-border)] focus:border-[var(--co-accent)]'
+        className={`w-full border bg-[var(--co-bg-canvas)] px-3.5 py-3 font-mono text-base text-[var(--co-text-primary)] placeholder:text-slate-500 focus:outline-none ${
+          error
+            ? 'border-rose-500'
+            : 'border-[var(--co-border-strong)] focus:border-[var(--co-accent)]'
         } ${className}`}
       />
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-red-400">
-          {error}
+        <p id={`${id}-error`} role="alert" className="font-mono text-sm text-rose-400">
+          [ERR] {error}
         </p>
       ) : null}
     </div>
@@ -69,7 +76,7 @@ export function Card({
 }): ReactElement {
   return (
     <div
-      className={`co-surface-card rounded-xl border p-5 shadow-sm transition-colors hover:border-[var(--co-border-strong)] ${className}`}
+      className={`co-surface-card border p-5 transition-colors hover:border-[var(--co-border-strong)] ${className}`}
     >
       {children}
     </div>
@@ -86,10 +93,15 @@ export function EmptyState({
   action?: ReactNode;
 }): ReactElement {
   return (
-    <div className="rounded-xl border border-dashed border-[var(--co-border-strong)] bg-[var(--co-bg-surface)]/60 p-8 text-center">
-      <h3 className="text-base font-semibold text-slate-100">{title}</h3>
-      <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">{description}</p>
-      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
+    <div className="border border-dashed border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)]/70 p-8 text-center">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--co-accent)]">
+        // NULL_SET
+      </p>
+      <h3 className="mt-2 font-mono text-base font-bold uppercase tracking-wider text-white">
+        {title}
+      </h3>
+      <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">{description}</p>
+      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>
   );
 }
@@ -104,12 +116,15 @@ export function ErrorState({
   onRetry?: () => void;
 }): ReactElement {
   return (
-    <div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/30 p-6">
-      <h3 className="text-base font-semibold text-red-300">{title}</h3>
-      <p className="mt-1 text-sm text-slate-300">{message}</p>
+    <div role="alert" className="border border-rose-500/60 bg-rose-950/30 p-6">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-rose-400">[SYSTEM_FAULT]</p>
+      <h3 className="mt-1 font-mono text-base font-bold uppercase tracking-wide text-rose-200">
+        {title}
+      </h3>
+      <p className="mt-1.5 text-sm text-slate-300">{message}</p>
       {onRetry ? (
         <Button variant="secondary" className="mt-4" onClick={onRetry}>
-          Retry
+          Retry Request
         </Button>
       ) : null}
     </div>

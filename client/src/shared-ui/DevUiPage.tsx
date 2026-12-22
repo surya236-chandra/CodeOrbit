@@ -16,11 +16,15 @@ export function DevUiPage(): ReactElement {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] pb-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">Design System &amp; Async States</h1>
-            <p className="text-sm text-slate-400">
-              Phase 1.1 Gate showcase: loading skeleton, empty state, error/retry, and toasts.
+            <p className="co-section-tag">// UI_SPECIMEN</p>
+            <h1 className="co-font-display mt-1 text-2xl font-bold uppercase tracking-tight text-white">
+              Design System &amp; Async States
+            </h1>
+            <p className="mt-1 font-mono text-xs text-slate-400">
+              Cyber Brutalist sharp-edge primitives: 150ms delayed skeleton, empty, error/retry, and
+              toasts.
             </p>
           </div>
           <Button onClick={() => pushToast('Accessible status toast triggered.', 'info')}>
@@ -30,14 +34,16 @@ export function DevUiPage(): ReactElement {
 
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
-            <h2 className="mb-3 text-sm font-semibold text-slate-200">
-              Loading State (150ms Delayed Skeleton)
+            <h2 className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--co-accent)]">
+              /01 Loading State (150ms Delay)
             </h2>
             <DelayedSkeleton delayMs={150} lines={4} />
           </Card>
 
           <Card>
-            <h2 className="mb-3 text-sm font-semibold text-slate-200">Empty State</h2>
+            <h2 className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--co-accent)]">
+              /02 Empty State
+            </h2>
             <EmptyState
               title="Nothing here yet"
               description="Empty views always provide a clear next action instead of fake numbers."
@@ -46,7 +52,9 @@ export function DevUiPage(): ReactElement {
           </Card>
 
           <Card>
-            <h2 className="mb-3 text-sm font-semibold text-slate-200">Error State with Retry</h2>
+            <h2 className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--co-accent)]">
+              /03 Error State with Retry
+            </h2>
             <ErrorState
               message="A required service is temporarily unavailable. Please retry shortly."
               onRetry={() => pushToast('Retry triggered.', 'warning')}
@@ -55,13 +63,18 @@ export function DevUiPage(): ReactElement {
 
           <ErrorBoundary label="Isolated Demo Panel">
             <Card>
-              <h2 className="mb-2 text-sm font-semibold text-slate-200">ErrorBoundary Ready</h2>
+              <h2 className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--co-accent)]">
+                /04 ErrorBoundary Ready
+              </h2>
               <p className="text-sm text-slate-400">
                 Every IDE panel is wrapped in a feature-level ErrorBoundary so crashes remain
                 isolated.
               </p>
-              <Link to="/" className="mt-3 inline-block text-sm text-sky-400 hover:underline">
-                Return home
+              <Link
+                to="/"
+                className="mt-3 inline-block font-mono text-xs uppercase text-[var(--co-accent)] hover:underline"
+              >
+                Return Home -&gt;
               </Link>
             </Card>
           </ErrorBoundary>
@@ -73,18 +86,21 @@ export function DevUiPage(): ReactElement {
 
 export function NotFoundPage(): ReactElement {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b1020] px-4 text-center">
-      <p className="text-sm font-semibold text-sky-400">404</p>
-      <h1 className="mt-2 text-3xl font-bold text-white">Page not found</h1>
-      <p className="mt-2 max-w-md text-sm text-slate-400">
-        The resource you requested does not exist or you do not have access to view it.
-      </p>
-      <Link
-        to="/"
-        className="mt-6 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
-      >
-        Back to CodeOrbit
-      </Link>
+    <div className="co-hero-canvas flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <div className="co-surface-card co-corner-frame max-w-md border p-8">
+        <p className="font-mono text-xs font-bold tracking-[0.2em] text-[var(--co-accent)] uppercase">
+          // ERR_404
+        </p>
+        <h1 className="co-font-display mt-2 text-4xl font-bold uppercase tracking-tight text-white">
+          SIGNAL LOST
+        </h1>
+        <p className="mt-3 font-mono text-xs text-slate-400">
+          The route you requested does not exist or you do not have access to view it.
+        </p>
+        <Link to="/" className="co-btn-primary mt-6 inline-flex items-center px-5 py-2.5 text-xs">
+          Back to CodeOrbit ↗
+        </Link>
+      </div>
     </div>
   );
 }

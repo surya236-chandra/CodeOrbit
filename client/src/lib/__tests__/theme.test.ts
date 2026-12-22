@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { PROJECT_LANGUAGES, TEMPLATE_IDS } from '@codeorbit/shared';
 import { describe, expect, it } from 'vitest';
 import { getLanguageColorStyle, getTemplateColorStyle } from '../../shared-ui/LanguageBadge';
@@ -55,5 +57,35 @@ describe('Phase 10.1 Developer Theme Engine & Language Badges', () => {
       expect(style.label.length).toBeGreaterThan(0);
       expect(style.accentBarClass).toContain('from-');
     }
+  });
+
+  it('TC-P11-01 enforces global sharp 0px edges and acid-volt Cyber Brutalist default tokens', () => {
+    const tokensPath = path.resolve(__dirname, '../../styles/tokens.css');
+    const tokensCss = fs.readFileSync(tokensPath, 'utf8');
+    expect(tokensCss).toContain('--co-radius: 0px;');
+    expect(tokensCss).toContain('border-radius: 0px !important;');
+    expect(tokensCss).toContain('--co-accent: #c8ff00;');
+  });
+
+  it('TC-P11-02 guarantees zero rounded-* Tailwind utility classes across client TSX views', () => {
+    const srcRoot = path.resolve(__dirname, '../..');
+    const collectTsx = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...collectTsx(full));
+        else if (entry.name.endsWith('.tsx')) out.push(full);
+      }
+      return out;
+    };
+    const roundedUtilityRe = /\brounded(?:-(?:xs|sm|md|lg|xl|2xl|3xl|full|t|b|l|r|tl|tr|bl|br))?\b/;
+    const violations: string[] = [];
+    for (const file of collectTsx(srcRoot)) {
+      const text = fs.readFileSync(file, 'utf8');
+      if (roundedUtilityRe.test(text)) {
+        violations.push(path.relative(srcRoot, file));
+      }
+    }
+    expect(violations).toEqual([]);
   });
 });

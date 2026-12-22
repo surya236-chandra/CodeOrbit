@@ -161,21 +161,21 @@ export function AiAssistantPanel({
   return (
     <aside
       aria-label="AI coding assistant"
-      className="flex h-full w-96 shrink-0 flex-col border-l border-slate-800 bg-slate-950 text-xs"
+      className="flex h-full w-96 shrink-0 flex-col border-l border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-sm"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-        <div className="flex items-center gap-1.5">
-          <Bot className="h-4 w-4 text-sky-400" aria-hidden="true" />
-          <span className="font-semibold text-white">CodeOrbit AI</span>
+      <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2.5 font-mono">
+        <div className="flex items-center gap-2">
+          <Bot className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
+          <span className="text-xs font-bold uppercase text-white">CodeOrbit AI</span>
           {health?.byoConfigured ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-950 px-2 py-0.5 text-[10px] text-emerald-300">
+            <span className="inline-flex items-center gap-1 border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 px-2 py-0.5 text-[10px] font-bold text-[var(--co-accent)]">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              {availableModels.length > 1 ? `${availableModels.length} AIs Ready` : 'AI Ready'}
+              {availableModels.length > 1 ? `${availableModels.length} AIs` : 'READY'}
             </span>
           ) : health?.ollamaReachable ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-950 px-2 py-0.5 text-[10px] text-emerald-300">
+            <span className="inline-flex items-center gap-1 border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 px-2 py-0.5 text-[10px] font-bold text-[var(--co-accent)]">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              Ollama
+              OLLAMA
             </span>
           ) : null}
         </div>
@@ -183,7 +183,7 @@ export function AiAssistantPanel({
           <button
             type="button"
             onClick={() => setShowSettings((s) => !s)}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-sky-300 hover:bg-slate-800"
+            className="inline-flex items-center gap-1 border border-transparent px-2 py-1 text-[11px] uppercase text-[var(--co-accent)] hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)]"
           >
             <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{showSettings ? 'Chat' : 'API Key'}</span>
@@ -192,7 +192,7 @@ export function AiAssistantPanel({
             type="button"
             aria-label="Close AI assistant"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="p-1 text-slate-400 hover:bg-[var(--co-bg-elevated)] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -230,7 +230,7 @@ export function AiAssistantPanel({
                   setByoBaseUrl(preset.baseUrl);
                   setByoModel(preset.model);
                 }}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200 hover:border-sky-500"
+                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2 py-1 font-mono text-[11px] text-slate-200 hover:border-[var(--co-accent)] hover:text-[var(--co-accent)]"
               >
                 {preset.label}
               </button>
@@ -238,30 +238,30 @@ export function AiAssistantPanel({
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] text-slate-400">
+            <label className="block font-mono text-[11px] text-slate-400">
               OpenAI-Compatible Base URL
               <input
                 value={byoBaseUrl}
                 onChange={(e) => setByoBaseUrl(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+                className="mt-1 w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 text-white"
               />
             </label>
-            <label className="block text-[11px] text-slate-400">
+            <label className="block font-mono text-[11px] text-slate-400">
               Model Name
               <input
                 value={byoModel}
                 onChange={(e) => setByoModel(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+                className="mt-1 w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 text-white"
               />
             </label>
-            <label className="block text-[11px] text-slate-400">
+            <label className="block font-mono text-[11px] text-slate-400">
               API Key
               <input
                 type="password"
                 value={byoApiKey}
                 onChange={(e) => setByoApiKey(e.target.value)}
                 placeholder="Paste your API key..."
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+                className="mt-1 w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 text-white"
               />
             </label>
             <Button
@@ -275,7 +275,7 @@ export function AiAssistantPanel({
           </div>
 
           {health?.byoConfigured ? (
-            <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+            <div className="flex items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-2.5">
               <span className="text-emerald-300">Encrypted BYO key active</span>
               <Button
                 variant="ghost"
@@ -292,9 +292,9 @@ export function AiAssistantPanel({
       ) : (
         <>
           {availableModels.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800 bg-slate-900/70 px-3 py-2">
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                Model:
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                MODEL:
               </span>
               {availableModels.map((item) => (
                 <button
@@ -302,10 +302,10 @@ export function AiAssistantPanel({
                   type="button"
                   onClick={() => setSelectedProfile(item.id)}
                   title={item.model}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                  className={`border px-2.5 py-0.5 text-[10px] font-bold uppercase transition ${
                     selectedProfile === item.id
-                      ? 'bg-sky-600 text-white'
-                      : 'border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                      ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                      : 'border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] text-slate-300 hover:border-[var(--co-accent)]'
                   }`}
                 >
                   {item.label}
@@ -338,19 +338,19 @@ export function AiAssistantPanel({
               messages.map((m, idx) => (
                 <div
                   key={idx}
-                  className={`rounded-xl border p-3 ${
+                  className={`border p-3 ${
                     m.role === 'user'
-                      ? 'border-sky-900/60 bg-sky-950/30 text-sky-100'
-                      : 'border-slate-800 bg-slate-900 text-slate-200'
+                      ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/5 text-slate-100'
+                      : 'border-[var(--co-border)] bg-[var(--co-bg-surface)] text-slate-200'
                   }`}
                 >
-                  <div className="mb-1 text-[10px] font-semibold uppercase text-slate-400">
+                  <div className="mb-1 font-mono text-[10px] font-bold uppercase text-slate-400">
                     {m.role === 'user'
                       ? `You · ${m.action ?? 'chat'}`
                       : `CodeOrbit AI${m.modelLabel ? ` · ${m.modelLabel}` : ''}`}
                   </div>
                   {m.containsTerminalCommand ? (
-                    <div className="mb-2 flex items-center gap-1 rounded bg-amber-950/70 px-2 py-1 text-[11px] text-amber-200">
+                    <div className="mb-2 flex items-center gap-1 border border-amber-500/60 bg-amber-950/60 px-2 py-1 text-[11px] text-amber-200">
                       <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         Contains terminal command — review carefully before running manually.
@@ -373,16 +373,16 @@ export function AiAssistantPanel({
             }}
             className="space-y-2 border-t border-slate-800 p-3"
           >
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1 font-mono">
               {AI_ACTIONS.filter((a) => a !== 'dsa-hint').map((act) => (
                 <button
                   key={act}
                   type="button"
                   onClick={() => setAction(act)}
-                  className={`rounded px-2 py-0.5 capitalize ${
+                  className={`border px-2 py-0.5 text-[10px] font-bold uppercase ${
                     action === act
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                      : 'border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] text-slate-300 hover:border-[var(--co-accent)]'
                   }`}
                 >
                   {act}
@@ -391,7 +391,7 @@ export function AiAssistantPanel({
             </div>
 
             {activeIsSensitive ? (
-              <label className="flex items-center gap-2 rounded bg-amber-950/50 p-2 text-[11px] text-amber-200">
+              <label className="flex items-center gap-2 border border-amber-500/60 bg-amber-950/40 p-2 text-[11px] text-amber-200">
                 <input
                   type="checkbox"
                   checked={approveSensitive}
@@ -408,7 +408,7 @@ export function AiAssistantPanel({
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder={activeFile ? `Ask about ${activeFile.path}...` : 'Ask CodeOrbit AI...'}
                 disabled={!health?.featureEnabled || chatMutation.isPending}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+                className="flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 font-mono text-white focus:border-[var(--co-accent)] focus:outline-none"
               />
               <Button
                 variant="primary"

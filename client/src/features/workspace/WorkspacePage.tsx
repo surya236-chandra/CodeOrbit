@@ -177,7 +177,7 @@ export default function WorkspacePage(): ReactElement {
     null
   );
   const [wordWrap, setWordWrap] = useState(true);
-  const [fontSize, setFontSize] = useState(14);
+  const [fontSize, setFontSize] = useState(15);
   const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
 
   // Editor instance ref for Format Document & cursor tracking
@@ -874,13 +874,13 @@ export default function WorkspacePage(): ReactElement {
     <WorkspaceLayout>
       <div className="flex h-full flex-col">
         {/* Top IDE Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-1.5 text-xs">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3.5 py-2 font-mono text-xs">
           <div className="flex items-center gap-2.5">
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="inline-flex items-center gap-1.5 border border-transparent px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Dashboard</span>
             </Link>
             <button
@@ -888,22 +888,24 @@ export default function WorkspacePage(): ReactElement {
               aria-label="Toggle sidebar"
               title="Toggle Sidebar (Ctrl+B)"
               onClick={() => setSidebarOpen((v) => !v)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              className="border border-transparent p-1.5 text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
             >
-              <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <PanelLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="font-semibold text-white">{project.name}</span>
+            <span className="text-sm font-bold uppercase tracking-wide text-white">
+              {project.name}
+            </span>
             <LanguageBadge language={activeLang} customLabel={formatLanguageLabel(activeLang)} />
             <span
               role="status"
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+              className={`border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
                 activeStatus === 'offline' || !isOnline
-                  ? 'bg-amber-950 text-amber-300'
+                  ? 'border-amber-500/60 bg-amber-950/60 text-amber-300'
                   : activeStatus === 'conflict' || activeStatus === 'error'
-                    ? 'bg-red-950 text-red-300'
+                    ? 'border-rose-500/60 bg-rose-950/60 text-rose-300'
                     : activeStatus === 'saving' || activeStatus === 'dirty'
-                      ? 'bg-sky-950 text-sky-300'
-                      : 'bg-emerald-950 text-emerald-300'
+                      ? 'border-cyan-500/60 bg-cyan-950/60 text-cyan-300'
+                      : 'border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 text-[var(--co-accent)]'
               }`}
             >
               {!isOnline ? 'Offline: saved locally' : statusBadgeText[activeStatus]}
@@ -915,20 +917,20 @@ export default function WorkspacePage(): ReactElement {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2 py-1 text-xs"
+                  className="px-2.5 py-1.5 text-xs"
                   onClick={() => void flushSaveFile(activeFile.id, activeContent)}
                   title="Save (Ctrl+S)"
                 >
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Save className="h-4 w-4" aria-hidden="true" />
                   <span>Save</span>
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2 py-1 text-xs"
+                  className="px-2.5 py-1.5 text-xs"
                   onClick={handleFormatDocument}
                   title="Format Document"
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>Format</span>
                 </Button>
               </>
@@ -936,71 +938,71 @@ export default function WorkspacePage(): ReactElement {
             {!isMobileViewport && activeFile ? (
               <Button
                 variant="ghost"
-                className="px-2 py-1 text-xs"
+                className="px-2.5 py-1.5 text-xs"
                 onClick={() => dispatch(setSplitTab(workspace.splitTabId ? null : activeFile.id))}
               >
-                <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Columns2 className="h-4 w-4" aria-hidden="true" />
                 <span>{workspace.splitTabId ? 'Close Split' : 'Split'}</span>
               </Button>
             ) : null}
             <Button
               variant={sidebarOpen && sidebarMode === 'docs' ? 'secondary' : 'ghost'}
-              className="px-2 py-1 text-xs"
+              className="px-2.5 py-1.5 text-xs"
               onClick={() => openActivitySidebar('docs')}
               title="Open Official Documentation for this stack"
             >
-              <BookOpen className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              <BookOpen className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
               <span>Docs</span>
             </Button>
             <Button
               variant={showPreview ? 'secondary' : 'ghost'}
-              className="px-2 py-1 text-xs"
+              className="px-2.5 py-1.5 text-xs"
               onClick={() => setShowPreview((p) => !p)}
             >
-              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <Eye className="h-4 w-4" aria-hidden="true" />
               <span>Preview</span>
             </Button>
             <Button
               variant="ghost"
-              className="px-2 py-1 text-xs"
+              className="px-2.5 py-1.5 text-xs"
               onClick={() => setShowGitHubModal(true)}
             >
-              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+              <GitBranch className="h-4 w-4" aria-hidden="true" />
               <span>GitHub</span>
             </Button>
             <Button
               variant={showAiPanel ? 'secondary' : 'ghost'}
-              className="px-2 py-1 text-xs"
+              className="px-2.5 py-1.5 text-xs"
               onClick={() => setShowAiPanel((p) => !p)}
             >
-              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+              <Bot className="h-4 w-4" aria-hidden="true" />
               <span>AI</span>
             </Button>
             {!isMobileViewport ? (
               <Button
                 variant={showTerminal ? 'secondary' : 'ghost'}
-                className="px-2 py-1 text-xs"
+                className="px-2.5 py-1.5 text-xs"
                 onClick={() => setShowTerminal((p) => !p)}
                 title="Toggle Terminal (Ctrl+`)"
               >
-                <TerminalSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <TerminalSquare className="h-4 w-4" aria-hidden="true" />
                 <span>Terminal</span>
               </Button>
             ) : null}
             <Button
               variant="ghost"
-              className="px-2 py-1 text-xs"
+              className="px-2.5 py-1.5 text-xs"
               onClick={() => dispatch(setCommandPaletteOpen(true))}
               title="Command Palette & Quick Open (Ctrl+K / Ctrl+P)"
             >
-              <Command className="h-3.5 w-3.5" aria-hidden="true" />
+              <Command className="h-4 w-4" aria-hidden="true" />
               <span>Ctrl+K</span>
             </Button>
             <a
               href={getProjectExportUrl(project.id)}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="inline-flex items-center gap-1.5 border border-transparent px-2.5 py-1.5 text-xs font-semibold uppercase text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <Download className="h-4 w-4" aria-hidden="true" />
               <span>ZIP</span>
             </a>
           </div>
@@ -1040,9 +1042,9 @@ export default function WorkspacePage(): ReactElement {
           {!isMobileViewport ? (
             <nav
               aria-label="IDE Activity Bar"
-              className="flex w-11 shrink-0 flex-col items-center justify-between border-r border-slate-800 bg-[#090d16] py-2"
+              className="flex w-13 shrink-0 flex-col items-center justify-between border-r border-[var(--co-border)] bg-[var(--co-bg-canvas)] py-2.5"
             >
-              <div className="flex flex-col items-center gap-1.5">
+              <div className="flex flex-col items-center gap-2">
                 {(
                   [
                     ['files', Files, 'Explorer (Files)'],
@@ -1061,16 +1063,16 @@ export default function WorkspacePage(): ReactElement {
                       title={label}
                       aria-label={label}
                       onClick={() => openActivitySidebar(mode)}
-                      className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                      className={`relative flex h-10 w-10 items-center justify-center border transition ${
                         active
-                          ? 'bg-sky-500/15 text-sky-400'
-                          : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                          ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
+                          : 'border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white'
                       }`}
                     >
                       {active ? (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-sky-400" />
+                        <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-[var(--co-accent)]" />
                       ) : null}
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </button>
                   );
                 })}
@@ -1079,50 +1081,50 @@ export default function WorkspacePage(): ReactElement {
                   title="GitHub Sync & Import"
                   aria-label="GitHub Sync"
                   onClick={() => setShowGitHubModal(true)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800/80 hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center border border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
                 >
-                  <GitBranch className="h-4 w-4" aria-hidden="true" />
+                  <GitBranch className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-              <div className="flex flex-col items-center gap-1.5">
+              <div className="flex flex-col items-center gap-2">
                 <button
                   type="button"
                   title="Toggle Live Preview"
                   aria-label="Toggle Live Preview"
                   onClick={() => setShowPreview((v) => !v)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                  className={`flex h-10 w-10 items-center justify-center border ${
                     showPreview
-                      ? 'bg-sky-500/15 text-sky-400'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                      ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
+                      : 'border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white'
                   }`}
                 >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <Eye className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   title="Toggle AI Assistant"
                   aria-label="Toggle AI Assistant"
                   onClick={() => setShowAiPanel((v) => !v)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                  className={`flex h-10 w-10 items-center justify-center border ${
                     showAiPanel
-                      ? 'bg-sky-500/15 text-sky-400'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                      ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
+                      : 'border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white'
                   }`}
                 >
-                  <Bot className="h-4 w-4" aria-hidden="true" />
+                  <Bot className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   title="Toggle Live Terminal (Ctrl+`)"
                   aria-label="Toggle Terminal"
                   onClick={() => setShowTerminal((v) => !v)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                  className={`flex h-10 w-10 items-center justify-center border ${
                     showTerminal
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+                      ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
+                      : 'border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white'
                   }`}
                 >
-                  <TerminalSquare className="h-4 w-4" aria-hidden="true" />
+                  <TerminalSquare className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
             </nav>
@@ -1194,7 +1196,7 @@ export default function WorkspacePage(): ReactElement {
             <div
               role="tablist"
               aria-label="Open files"
-              className="flex items-center overflow-x-auto border-b border-slate-800 bg-slate-900/90 text-xs"
+              className="flex items-center overflow-x-auto border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] font-mono text-sm"
             >
               {workspace.openTabIds.map((tabId) => {
                 const file = filesById.get(tabId);
@@ -1207,29 +1209,29 @@ export default function WorkspacePage(): ReactElement {
                     key={tabId}
                     role="tab"
                     aria-selected={selected}
-                    className={`flex items-center gap-2 border-r border-slate-800 px-3 py-1.5 ${
+                    className={`flex items-center gap-2 border-r border-[var(--co-border)] px-3.5 py-2 ${
                       selected
-                        ? 'border-t-2 border-t-sky-400 bg-[#1e1e1e] text-white'
-                        : 'text-slate-400 hover:bg-slate-800/60'
+                        ? 'border-t-2 border-t-[var(--co-accent)] bg-[#07090b] text-white'
+                        : 'text-slate-400 hover:bg-[var(--co-bg-elevated)]'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => dispatch(setActiveTab(tabId))}
-                      className="max-w-[160px] truncate"
+                      className="max-w-[180px] truncate"
                     >
                       {file.path.split('/').pop()}
                     </button>
                     {isDirty ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Unsaved" />
+                      <span className="h-2 w-2 bg-[var(--co-accent)]" title="Unsaved" />
                     ) : null}
                     <button
                       type="button"
                       aria-label={`Close ${file.path}`}
                       onClick={() => handleCloseTab(tabId)}
-                      className="text-slate-500 hover:text-white"
+                      className="text-slate-400 hover:text-white"
                     >
-                      <X className="h-3 w-3" aria-hidden="true" />
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 );
@@ -1238,7 +1240,7 @@ export default function WorkspacePage(): ReactElement {
 
             {/* VS Code Breadcrumb Bar */}
             {activeFile ? (
-              <div className="flex items-center justify-between border-b border-slate-800/70 bg-[#18181b] px-3 py-1 text-[11px] text-slate-400">
+              <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3.5 py-1.5 font-mono text-xs text-slate-300">
                 <div className="flex items-center gap-1 overflow-x-auto">
                   <span>{project.name}</span>
                   {activeFile.path.split('/').map((seg, i) => (
@@ -1391,7 +1393,7 @@ export default function WorkspacePage(): ReactElement {
         {/* VS Code Bottom Status Bar */}
         <footer
           aria-label="Editor status bar"
-          className="flex h-6 shrink-0 items-center justify-between border-t border-slate-800 bg-[#0b1220] px-3 text-[11px] text-slate-400"
+          className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3.5 font-mono text-xs text-slate-300"
         >
           <div className="flex items-center gap-3">
             <button
@@ -1467,7 +1469,7 @@ export default function WorkspacePage(): ReactElement {
                 type="button"
                 aria-label="Decrease font size"
                 onClick={() => setFontSize((s) => Math.max(11, s - 1))}
-                className="rounded px-1 hover:bg-slate-800 hover:text-white"
+                className="border border-transparent px-1 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
               >
                 -
               </button>
@@ -1476,7 +1478,7 @@ export default function WorkspacePage(): ReactElement {
                 type="button"
                 aria-label="Increase font size"
                 onClick={() => setFontSize((s) => Math.min(22, s + 1))}
-                className="rounded px-1 hover:bg-slate-800 hover:text-white"
+                className="border border-transparent px-1 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
               >
                 +
               </button>
@@ -1526,11 +1528,11 @@ export default function WorkspacePage(): ReactElement {
             role="dialog"
             aria-modal="true"
             aria-label="Command palette"
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-20"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 pt-20"
             onClick={() => dispatch(setCommandPaletteOpen(false))}
           >
             <div
-              className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-2xl"
+              className="co-corner-frame w-full max-w-lg border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <input
@@ -1538,9 +1540,9 @@ export default function WorkspacePage(): ReactElement {
                 placeholder='Jump to file or type ">" for IDE commands...'
                 value={commandFilter}
                 onChange={(e) => setCommandFilter(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 font-mono text-sm text-white focus:border-[var(--co-accent)] focus:outline-none"
               />
-              <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto text-xs">
+              <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto font-mono text-xs">
                 {isCommandMode ? (
                   paletteCommands
                     .filter((cmd) => cmd.label.toLowerCase().includes(cleanCommandNeedle))
@@ -1553,11 +1555,11 @@ export default function WorkspacePage(): ReactElement {
                             setCommandFilter('');
                             cmd.run();
                           }}
-                          className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-slate-200 hover:bg-sky-500/20"
+                          className="flex w-full items-center justify-between border border-transparent px-3 py-2 text-left text-slate-200 hover:border-[var(--co-accent)] hover:bg-[var(--co-accent)]/10 hover:text-[var(--co-accent)]"
                         >
                           <span>{cmd.label}</span>
                           {cmd.shortcut ? (
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                            <span className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-0.5 text-[10px] text-slate-400">
                               {cmd.shortcut}
                             </span>
                           ) : null}
@@ -1577,18 +1579,18 @@ export default function WorkspacePage(): ReactElement {
                               dispatch(setCommandPaletteOpen(false));
                               setCommandFilter('');
                             }}
-                            className="w-full rounded px-3 py-2 text-left text-slate-200 hover:bg-sky-500/20"
+                            className="w-full border border-transparent px-3 py-2 text-left text-slate-200 hover:border-[var(--co-accent)] hover:bg-[var(--co-accent)]/10 hover:text-[var(--co-accent)]"
                           >
                             {f.path}
                           </button>
                         </li>
                       ))}
                     {!commandFilter.trim() ? (
-                      <li className="border-t border-slate-800 pt-1">
+                      <li className="border-t border-[var(--co-border)] pt-1">
                         <button
                           type="button"
                           onClick={() => setCommandFilter('> ')}
-                          className="w-full rounded px-3 py-2 text-left text-sky-300 hover:bg-sky-500/20"
+                          className="w-full px-3 py-2 text-left text-[var(--co-accent)] hover:bg-[var(--co-accent)]/10"
                         >
                           &gt; Show IDE Commands (Format, Terminal, Packages, Preview...)
                         </button>

@@ -40,15 +40,15 @@ export function ThemeSwitcher({
         aria-haspopup="menu"
         title={`Theme: ${theme.name}`}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 text-slate-200 transition hover:border-slate-500 hover:text-white ${
-          compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1.5 text-xs font-medium'
+        className={`inline-flex items-center gap-2 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] font-mono uppercase tracking-[0.06em] text-slate-200 transition hover:border-[var(--co-accent)] hover:text-[var(--co-accent)] ${
+          compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-xs font-semibold'
         }`}
       >
-        <Palette className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
+        <Palette className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
         <span className="hidden sm:inline">{theme.name}</span>
-        <span className="flex items-center gap-0.5" aria-hidden="true">
+        <span className="flex items-center gap-1" aria-hidden="true">
           {theme.swatches.slice(1).map((hex) => (
-            <span key={hex} className="h-2 w-2 rounded-full" style={{ backgroundColor: hex }} />
+            <span key={hex} className="h-2.5 w-2.5" style={{ backgroundColor: hex }} />
           ))}
         </span>
       </button>
@@ -57,52 +57,54 @@ export function ThemeSwitcher({
         <div
           role="menu"
           aria-label="Color theme options"
-          className={`absolute z-50 mt-2 w-64 rounded-xl border border-slate-700/90 bg-slate-950/95 p-1.5 shadow-2xl backdrop-blur ${
+          className={`absolute z-50 mt-2 w-80 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
-          <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-            Developer Color Theme
+          <div className="border-b border-[var(--co-border)] px-2.5 py-1.5 font-mono text-xs font-bold tracking-[0.14em] text-[var(--co-accent)] uppercase">
+            // INTERFACE_THEME
           </div>
-          {themes.map((item) => {
-            const active = item.id === themeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                onClick={() => {
-                  setTheme(item.id);
-                  setOpen(false);
-                }}
-                className={`flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition ${
-                  active
-                    ? 'bg-slate-800/90 text-white'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-semibold">
-                    <span>{item.name}</span>
-                    {active ? (
-                      <Check className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
-                    ) : null}
+          <div className="mt-1.5 space-y-1">
+            {themes.map((item) => {
+              const active = item.id === themeId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setTheme(item.id);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-start justify-between gap-2.5 border px-3 py-2.5 text-left transition ${
+                    active
+                      ? 'border-[var(--co-accent)] bg-[var(--co-bg-elevated)] text-white'
+                      : 'border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-surface)] hover:text-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wide">
+                      <span>{item.name}</span>
+                      {active ? (
+                        <Check className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-xs leading-snug text-slate-400">{item.tagline}</p>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{item.tagline}</p>
-                </div>
-                <span className="mt-0.5 flex shrink-0 items-center gap-1" aria-hidden="true">
-                  {item.swatches.map((hex) => (
-                    <span
-                      key={hex}
-                      className="h-2.5 w-2.5 rounded-full border border-white/15"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="mt-1 flex shrink-0 items-center gap-1" aria-hidden="true">
+                    {item.swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        className="h-3 w-3 border border-white/20"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
     </div>

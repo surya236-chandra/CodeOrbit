@@ -281,25 +281,25 @@ export function ExecutionPanel({
   return (
     <section
       aria-label="Code execution panel"
-      className={`flex flex-col border-t border-slate-800 bg-slate-950 text-xs ${
-        collapsed ? 'h-10' : 'h-64'
+      className={`flex flex-col border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] font-mono text-sm ${
+        collapsed ? 'h-11' : 'h-64'
       }`}
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold text-slate-200 hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-bold uppercase text-slate-200 hover:bg-[var(--co-bg-elevated)]"
             aria-expanded={!collapsed}
           >
-            <Terminal className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+            <Terminal className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
             <span>Run</span>
             {collapsed ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
 
@@ -308,7 +308,7 @@ export function ExecutionPanel({
             aria-label="Execution language"
             value={selectedLanguage}
             onChange={(e) => setSelectedLanguage(e.target.value as MvpLanguageId)}
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
+            className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 text-xs text-slate-200"
           >
             {languages.length > 0 ? (
               languages.map((lang) => (
@@ -322,10 +322,10 @@ export function ExecutionPanel({
           </select>
           {selectedRuntime ? (
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+              className={`border px-2 py-0.5 text-[10px] font-bold uppercase ${
                 executionFeatureEnabled && selectedRuntime.status === 'available'
-                  ? 'bg-emerald-950 text-emerald-300'
-                  : 'bg-amber-950 text-amber-300'
+                  ? 'border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 text-[var(--co-accent)]'
+                  : 'border-amber-500/60 bg-amber-950/60 text-amber-300'
               }`}
             >
               {executionFeatureEnabled && selectedRuntime.status === 'available'
@@ -339,7 +339,7 @@ export function ExecutionPanel({
             aria-label="Entry file"
             value={selectedEntryFile}
             onChange={(e) => setSelectedEntryFile(e.target.value)}
-            className="max-w-[200px] rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
+            className="max-w-[200px] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 text-xs text-slate-200"
           >
             {files.map((f) => (
               <option key={f.id} value={f.path}>
@@ -376,7 +376,7 @@ export function ExecutionPanel({
           {currentJob ? (
             <>
               <span
-                className={`rounded-full px-2 py-0.5 font-medium ${verdictTone(
+                className={`px-2 py-0.5 font-bold uppercase ${verdictTone(
                   currentJob.verdict,
                   currentJob.status
                 )}`}
@@ -442,7 +442,7 @@ export function ExecutionPanel({
           ) : null}
 
           {/* Sub-tabs */}
-          <div className="flex items-center gap-1 border-b border-slate-800 bg-slate-900/60 px-3">
+          <div className="flex items-center gap-1 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3 uppercase">
             {(
               [
                 ['output', 'Output'],
@@ -455,9 +455,9 @@ export function ExecutionPanel({
                 key={tabKey}
                 type="button"
                 onClick={() => setActiveTab(tabKey)}
-                className={`border-b-2 px-2.5 py-1.5 text-xs font-medium ${
+                className={`border-b-2 px-2.5 py-1.5 text-[11px] font-bold ${
                   activeTab === tabKey
-                    ? 'border-sky-400 text-white'
+                    ? 'border-[var(--co-accent)] text-[var(--co-accent)]'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -474,7 +474,7 @@ export function ExecutionPanel({
           </div>
 
           {/* Tab Content */}
-          <div className="flex-1 overflow-auto p-3 font-mono text-xs">
+          <div className="flex-1 overflow-auto p-3.5 font-mono text-sm">
             {activeTab === 'output' ? (
               <pre className="whitespace-pre-wrap break-words text-slate-200">
                 {currentJob
@@ -493,7 +493,7 @@ export function ExecutionPanel({
                 /(ERR_MODULE_NOT_FOUND|Cannot find package|ModuleNotFoundError|Cannot find module)/i.test(
                   currentJob.stderr
                 ) ? (
-                  <p className="rounded border border-sky-500/30 bg-sky-950/40 p-2 font-sans text-sky-200">
+                  <p className="border border-cyan-500/40 bg-cyan-950/30 p-2 font-sans text-cyan-200">
                     Tip: Installed npm/pip packages live inside your Workspace Terminal Firecracker
                     VM. Run your file from <strong>Terminal</strong> or click{' '}
                     <strong>Preview → Install &amp; Start Dev Server</strong>.
@@ -512,7 +512,7 @@ export function ExecutionPanel({
                   value={stdin}
                   onChange={(e) => setStdin(e.target.value)}
                   placeholder="Enter program stdin..."
-                  className="flex-1 resize-none rounded border border-slate-700 bg-slate-900 p-2 font-mono text-xs text-slate-100"
+                  className="flex-1 resize-none border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-2 font-mono text-xs text-slate-100"
                 />
               </div>
             ) : null}
@@ -530,14 +530,14 @@ export function ExecutionPanel({
                         setCurrentJob(item);
                         setActiveTab(item.stderr && !item.stdout ? 'stderr' : 'output');
                       }}
-                      className="flex w-full items-center justify-between rounded border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-left hover:border-slate-700 hover:bg-slate-900"
+                      className="flex w-full items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3 py-1.5 text-left hover:border-[var(--co-accent)]"
                     >
                       <span className="truncate text-slate-200">
                         {item.entryFile} ({item.language})
                       </span>
                       <span className="flex items-center gap-2 text-[11px] text-slate-400">
                         <span
-                          className={`rounded px-1.5 py-0.5 ${verdictTone(item.verdict, item.status)}`}
+                          className={`px-1.5 py-0.5 font-bold uppercase ${verdictTone(item.verdict, item.status)}`}
                         >
                           {item.verdict ?? item.status}
                         </span>

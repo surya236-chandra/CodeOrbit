@@ -143,71 +143,74 @@ export default function AdminDashboardPage(): ReactElement {
       onLogout={() => logoutMutation.mutate(false)}
     >
       {!isAdmin ? (
-        <Card className="mx-auto max-w-lg text-center">
+        <Card className="co-corner-frame mx-auto max-w-lg text-center">
           <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
-          <h1 className="mt-3 text-xl font-bold text-white">Administrator Access Required</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="co-font-display mt-3 text-xl font-bold uppercase text-white">
+            Administrator Access Required
+          </h1>
+          <p className="mt-2 font-mono text-xs text-slate-400">
             Admin governance endpoints are strictly protected by backend RBAC middleware. Admin
             accounts can only be provisioned via the CLI seed command (never an HTTP route).
           </p>
         </Card>
       ) : (
         <div className="space-y-6">
-          <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
-              <ShieldCheck className="h-6 w-6 text-sky-400" aria-hidden="true" />
+          <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+            <span className="co-section-tag">/01 ROOT_GOVERNANCE</span>
+            <h1 className="co-font-display mt-1 flex items-center gap-2.5 text-3xl font-bold uppercase tracking-tight text-white">
+              <ShieldCheck className="h-6 w-6 text-[var(--co-accent)]" aria-hidden="true" />
               <span>Admin Governance Console</span>
             </h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1.5 font-mono text-sm text-slate-300">
               Every administrative mutation writes an append-only entry to AuditLogs and enforces
               last-admin safety (EC-050).
             </p>
           </div>
 
           {/* Queue & Runtime Overview */}
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span>Queued Jobs</span>
-                <Activity className="h-4 w-4 text-sky-400" aria-hidden="true" />
+          <section className="grid gap-px border border-[var(--co-border-strong)] bg-[var(--co-border)] sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-[var(--co-bg-surface)] p-5">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase text-slate-400">
+                <span>QUEUED_JOBS</span>
+                <Activity className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
               </div>
-              <div className="mt-2 text-2xl font-bold text-white">
+              <div className="co-font-display mt-2 text-3xl font-bold text-white">
                 {queueQuery.data?.queued ?? 0}
               </div>
-            </Card>
-            <Card>
-              <div className="text-xs text-slate-400">Running Jobs</div>
-              <div className="mt-2 text-2xl font-bold text-emerald-400">
+            </div>
+            <div className="bg-[var(--co-bg-surface)] p-5">
+              <div className="font-mono text-[10px] uppercase text-slate-400">RUNNING_JOBS</div>
+              <div className="co-font-display mt-2 text-3xl font-bold text-[var(--co-accent)]">
                 {queueQuery.data?.running ?? 0}
               </div>
-            </Card>
-            <Card>
-              <div className="text-xs text-slate-400">Failed (24h)</div>
-              <div className="mt-2 text-2xl font-bold text-amber-400">
+            </div>
+            <div className="bg-[var(--co-bg-surface)] p-5">
+              <div className="font-mono text-[10px] uppercase text-slate-400">FAILED_24H</div>
+              <div className="co-font-display mt-2 text-3xl font-bold text-amber-400">
                 {queueQuery.data?.failedLast24h ?? 0}
               </div>
-            </Card>
-            <Card>
-              <div className="text-xs text-slate-400">Active Terminals</div>
-              <div className="mt-2 text-2xl font-bold text-sky-300">
+            </div>
+            <div className="bg-[var(--co-bg-surface)] p-5">
+              <div className="font-mono text-[10px] uppercase text-slate-400">ACTIVE_TERMINALS</div>
+              <div className="co-font-display mt-2 text-3xl font-bold text-cyan-400">
                 {queueQuery.data?.activeTerminalSessions ?? 0}
               </div>
-            </Card>
+            </div>
           </section>
 
           {/* Users Governance */}
           <Card>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <Users className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Users ({usersQuery.data?.total ?? 0})</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] pb-3">
+              <h2 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <Users className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>/02 Users ({usersQuery.data?.total ?? 0})</span>
               </h2>
               <input
                 aria-label="Search users"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or email..."
-                className="w-64 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                placeholder="SEARCH NAME OR EMAIL..."
+                className="w-64 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-1.5 font-mono text-xs text-white"
               />
             </div>
 
@@ -221,8 +224,8 @@ export default function AdminDashboardPage(): ReactElement {
                   onRetry={() => void usersQuery.refetch()}
                 />
               ) : (
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-800 text-slate-400">
+                <table className="w-full text-left font-mono text-xs">
+                  <thead className="border-b border-[var(--co-border-strong)] text-[10px] uppercase text-slate-400">
                     <tr>
                       <th className="py-2 pr-3">User</th>
                       <th className="py-2 pr-3">Role</th>
@@ -230,24 +233,24 @@ export default function AdminDashboardPage(): ReactElement {
                       <th className="py-2 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-[var(--co-border)]">
                     {(usersQuery.data?.users ?? []).map((u) => (
                       <tr key={u.id}>
                         <td className="py-2.5 pr-3">
-                          <div className="font-medium text-white">{u.name}</div>
+                          <div className="font-bold text-white">{u.name}</div>
                           <div className="text-slate-400">{u.email}</div>
                         </td>
                         <td className="py-2.5 pr-3">
-                          <span className="rounded bg-slate-800 px-2 py-0.5 uppercase text-slate-200">
+                          <span className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-0.5 uppercase text-slate-200">
                             {u.role}
                           </span>
                         </td>
                         <td className="py-2.5 pr-3">
                           <span
-                            className={`rounded-full px-2 py-0.5 capitalize ${
+                            className={`border px-2 py-0.5 uppercase ${
                               u.status === 'active'
-                                ? 'bg-emerald-950 text-emerald-300'
-                                : 'bg-red-950 text-red-300'
+                                ? 'border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 text-[var(--co-accent)]'
+                                : 'border-rose-500/60 bg-rose-950/50 text-rose-300'
                             }`}
                           >
                             {u.status}
@@ -257,7 +260,7 @@ export default function AdminDashboardPage(): ReactElement {
                           <div className="inline-flex items-center gap-1.5">
                             <Button
                               variant="ghost"
-                              className="px-2 py-1 text-xs"
+                              className="px-2 py-1 text-[11px]"
                               disabled={roleMutation.isPending}
                               onClick={() =>
                                 roleMutation.mutate({
@@ -271,7 +274,7 @@ export default function AdminDashboardPage(): ReactElement {
                             {u.status === 'active' ? (
                               <Button
                                 variant="danger"
-                                className="px-2 py-1 text-xs"
+                                className="px-2 py-1 text-[11px]"
                                 disabled={suspendMutation.isPending}
                                 onClick={() => {
                                   const reason = window.prompt(
@@ -292,7 +295,7 @@ export default function AdminDashboardPage(): ReactElement {
                             ) : (
                               <Button
                                 variant="secondary"
-                                className="px-2 py-1 text-xs"
+                                className="px-2 py-1 text-[11px]"
                                 disabled={restoreMutation.isPending}
                                 onClick={() => restoreMutation.mutate(u.id)}
                               >
@@ -313,25 +316,25 @@ export default function AdminDashboardPage(): ReactElement {
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Language Availability */}
             <Card>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <Cpu className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Language Availability</span>
+              <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <Cpu className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>/03 Language Availability</span>
               </h2>
-              <div className="mt-3 space-y-2 text-xs">
+              <div className="mt-3 space-y-2 font-mono text-xs">
                 {(languagesQuery.data?.languages ?? []).map((lang) => (
                   <div
                     key={lang.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2"
+                    className="flex items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3 py-2"
                   >
                     <div>
-                      <div className="font-medium text-white">{lang.displayName}</div>
-                      <div className="text-slate-400">
-                        {lang.runtimeVersion} · Status: {lang.status}
+                      <div className="font-bold text-white">{lang.displayName}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {lang.runtimeVersion} · STATUS: {lang.status.toUpperCase()}
                       </div>
                     </div>
                     <Button
                       variant={lang.enabled ? 'secondary' : 'primary'}
-                      className="px-2.5 py-1 text-xs"
+                      className="px-2.5 py-1 text-[11px]"
                       disabled={langToggleMutation.isPending}
                       onClick={() =>
                         langToggleMutation.mutate({ id: lang.id, enabled: !lang.enabled })
@@ -346,25 +349,25 @@ export default function AdminDashboardPage(): ReactElement {
 
             {/* Extension Moderation */}
             <Card>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                <Puzzle className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                <span>Extension Moderation (EC-139)</span>
+              <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <Puzzle className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+                <span>/04 Extension Moderation (EC-139)</span>
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-slate-400">
                 Removing an extension immediately force-disables every user installation.
               </p>
-              <div className="mt-3 space-y-2.5 text-xs">
+              <div className="mt-3 space-y-2.5 font-mono text-xs">
                 <input
                   value={extSlug}
                   onChange={(e) => setExtSlug(e.target.value)}
-                  placeholder="Extension slug (e.g. suspicious-snippets)"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  placeholder="EXTENSION SLUG (e.g. suspicious-snippets)"
+                  className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
                 />
                 <input
                   value={extReason}
                   onChange={(e) => setExtReason(e.target.value)}
-                  placeholder="Moderation reason (min 3 characters)"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  placeholder="MODERATION REASON (MIN 3 CHARS)"
+                  className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
                 />
                 <Button
                   variant="danger"
@@ -376,8 +379,8 @@ export default function AdminDashboardPage(): ReactElement {
                   onClick={() => moderateExtMutation.mutate()}
                 >
                   {moderateExtMutation.isPending
-                    ? 'Moderating...'
-                    : 'Remove & Force-Disable Extension'}
+                    ? 'MODERATING...'
+                    : 'REMOVE & FORCE-DISABLE EXTENSION'}
                 </Button>
               </div>
             </Card>
@@ -385,21 +388,21 @@ export default function AdminDashboardPage(): ReactElement {
 
           {/* Audit Logs */}
           <Card>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-              <FileText className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              <span>Recent Security & Admin Audit Logs</span>
+            <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
+              <FileText className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+              <span>/05 Recent Security &amp; Admin Audit Logs</span>
             </h2>
             <div className="mt-3 max-h-72 overflow-y-auto font-mono text-xs">
               {(auditQuery.data?.logs ?? []).length === 0 ? (
-                <p className="font-sans text-slate-400">No audit entries recorded yet.</p>
+                <p className="text-slate-400">No audit entries recorded yet.</p>
               ) : (
                 <div className="space-y-1.5">
                   {(auditQuery.data?.logs ?? []).map((log) => (
                     <div
                       key={log.id}
-                      className="rounded border border-slate-800 bg-slate-950/70 px-3 py-2"
+                      className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3 py-2"
                     >
-                      <span className="text-sky-400">{log.action}</span>{' '}
+                      <span className="text-[var(--co-accent)]">{log.action}</span>{' '}
                       <span className="text-slate-500">
                         · {new Date(log.timestamp).toLocaleString()} · ip:{log.ip}
                       </span>

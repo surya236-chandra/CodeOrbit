@@ -87,7 +87,7 @@ function renderInlineCode(text: string): ReactElement {
         part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
           <code
             key={idx}
-            className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-sky-300"
+            className="border border-[var(--co-border-strong)] bg-[var(--co-bg-elevated)] px-1.5 py-0.5 font-mono text-xs text-[var(--co-accent)]"
           >
             {part.slice(1, -1)}
           </code>
@@ -277,26 +277,26 @@ export default function ProblemWorkspacePage(): ReactElement {
     <WorkspaceLayout>
       <div className="flex h-full flex-col">
         {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 py-2 text-xs">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-4 py-2.5 font-mono text-sm">
           <div className="flex items-center gap-3">
             <Link
               to="/practice"
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="inline-flex items-center gap-1.5 border border-transparent px-2.5 py-1.5 text-xs uppercase text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Problems</span>
             </Link>
-            <h1 className="font-semibold text-white">{problem.title}</h1>
-            <span className={`rounded-full border px-2 py-0.5 capitalize ${diffChipClass}`}>
+            <h1 className="text-base font-bold uppercase text-white">{problem.title}</h1>
+            <span className={`border px-2.5 py-0.5 text-xs uppercase ${diffChipClass}`}>
               {problem.difficulty}
             </span>
-            <span className="rounded border border-violet-500/35 bg-violet-500/15 px-2 py-0.5 text-violet-200">
+            <span className="border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-xs uppercase text-violet-200">
               {problem.topic}
             </span>
             {problem.solved ? (
-              <span className="inline-flex items-center gap-1 text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Solved
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--co-accent)]">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                SOLVED
               </span>
             ) : null}
           </div>
@@ -313,11 +313,11 @@ export default function ProblemWorkspacePage(): ReactElement {
                 <span>Snippets ({matchingDsaSnippets.length})</span>
               </Button>
               {showSnippetsMenu ? (
-                <div className="absolute right-0 z-40 mt-1.5 w-72 rounded-xl border border-slate-700 bg-slate-950/95 p-2 shadow-2xl">
-                  <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-semibold uppercase text-slate-400">
+                <div className="absolute right-0 z-40 mt-1.5 w-72 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl">
+                  <div className="mb-1.5 flex items-center justify-between border-b border-[var(--co-border)] px-1 pb-1 text-[10px] font-bold uppercase text-slate-400">
                     <span>Extension Snippets ({language})</span>
                     <Link to="/extensions" className="text-[var(--co-accent)] hover:underline">
-                      Install more →
+                      Install more ↗
                     </Link>
                   </div>
                   {matchingDsaSnippets.length === 0 ? (
@@ -337,9 +337,9 @@ export default function ProblemWorkspacePage(): ReactElement {
                             setShowSnippetsMenu(false);
                             pushToast(`Inserted "${snip.prefix}" snippet.`, 'success');
                           }}
-                          className="w-full rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-left hover:border-sky-500/50"
+                          className="w-full border border-[var(--co-border)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 text-left hover:border-[var(--co-accent)]"
                         >
-                          <div className="font-mono text-[11px] font-semibold text-sky-300">
+                          <div className="font-mono text-[11px] font-bold text-[var(--co-accent)]">
                             {snip.prefix}
                           </div>
                           <div className="text-[10px] text-slate-400">{snip.description}</div>
@@ -355,7 +355,7 @@ export default function ProblemWorkspacePage(): ReactElement {
               aria-label="Solution language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as MvpLanguageId)}
-              className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200"
+              className="border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1 text-xs text-slate-200"
             >
               {languages.length > 0 ? (
                 languages.map((l) => (
@@ -407,8 +407,8 @@ export default function ProblemWorkspacePage(): ReactElement {
         <div className="grid flex-1 overflow-hidden lg:grid-cols-2">
           {/* Left Panel: Statement / Hints / Editorial / Submissions */}
           <ErrorBoundary label="Problem Description">
-            <div className="flex h-full flex-col overflow-hidden border-r border-slate-800 bg-slate-950/70">
-              <div className="flex items-center gap-1 border-b border-slate-800 px-3 text-xs">
+            <div className="flex h-full flex-col overflow-hidden border-r border-[var(--co-border)] bg-[var(--co-bg-surface)]">
+              <div className="flex items-center gap-1 border-b border-[var(--co-border)] px-3 font-mono text-xs uppercase">
                 {(
                   [
                     ['description', 'Description'],
@@ -433,7 +433,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                 ))}
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 text-sm leading-relaxed text-slate-200">
+              <div className="flex-1 overflow-y-auto p-6 text-base leading-relaxed text-slate-200">
                 {leftTab === 'description' ? (
                   <div className="space-y-5">
                     <p>{renderInlineCode(problem.statement)}</p>
@@ -457,12 +457,12 @@ export default function ProblemWorkspacePage(): ReactElement {
                       {problem.sampleTests.map((tc) => (
                         <div
                           key={tc.index}
-                          className="rounded-xl border border-slate-800 bg-slate-900 p-3 font-mono text-xs"
+                          className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3 font-mono text-xs"
                         >
                           <div className="text-slate-400">Sample #{tc.index + 1} Input</div>
                           <pre className="mt-1 whitespace-pre-wrap text-slate-100">{tc.input}</pre>
                           <div className="mt-2 text-slate-400">Expected Output</div>
-                          <pre className="mt-1 whitespace-pre-wrap text-emerald-300">
+                          <pre className="mt-1 whitespace-pre-wrap text-[var(--co-accent)]">
                             {tc.expectedOutput}
                           </pre>
                           {tc.explanation ? (
@@ -475,11 +475,11 @@ export default function ProblemWorkspacePage(): ReactElement {
                     {topicStudyGuide ? (
                       <section
                         aria-label="Topic study suggestions"
-                        className="rounded-xl border border-violet-500/30 bg-violet-950/20 p-4"
+                        className="border border-[var(--co-accent)]/40 bg-[var(--co-bg-canvas)] p-4"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-200">
-                            <GraduationCap className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                          <h2 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--co-accent)]">
+                            <GraduationCap className="h-4 w-4" aria-hidden="true" />
                             <span>
                               Suggested Topics &amp; Official Docs ({topicStudyGuide.label})
                             </span>
@@ -487,16 +487,16 @@ export default function ProblemWorkspacePage(): ReactElement {
                           <button
                             type="button"
                             onClick={() => setLeftTab('study')}
-                            className="text-xs font-medium text-[var(--co-accent)] hover:underline"
+                            className="font-mono text-xs font-semibold text-[var(--co-accent)] hover:underline"
                           >
-                            All Study Links →
+                            All Study Links ↗
                           </button>
                         </div>
                         <div className="mt-2.5 flex flex-wrap gap-1.5">
                           {topicStudyGuide.keyConcepts.map((concept) => (
                             <span
                               key={concept}
-                              className="rounded-md border border-slate-700 bg-slate-900/90 px-2 py-0.5 text-[11px] text-slate-200"
+                              className="border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2 py-0.5 font-mono text-[11px] text-slate-200"
                             >
                               {concept}
                             </span>
@@ -509,7 +509,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                               href={doc.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition hover:brightness-110 ${doc.accentClass}`}
+                              className={`inline-flex items-center gap-1 border px-2.5 py-1 font-mono text-xs font-medium transition hover:brightness-110 ${doc.accentClass}`}
                             >
                               <span>{doc.title}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -544,7 +544,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                         {topicStudyGuide.keyConcepts.map((concept) => (
                           <span
                             key={concept}
-                            className="rounded-lg border border-violet-500/35 bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-200"
+                            className="border border-[var(--co-accent)]/40 bg-[var(--co-accent)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--co-accent)]"
                           >
                             {concept}
                           </span>
@@ -553,7 +553,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                     </div>
 
                     <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      <h3 className="font-mono text-xs font-semibold uppercase tracking-wide text-slate-400">
                         Official Algorithm &amp; Topic Guides
                       </h3>
                       <div className="mt-2 space-y-2.5">
@@ -563,15 +563,15 @@ export default function ProblemWorkspacePage(): ReactElement {
                             href={doc.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 transition hover:border-slate-700"
+                            className="block border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3.5 transition hover:border-[var(--co-accent)]"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-sky-300">
+                              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-white">
                                 <span>{doc.title}</span>
                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                               <span
-                                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${doc.accentClass}`}
+                                className={`border px-1.5 py-0.5 font-mono text-[10px] font-medium ${doc.accentClass}`}
                               >
                                 {doc.source}
                               </span>
@@ -583,7 +583,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                     </div>
 
                     <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      <h3 className="font-mono text-xs font-semibold uppercase tracking-wide text-slate-400">
                         Official {language.toUpperCase()} Standard Library Docs
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500">
@@ -596,15 +596,15 @@ export default function ProblemWorkspacePage(): ReactElement {
                             href={doc.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 transition hover:border-slate-700"
+                            className="block border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3.5 transition hover:border-[var(--co-accent)]"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
+                              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--co-accent)]">
                                 <span>{doc.title}</span>
                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                               <span
-                                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${doc.accentClass}`}
+                                className={`border px-1.5 py-0.5 font-mono text-[10px] font-medium ${doc.accentClass}`}
                               >
                                 {doc.source}
                               </span>
@@ -615,13 +615,13 @@ export default function ProblemWorkspacePage(): ReactElement {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs text-slate-400">
+                    <div className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3 font-mono text-xs text-slate-400">
                       Need more language or framework references?{' '}
                       <Link
                         to="/docs"
-                        className="font-semibold text-[var(--co-accent)] hover:underline"
+                        className="font-bold text-[var(--co-accent)] hover:underline"
                       >
-                        Open Full Docs Hub →
+                        Open Full Docs Hub ↗
                       </Link>
                     </div>
                   </div>
@@ -636,7 +636,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                     {problem.hints.slice(0, revealedHintCount).map((h) => (
                       <div
                         key={h.level}
-                        className="rounded-xl border border-slate-800 bg-slate-900 p-4"
+                        className="border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4"
                       >
                         <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
                           <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
@@ -682,11 +682,11 @@ export default function ProblemWorkspacePage(): ReactElement {
                           key={sub.id}
                           type="button"
                           onClick={() => setLastSubmission(sub)}
-                          className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left text-xs hover:border-slate-700"
+                          className="flex w-full items-center justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3 py-2 text-left font-mono text-xs hover:border-[var(--co-accent)]"
                         >
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded-full px-2 py-0.5 font-semibold ${verdictStyle(
+                              className={`px-2 py-0.5 font-bold uppercase ${verdictStyle(
                                 sub.verdict
                               )}`}
                             >
@@ -737,7 +737,7 @@ export default function ProblemWorkspacePage(): ReactElement {
             {/* Judge Verdict & Test Output Panel */}
             <section
               aria-label="Judge output"
-              className="h-56 overflow-y-auto border-t border-slate-800 bg-slate-950 p-4 text-xs"
+              className="h-56 overflow-y-auto border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4 font-mono text-xs"
             >
               {!activeResult ? (
                 <p className="text-slate-400">
@@ -749,7 +749,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 font-semibold ${verdictStyle(
+                        className={`px-2.5 py-0.5 font-bold uppercase ${verdictStyle(
                           activeResult.verdict
                         )}`}
                       >
@@ -763,7 +763,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                   </div>
 
                   {activeResult.compileOutput ? (
-                    <pre className="rounded-lg border border-red-900/60 bg-red-950/30 p-2 font-mono text-red-300">
+                    <pre className="border border-rose-500/60 bg-rose-950/30 p-2 font-mono text-rose-300">
                       {activeResult.compileOutput}
                     </pre>
                   ) : null}
@@ -772,17 +772,17 @@ export default function ProblemWorkspacePage(): ReactElement {
                     {activeResult.results.map((r) => (
                       <div
                         key={r.testIndex}
-                        className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5"
+                        className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-2.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-medium text-slate-200">
+                          <span className="font-bold text-slate-200">
                             {r.hidden
                               ? `Hidden Test #${r.testIndex + 1}`
                               : `Sample Test #${r.testIndex + 1}`}
                           </span>
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded px-1.5 py-0.5 font-medium ${verdictStyle(
+                              className={`px-1.5 py-0.5 font-bold uppercase ${verdictStyle(
                                 r.verdict
                               )}`}
                             >
