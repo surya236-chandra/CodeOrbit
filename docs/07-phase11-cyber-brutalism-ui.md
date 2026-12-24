@@ -2,7 +2,7 @@
 
 ## Design Inspiration & Direction
 
-Inspired by the Cyber Brutalism aesthetic (`Cyber Brutalism Web Design`, Dee7 Studio), CodeOrbit IDE now uses an industrial-futuristic, razor-sharp developer interface across every route:
+Inspired by the Cyber Brutalism aesthetic (`Cyber Brutalism Web Design`, Dee7 Studio), CodeArena IDE now uses an industrial-futuristic, razor-sharp developer interface across every route:
 
 - **Strict 0px Sharp Geometry:** Every button, card, modal, badge, input, dropdown, status indicator, progress bar, and scrollbar enforces `border-radius: 0px` (both by removing all Tailwind `rounded-*` utilities across `client/src/**/*.tsx` and via a global CSS safeguard in `client/src/styles/tokens.css`).
 - **Palette (Default Theme `orbit-aurora` — Cyber Volt):**

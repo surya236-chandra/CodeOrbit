@@ -20,7 +20,7 @@ const STARTER_EXTENSIONS: readonly DeclarativeExtensionManifest[] = [
   {
     apiVersion: '1.0',
     slug: 'codeorbit-midnight-theme',
-    name: 'CodeOrbit Midnight Theme',
+    name: 'CodeArena Midnight Theme',
     version: '1.0.0',
     description: 'High-contrast deep slate theme crafted for long coding sessions.',
     permissions: ['editor.theme'],

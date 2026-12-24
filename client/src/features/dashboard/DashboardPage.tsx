@@ -404,7 +404,7 @@ export function DashboardPage(): ReactElement {
               </div>
             ) : !githubConnQuery.data?.connection.connected ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4 text-xs text-slate-300">
-                <span>Connect your GitHub account to import any repository into CodeOrbit.</span>
+                <span>Connect your GitHub account to import any repository into CodeArena.</span>
                 <Button
                   onClick={async () => {
                     try {

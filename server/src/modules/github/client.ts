@@ -96,7 +96,7 @@ export class HttpGitHubApiClient implements GitHubApiClient {
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${accessToken}`,
-        'User-Agent': 'CodeOrbit-IDE',
+        'User-Agent': 'CodeArena-IDE',
         'X-GitHub-Api-Version': '2022-11-28',
         ...(init.headers as Record<string, string> | undefined)
       },

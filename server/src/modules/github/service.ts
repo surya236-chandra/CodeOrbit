@@ -176,7 +176,7 @@ export class GitHubService {
     if (existingForAccount && existingForAccount.userId.toString() !== userId) {
       throw new AppError(
         'DUPLICATE_REQUEST',
-        'This GitHub account is already linked to another CodeOrbit account'
+        'This GitHub account is already linked to another CodeArena account'
       );
     }
 

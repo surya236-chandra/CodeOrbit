@@ -90,7 +90,7 @@ export default function AccountSettingsPage(): ReactElement {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `codeorbit-export-${bundle.user.id.slice(-6)}.json`;
+      a.download = `codearena-export-${bundle.user.id.slice(-6)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       pushToast(`Exported ${bundle.projects.length} project(s) and account metadata.`, 'success');

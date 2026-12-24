@@ -103,7 +103,7 @@ export function registerUsersModule(options: RegisterUsersOptions): {
         const bundle = await service.exportUserData(req.auth.userId, req.ip ?? 'unknown');
         res.setHeader(
           'Content-Disposition',
-          `attachment; filename="codeorbit-export-${req.auth.userId.slice(-6)}.json"`
+          `attachment; filename="codearena-export-${req.auth.userId.slice(-6)}.json"`
         );
         sendSuccess(res, bundle, 200);
       } catch (err) {

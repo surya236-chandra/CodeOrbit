@@ -141,8 +141,8 @@ export class TerminalService {
       });
 
       const welcome = sandboxMeta
-        ? 'CodeOrbit Firecracker Linux Sandbox ready (Ubuntu 26.04 · Node 24 · Python 3.14 · Java 21 · GCC · npm/pnpm/bun/pip/uv/git).\n'
-        : 'CodeOrbit isolated terminal ready (read-only / no-network).\n';
+        ? 'CodeArena Firecracker Linux Sandbox ready (Ubuntu 26.04 · Node 24 · Python 3.14 · Java 21 · GCC · npm/pnpm/bun/pip/uv/git).\n'
+        : 'CodeArena isolated terminal ready (read-only / no-network).\n';
       this.buffers.set(sessionId, welcome);
       return toTerminalDto(doc, this.limits.terminalIdleMin, {
         bufferedOutput: welcome,

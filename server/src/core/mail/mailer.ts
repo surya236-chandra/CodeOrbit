@@ -39,7 +39,7 @@ export class SmtpMailer implements Mailer {
 
   async send(message: OutgoingEmail): Promise<void> {
     await this.transporter.sendMail({
-      from: `CodeOrbit IDE <${this.from}>`,
+      from: `CodeArena IDE <${this.from}>`,
       to: message.to,
       subject: message.subject,
       text: message.text,
@@ -75,7 +75,7 @@ export class BrevoApiMailer implements Mailer {
           Accept: 'application/json'
         },
         body: JSON.stringify({
-          sender: { name: 'CodeOrbit IDE', email: this.from },
+          sender: { name: 'CodeArena IDE', email: this.from },
           to: [{ email: message.to }],
           subject: message.subject,
           htmlContent: message.html,
@@ -118,7 +118,7 @@ export class ResendApiMailer implements Mailer {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          from: `CodeOrbit IDE <${this.from}>`,
+          from: `CodeArena IDE <${this.from}>`,
           to: [message.to],
           subject: message.subject,
           html: message.html,

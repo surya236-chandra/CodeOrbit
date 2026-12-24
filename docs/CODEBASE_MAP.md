@@ -1,4 +1,4 @@
-# CodeOrbit IDE — Complete Codebase Map (Frontend ↔ API ↔ Backend)
+# CodeArena IDE — Complete Codebase Map (Frontend ↔ API ↔ Backend)
 
 > **Start here whenever you want to find any file in 5 seconds.**
 > This guide maps every folder, every screen, every API bridge, every backend module, and every external cloud service in `c:\CodeOrbit`.

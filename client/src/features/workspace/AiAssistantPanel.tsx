@@ -166,7 +166,7 @@ export function AiAssistantPanel({
       <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2.5 font-mono">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
-          <span className="text-xs font-bold uppercase text-white">CodeOrbit AI</span>
+          <span className="text-xs font-bold uppercase text-white">CodeArena AI</span>
           {health?.byoConfigured ? (
             <span className="inline-flex items-center gap-1 border border-[var(--co-accent)]/60 bg-[var(--co-accent)]/10 px-2 py-0.5 text-[10px] font-bold text-[var(--co-accent)]">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -331,7 +331,7 @@ export function AiAssistantPanel({
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
             {messages.length === 0 ? (
               <p className="text-slate-400">
-                Ask CodeOrbit AI to explain, fix, optimize, write tests, or review your active file.
+                Ask CodeArena AI to explain, fix, optimize, write tests, or review your active file.
                 Code is fenced safely as data and secrets are automatically redacted.
               </p>
             ) : (
@@ -347,7 +347,7 @@ export function AiAssistantPanel({
                   <div className="mb-1 font-mono text-[10px] font-bold uppercase text-slate-400">
                     {m.role === 'user'
                       ? `You · ${m.action ?? 'chat'}`
-                      : `CodeOrbit AI${m.modelLabel ? ` · ${m.modelLabel}` : ''}`}
+                      : `CodeArena AI${m.modelLabel ? ` · ${m.modelLabel}` : ''}`}
                   </div>
                   {m.containsTerminalCommand ? (
                     <div className="mb-2 flex items-center gap-1 border border-amber-500/60 bg-amber-950/60 px-2 py-1 text-[11px] text-amber-200">
@@ -403,10 +403,10 @@ export function AiAssistantPanel({
 
             <div className="flex gap-2">
               <input
-                aria-label="Ask CodeOrbit AI"
+                aria-label="Ask CodeArena AI"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder={activeFile ? `Ask about ${activeFile.path}...` : 'Ask CodeOrbit AI...'}
+                placeholder={activeFile ? `Ask about ${activeFile.path}...` : 'Ask CodeArena AI...'}
                 disabled={!health?.featureEnabled || chatMutation.isPending}
                 className="flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 font-mono text-white focus:border-[var(--co-accent)] focus:outline-none"
               />

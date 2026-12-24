@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: CodeOrbit IDE API
+  title: CodeArena IDE API
   version: 1.0.0
   description: |
-    Production API contract for CodeOrbit IDE (MERN + TypeScript + Redis + Socket.IO + isolated Docker runners).
+    Production API contract for CodeArena IDE (MERN + TypeScript + Redis + Socket.IO + Firecracker / isolated Docker runners).
     All responses follow the canonical envelope `{ success, data, error, requestId }` and error codes from `PROJECT_PLAN.md §22`.
 servers:
   - url: http://localhost:4000/api/v1

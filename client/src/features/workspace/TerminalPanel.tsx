@@ -260,7 +260,7 @@ export function TerminalPanel({
           kind: 'system',
           text: isLive
             ? 'Firecracker Linux Sandbox booted (Ubuntu 26.04 · Node 24 · Bun · Python 3.14 · pip3/uv · OpenJDK 21 · GCC · tsx · Git). Your project files are mounted in /vercel/workspace.'
-            : `CodeOrbit Workspace Console connected (session ${res.session.sessionId.slice(0, 12)}..., network: ${res.session.networkPolicy}). Type "help" or "ls".`
+            : `CodeArena Workspace Console connected (session ${res.session.sessionId.slice(0, 12)}..., network: ${res.session.networkPolicy}). Type "help" or "ls".`
         }
       ]);
       void queryClient.invalidateQueries({ queryKey: ['terminal-sessions'] });

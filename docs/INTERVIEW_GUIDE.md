@@ -1,4 +1,4 @@
-# CodeOrbit IDE — Node.js Backend & System Design Interview Guide
+# CodeArena IDE — Node.js Backend & System Design Interview Guide
 
 > **How to use this sheet:** Review this 15 minutes before your Node.js / Backend / Full-Stack interview. Every answer below maps directly to **real code, real tests, and real production debugging** inside `c:\CodeOrbit`.
 
@@ -6,7 +6,7 @@
 
 ## 1. The 60-Second Elevator Pitch
 
-> _"I built **CodeOrbit IDE**, a production cloud IDE and DSA coding platform using **Node.js 24, Express 4, TypeScript, MongoDB Atlas, Redis, Socket.IO, React 19, and Firecracker Linux microVMs** — deployed live across Vercel and Railway._
+> _"I built **CodeArena IDE**, a production cloud IDE and DSA coding platform using **Node.js 24, Express 4, TypeScript, MongoDB Atlas, Redis, Socket.IO, React 19, and Firecracker Linux microVMs** — deployed live across Vercel and Railway._
 >
 > _Instead of building a basic CRUD app, I focused on real backend engineering challenges: **rotating HttpOnly refresh tokens with reuse-attack family revocation**, **optimistic file concurrency with 3-way conflict merge**, **atomic MongoDB storage quotas**, **idempotent sandboxed code execution across 5 languages**, **authenticated Socket.IO streams**, **AES-256-GCM encryption for user keys**, and **36 automated integration & security test suites (115 tests)**."_
 

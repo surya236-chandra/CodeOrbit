@@ -1,5 +1,5 @@
 /**
- * Custom branded HTML & plain-text transactional email templates for CodeOrbit IDE.
+ * Custom branded HTML & plain-text transactional email templates for CodeArena IDE.
  * All dynamic strings are HTML-escaped to prevent injection; uses table-based inline CSS
  * for broad Gmail, Outlook, and Apple Mail rendering reliability.
  */
@@ -77,7 +77,7 @@ function renderEmailShell(opts: EmailShellOptions): string {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="font-size:20px;font-weight:800;color:#f8fafc;letter-spacing:-0.3px;">
-                    <span style="color:#38bdf8;font-family:Consolas,monospace;">&lt;/&gt;</span> CodeOrbit IDE
+                    <span style="color:#c8ff00;font-family:Consolas,monospace;">&lt;/&gt;</span> CodeArena IDE
                   </td>
                   <td align="right">
                     <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${opts.badgeColor};color:#0b1020;">${safeBadge}</span>
@@ -113,7 +113,7 @@ function renderEmailShell(opts: EmailShellOptions): string {
           <!-- Footer -->
           <tr>
             <td style="background:#0f172a;padding:16px 32px;border-top:1px solid #1e293b;font-size:11px;color:#64748b;text-align:center;">
-              CodeOrbit IDE · Secure Browser Coding Workspace · Automated security notification
+              CodeArena IDE · Secure Browser Coding Workspace · Automated security notification
             </td>
           </tr>
         </table>
@@ -133,20 +133,20 @@ export function buildVerifyEmailTemplate(params: {
   const safeEmail = escapeHtml(params.email);
 
   return {
-    subject: 'Verify your CodeOrbit IDE email',
-    text: `Hi ${params.name},\n\nWelcome to CodeOrbit IDE! Verify your email (${params.email}) using this single-use link (valid for 24 hours):\n${params.verifyUrl}\n\nIf you did not create a CodeOrbit account, you can safely ignore this email.`,
+    subject: 'Verify your CodeArena IDE email',
+    text: `Hi ${params.name},\n\nWelcome to CodeArena IDE! Verify your email (${params.email}) using this single-use link (valid for 24 hours):\n${params.verifyUrl}\n\nIf you did not create a CodeArena account, you can safely ignore this email.`,
     html: renderEmailShell({
-      preheader: 'Confirm your email address to activate your CodeOrbit IDE account.',
+      preheader: 'Confirm your email address to activate your CodeArena IDE account.',
       badgeText: 'VERIFY EMAIL · 24H',
-      badgeColor: '#38bdf8',
-      heading: `Welcome to CodeOrbit, ${params.name}!`,
+      badgeColor: '#c8ff00',
+      heading: `Welcome to CodeArena, ${params.name}!`,
       bodyHtml: `<p style="margin:0 0 12px 0;">Hi <strong>${safeName}</strong>, thanks for signing up with <strong>${safeEmail}</strong>.</p>
-        <p style="margin:0;">Click the button below to verify your email address and unlock your secure CodeOrbit workspace. This verification link is single-use and expires in <strong>24 hours</strong>.</p>`,
+        <p style="margin:0;">Click the button below to verify your email address and unlock your secure CodeArena workspace. This verification link is single-use and expires in <strong>24 hours</strong>.</p>`,
       ctaLabel: 'Verify Email Address',
       ctaUrl: params.verifyUrl,
       fallbackUrl: params.verifyUrl,
       securityNote:
-        'If you did not register for CodeOrbit IDE, no action is required—you can safely ignore this message.'
+        'If you did not register for CodeArena IDE, no action is required—you can safely ignore this message.'
     })
   };
 }
@@ -159,16 +159,16 @@ export function buildAlreadyRegisteredEmailTemplate(params: {
   const safeEmail = escapeHtml(params.email);
 
   return {
-    subject: 'CodeOrbit IDE — Account already exists',
-    text: `Someone attempted to create a new CodeOrbit IDE account using ${params.email}, which is already registered.\n\nSign in: ${params.loginUrl}\nReset password: ${params.forgotUrl}\n\nNo changes were made to your account.`,
+    subject: 'CodeArena IDE — Account already exists',
+    text: `Someone attempted to create a new CodeArena IDE account using ${params.email}, which is already registered.\n\nSign in: ${params.loginUrl}\nReset password: ${params.forgotUrl}\n\nNo changes were made to your account.`,
     html: renderEmailShell({
-      preheader: 'A signup attempt used your already-registered CodeOrbit email address.',
+      preheader: 'A signup attempt used your already-registered CodeArena email address.',
       badgeText: 'ACCOUNT NOTICE',
       badgeColor: '#fbbf24',
-      heading: 'You already have a CodeOrbit account',
-      bodyHtml: `<p style="margin:0 0 12px 0;">A registration attempt was just made using <strong>${safeEmail}</strong>, which is already registered on CodeOrbit IDE.</p>
+      heading: 'You already have a CodeArena account',
+      bodyHtml: `<p style="margin:0 0 12px 0;">A registration attempt was just made using <strong>${safeEmail}</strong>, which is already registered on CodeArena IDE.</p>
         <p style="margin:0;">If this was you, sign in directly or reset your password below. No changes were made to your account.</p>`,
-      ctaLabel: 'Sign in to CodeOrbit',
+      ctaLabel: 'Sign in to CodeArena',
       ctaUrl: params.loginUrl,
       secondaryLabel: 'Reset Password',
       secondaryUrl: params.forgotUrl,
@@ -186,14 +186,14 @@ export function buildPasswordResetEmailTemplate(params: { email: string; resetUr
   const safeEmail = escapeHtml(params.email);
 
   return {
-    subject: 'Reset your CodeOrbit IDE password',
+    subject: 'Reset your CodeArena IDE password',
     text: `We received a request to reset the password for ${params.email}.\n\nUse this single-use link (expires in 30 minutes):\n${params.resetUrl}\n\nCompleting a password reset will sign out all active sessions across your devices.`,
     html: renderEmailShell({
       preheader:
-        'Single-use password reset link for your CodeOrbit IDE account (expires in 30 min).',
+        'Single-use password reset link for your CodeArena IDE account (expires in 30 min).',
       badgeText: 'PASSWORD RESET · 30M',
       badgeColor: '#f87171',
-      heading: 'Reset your CodeOrbit password',
+      heading: 'Reset your CodeArena password',
       bodyHtml: `<p style="margin:0 0 12px 0;">We received a password reset request for <strong>${safeEmail}</strong>.</p>
         <p style="margin:0;">Click below to choose a new password. For your protection, this link is single-use, expires in <strong>30 minutes</strong>, and completing a reset immediately signs out all active sessions across your devices.</p>`,
       ctaLabel: 'Reset Password',

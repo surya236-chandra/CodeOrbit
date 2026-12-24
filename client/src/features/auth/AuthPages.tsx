@@ -227,7 +227,7 @@ function HeroWorkbenchPreview(): ReactElement {
                   <span className="text-cyan-400">from</span>{' '}
                   <span className="text-[var(--co-accent)]">&apos;react&apos;</span>;{'\n'}
                   <span className="text-cyan-400">export default function</span>{' '}
-                  <span className="text-white">OrbitCounter</span>() {'{\n'}
+                  <span className="text-white">ArenaCounter</span>() {'{\n'}
                   {'  '}
                   <span className="text-cyan-400">const</span> [runs, setRuns] ={' '}
                   <span className="text-white">useState</span>(
@@ -406,7 +406,7 @@ export function LandingPage(): ReactElement {
               <span className="co-brand-pill flex h-8 w-8 items-center justify-center">
                 <Code2 className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span>CODEORBIT_</span>
+              <span>CODEARENA_</span>
             </Link>
             <nav
               aria-label="Landing sections"
@@ -470,7 +470,7 @@ export function LandingPage(): ReactElement {
           {/* Top Coordinate Rail */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-5 py-2 font-mono text-xs tracking-[0.14em] text-slate-400 uppercase">
             <span className="font-bold text-[var(--co-accent)]">
-              // CODEORBIT CLOUD IDE ENGINE v2.4
+              // CODEARENA CLOUD IDE ENGINE v2.4
             </span>
             <span>FIRECRACKER_MICROVM · 17_TEMPLATES · DUAL_AI</span>
           </div>
@@ -721,7 +721,7 @@ export function LandingPage(): ReactElement {
       <footer className="mt-12 border-t border-[var(--co-border-strong)] bg-[var(--co-bg-surface)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 font-mono text-xs tracking-[0.12em] text-slate-300 uppercase">
           <span className="font-bold text-[var(--co-accent)]">&gt; ACCESS GRANTED_</span>
-          <span>CODEORBIT IDE // SHARP-EDGE CYBER WORKBENCH</span>
+          <span>CODEARENA IDE // SHARP-EDGE CYBER WORKBENCH</span>
         </div>
         <div className="co-hazard-stripe h-2.5 w-full" aria-hidden="true" />
       </footer>
@@ -761,7 +761,7 @@ export function LoginPage(): ReactElement {
   };
 
   return (
-    <AuthLayout title="Sign in to CodeOrbit" subtitle="Enter your account credentials to continue.">
+    <AuthLayout title="Sign in to CodeArena" subtitle="Enter your account credentials to continue.">
       <CookiesBlockedAlert />
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input

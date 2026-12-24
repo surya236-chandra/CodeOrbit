@@ -274,10 +274,10 @@ export class UsersService {
 
     const scheduledPurgeAt = new Date(now.getTime() + GRACE_MS);
     try {
-      const msg = `Your CodeOrbit account (${user.email}) has been scheduled for permanent deletion on ${scheduledPurgeAt.toISOString()}. All active sessions have been signed out.`;
+      const msg = `Your CodeArena account (${user.email}) has been scheduled for permanent deletion on ${scheduledPurgeAt.toISOString()}. All active sessions have been signed out.`;
       await this.deps.mailer.send({
         to: user.email,
-        subject: 'CodeOrbit — Account deletion scheduled (7-day grace window)',
+        subject: 'CodeArena — Account deletion scheduled (7-day grace window)',
         text: msg,
         html: `<p>${msg}</p>`
       });

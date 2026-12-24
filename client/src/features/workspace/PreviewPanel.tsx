@@ -339,7 +339,7 @@ export function PreviewPanel({
           {fullLiveUrl && isPortListening ? (
             <iframe
               key={`${fullLiveUrl}-${reloadNonce}`}
-              title="CodeOrbit Firecracker Dev Server Preview"
+              title="CodeArena Firecracker Dev Server Preview"
               src={fullLiveUrl}
               referrerPolicy="no-referrer"
               className="flex-1 bg-white"
@@ -426,7 +426,7 @@ export function PreviewPanel({
           <iframe
             ref={iframeRef}
             key={`${preview.token}-${reloadNonce}`}
-            title="CodeOrbit Isolated Preview"
+            title="CodeArena Isolated Preview"
             src={preview.previewUrl}
             sandbox="allow-scripts"
             referrerPolicy="no-referrer"

@@ -1,4 +1,4 @@
-# CodeOrbit IDE
+# CodeArena IDE
 
 **A production-engineered, cloud-native browser IDE & DSA platform built with Node.js 24, Express 4, MongoDB, Redis, Socket.IO, React 19, TypeScript, and Firecracker Linux microVMs.**
 
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Workspaces Monorepo
 
-CodeOrbit is organized as an npm workspaces monorepo ([`docs/01-architecture.md`](./docs/01-architecture.md)):
+CodeArena is organized as an npm workspaces monorepo ([`docs/01-architecture.md`](./docs/01-architecture.md)):
 
 | Workspace           | Package                       | Responsibility                                                                                                                                                                                                                                                                   |
 | ------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

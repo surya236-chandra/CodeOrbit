@@ -98,7 +98,7 @@ export function NotFoundPage(): ReactElement {
           The route you requested does not exist or you do not have access to view it.
         </p>
         <Link to="/" className="co-btn-primary mt-6 inline-flex items-center px-5 py-2.5 text-xs">
-          Back to CodeOrbit ↗
+          Back to CodeArena ↗
         </Link>
       </div>
     </div>

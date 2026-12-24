@@ -48,7 +48,7 @@ export function AuthLayout({
           <span className="co-brand-pill flex h-9 w-9 items-center justify-center">
             <Code2 className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="font-mono">CODEORBIT_</span>
+          <span className="font-mono">CODEARENA_</span>
         </Link>
         <ThemeSwitcher />
       </div>
@@ -101,7 +101,7 @@ export function AppLayout({
               <span className="co-brand-pill flex h-9 w-9 items-center justify-center">
                 <Code2 className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span>CODEORBIT_</span>
+              <span>CODEARENA_</span>
             </Link>
             <LiveSysClock />
           </div>
@@ -171,7 +171,7 @@ export function AppLayout({
       <footer className="mt-auto border-t border-[var(--co-border)] bg-[var(--co-bg-surface)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs tracking-[0.12em] text-slate-400 uppercase">
           <span className="font-bold text-[var(--co-accent)]">&gt; ACCESS GRANTED_</span>
-          <span>CODEORBIT IDE // FIRECRACKER CLOUD WORKBENCH</span>
+          <span>CODEARENA IDE // FIRECRACKER CLOUD WORKBENCH</span>
         </div>
       </footer>
     </div>

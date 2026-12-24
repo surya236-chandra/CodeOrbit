@@ -429,7 +429,7 @@ export function GitHubSyncModal({
               {!conn?.connected ? (
                 <p className="text-slate-400">
                   Connect your GitHub account above to browse and import repositories directly into
-                  CodeOrbit.
+                  CodeArena.
                 </p>
               ) : (
                 <>

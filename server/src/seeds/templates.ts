@@ -48,7 +48,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-react',
+              name: 'codearena-react',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -77,7 +77,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>CodeOrbit React App</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>CodeArena React App</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n'
       },
       {
         path: 'src/main.jsx',
@@ -87,7 +87,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'src/App.jsx',
         content:
-          'import React, { useState } from \'react\';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return (\n    <main className="app">\n      <h1>Hello CodeOrbit React</h1>\n      <p>Edit <code>src/App.jsx</code> and save to hot-reload live!</p>\n      <button onClick={() => setCount((c) => c + 1)}>Count is {count}</button>\n    </main>\n  );\n}\n'
+          'import React, { useState } from \'react\';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return (\n    <main className="app">\n      <h1>Hello CodeArena React</h1>\n      <p>Edit <code>src/App.jsx</code> and save to hot-reload live!</p>\n      <button onClick={() => setCount((c) => c + 1)}>Count is {count}</button>\n    </main>\n  );\n}\n'
       },
       {
         path: 'src/styles.css',
@@ -116,7 +116,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-react-ts',
+              name: 'codearena-react-ts',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -167,7 +167,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>CodeOrbit React TS</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>CodeArena React TS</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n'
       },
       {
         path: 'src/main.tsx',
@@ -177,7 +177,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'src/App.tsx',
         content:
-          "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState<number>(0);\n  return (\n    <main style={{ fontFamily: 'system-ui', padding: '2rem', background: '#0b1120', color: '#f8fafc', minHeight: '100vh' }}>\n      <h1>React + TypeScript on CodeOrbit</h1>\n      <p>Install packages from the Packages sidebar or run any command in Terminal.</p>\n      <button\n        type=\"button\"\n        onClick={() => setCount((c) => c + 1)}\n        style={{ padding: '0.5rem 1rem', borderRadius: 8, border: 0, background: '#38bdf8', color: '#020617', fontWeight: 600, cursor: 'pointer' }}\n      >\n        Clicks: {count}\n      </button>\n    </main>\n  );\n}\n"
+          "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState<number>(0);\n  return (\n    <main style={{ fontFamily: 'system-ui', padding: '2rem', background: '#0b1120', color: '#f8fafc', minHeight: '100vh' }}>\n      <h1>React + TypeScript on CodeArena</h1>\n      <p>Install packages from the Packages sidebar or run any command in Terminal.</p>\n      <button\n        type=\"button\"\n        onClick={() => setCount((c) => c + 1)}\n        style={{ padding: '0.5rem 1rem', borderRadius: 8, border: 0, background: '#38bdf8', color: '#020617', fontWeight: 600, cursor: 'pointer' }}\n      >\n        Clicks: {count}\n      </button>\n    </main>\n  );\n}\n"
       }
     ]
   },
@@ -201,7 +201,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-nextjs',
+              name: 'codearena-nextjs',
               private: true,
               version: '0.1.0',
               scripts: {
@@ -264,7 +264,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'app/page.tsx',
         content:
-          "export default function HomePage() {\n  return (\n    <main style={{ maxWidth: 720, margin: '4rem auto', padding: '2rem' }}>\n      <h1>Next.js App Router on CodeOrbit</h1>\n      <p>Edit <code>app/page.tsx</code> or add API routes under <code>app/api/</code>.</p>\n    </main>\n  );\n}\n"
+          "export default function HomePage() {\n  return (\n    <main style={{ maxWidth: 720, margin: '4rem auto', padding: '2rem' }}>\n      <h1>Next.js App Router on CodeArena</h1>\n      <p>Edit <code>app/page.tsx</code> or add API routes under <code>app/api/</code>.</p>\n    </main>\n  );\n}\n"
       }
     ]
   },
@@ -288,7 +288,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-vue',
+              name: 'codearena-vue',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -316,7 +316,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <title>CodeOrbit Vue 3</title>\n  </head>\n  <body>\n    <div id="app"></div>\n    <script type="module" src="/src/main.js"></script>\n  </body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <title>CodeArena Vue 3</title>\n  </head>\n  <body>\n    <div id="app"></div>\n    <script type="module" src="/src/main.js"></script>\n  </body>\n</html>\n'
       },
       {
         path: 'src/main.js',
@@ -326,7 +326,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'src/App.vue',
         content:
-          '<script setup>\nimport { ref } from "vue";\nconst count = ref(0);\n</script>\n\n<template>\n  <main style="font-family: system-ui; padding: 2rem; background: #0b1120; color: #f8fafc; min-height: 100vh;">\n    <h1>Vue 3 + Vite on CodeOrbit</h1>\n    <button @click="count++" style="padding: 0.5rem 1rem; border-radius: 8px; border: 0; background: #42b883; color: #020617; font-weight: 600; cursor: pointer;">\n      Clicked {{ count }} times\n    </button>\n  </main>\n</template>\n'
+          '<script setup>\nimport { ref } from "vue";\nconst count = ref(0);\n</script>\n\n<template>\n  <main style="font-family: system-ui; padding: 2rem; background: #0b1120; color: #f8fafc; min-height: 100vh;">\n    <h1>Vue 3 + Vite on CodeArena</h1>\n    <button @click="count++" style="padding: 0.5rem 1rem; border-radius: 8px; border: 0; background: #42b883; color: #020617; font-weight: 600; cursor: pointer;">\n      Clicked {{ count }} times\n    </button>\n  </main>\n</template>\n'
       }
     ]
   },
@@ -350,7 +350,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-svelte',
+              name: 'codearena-svelte',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -376,7 +376,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n  <head><meta charset="UTF-8" /><title>CodeOrbit Svelte 5</title></head>\n  <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n  <head><meta charset="UTF-8" /><title>CodeArena Svelte 5</title></head>\n  <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n'
       },
       {
         path: 'src/main.js',
@@ -386,7 +386,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'src/App.svelte',
         content:
-          '<script>\n  let count = $state(0);\n</script>\n\n<main style="font-family: system-ui; padding: 2rem; background: #0b1120; color: #f8fafc; min-height: 100vh;">\n  <h1>Svelte 5 on CodeOrbit</h1>\n  <button onclick={() => count++} style="padding: 0.5rem 1rem; border-radius: 8px; border: 0; background: #ff3e00; color: white; font-weight: 600; cursor: pointer;">\n    Count: {count}\n  </button>\n</main>\n'
+          '<script>\n  let count = $state(0);\n</script>\n\n<main style="font-family: system-ui; padding: 2rem; background: #0b1120; color: #f8fafc; min-height: 100vh;">\n  <h1>Svelte 5 on CodeArena</h1>\n  <button onclick={() => count++} style="padding: 0.5rem 1rem; border-radius: 8px; border: 0; background: #ff3e00; color: white; font-weight: 600; cursor: pointer;">\n    Count: {count}\n  </button>\n</main>\n'
       }
     ]
   },
@@ -405,7 +405,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>CodeOrbit Web Starter</title>\n  <link rel="stylesheet" href="styles.css" />\n</head>\n<body>\n  <main class="card">\n    <span class="pill">CodeOrbit Preview</span>\n    <h1>Build Modern Web UIs</h1>\n    <p>Edit <code>index.html</code>, <code>styles.css</code>, or <code>app.js</code> and click Reload in Preview.</p>\n    <button id="counterBtn">Clicks: 0</button>\n  </main>\n  <script src="app.js"></script>\n</body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>CodeArena Web Starter</title>\n  <link rel="stylesheet" href="styles.css" />\n</head>\n<body>\n  <main class="card">\n    <span class="pill">CodeArena Preview</span>\n    <h1>Build Modern Web UIs</h1>\n    <p>Edit <code>index.html</code>, <code>styles.css</code>, or <code>app.js</code> and click Reload in Preview.</p>\n    <button id="counterBtn">Clicks: 0</button>\n  </main>\n  <script src="app.js"></script>\n</body>\n</html>\n'
       },
       {
         path: 'styles.css',
@@ -441,7 +441,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-express-api',
+              name: 'codearena-express-api',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -460,7 +460,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'server.js',
         content:
-          "import express from 'express';\n\nconst app = express();\napp.use(express.json());\n\napp.get('/', (_req, res) => {\n  res.json({ ok: true, message: 'Hello from CodeOrbit Express API!' });\n});\n\napp.get('/api/health', (_req, res) => {\n  res.json({ status: 'healthy', runtime: process.version });\n});\n\nconst port = Number(process.env.PORT || 3000);\napp.listen(port, '0.0.0.0', () => {\n  console.log(`Express API listening on http://0.0.0.0:${port}`);\n});\n"
+          "import express from 'express';\n\nconst app = express();\napp.use(express.json());\n\napp.get('/', (_req, res) => {\n  res.json({ ok: true, message: 'Hello from CodeArena Express API!' });\n});\n\napp.get('/api/health', (_req, res) => {\n  res.json({ status: 'healthy', runtime: process.version });\n});\n\nconst port = Number(process.env.PORT || 3000);\napp.listen(port, '0.0.0.0', () => {\n  console.log(`Express API listening on http://0.0.0.0:${port}`);\n});\n"
       }
     ]
   },
@@ -484,7 +484,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-ts-api',
+              name: 'codearena-ts-api',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -508,7 +508,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'src/server.ts',
         content:
-          "import express from 'express';\nimport { z } from 'zod';\n\nconst app = express();\napp.use(express.json());\n\nconst echoSchema = z.object({ message: z.string().min(1) });\n\napp.get('/', (_req, res) => {\n  res.json({ ok: true, service: 'codeorbit-ts-api' });\n});\n\napp.post('/api/echo', (req, res) => {\n  const parsed = echoSchema.safeParse(req.body);\n  if (!parsed.success) {\n    res.status(400).json({ ok: false, error: parsed.error.issues });\n    return;\n  }\n  res.json({ ok: true, echo: parsed.data.message });\n});\n\nconst port = Number(process.env.PORT || 3000);\napp.listen(port, '0.0.0.0', () => {\n  console.log(`TS API ready on http://0.0.0.0:${port}`);\n});\n"
+          "import express from 'express';\nimport { z } from 'zod';\n\nconst app = express();\napp.use(express.json());\n\nconst echoSchema = z.object({ message: z.string().min(1) });\n\napp.get('/', (_req, res) => {\n  res.json({ ok: true, service: 'codearena-ts-api' });\n});\n\napp.post('/api/echo', (req, res) => {\n  const parsed = echoSchema.safeParse(req.body);\n  if (!parsed.success) {\n    res.status(400).json({ ok: false, error: parsed.error.issues });\n    return;\n  }\n  res.json({ ok: true, echo: parsed.data.message });\n});\n\nconst port = Number(process.env.PORT || 3000);\napp.listen(port, '0.0.0.0', () => {\n  console.log(`TS API ready on http://0.0.0.0:${port}`);\n});\n"
       }
     ]
   },
@@ -534,7 +534,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'main.py',
         content:
-          'from fastapi import FastAPI\n\napp = FastAPI(title="CodeOrbit FastAPI")\n\n\n@app.get("/")\ndef read_root():\n    return {"ok": True, "message": "Hello from CodeOrbit FastAPI!", "docs": "/docs"}\n'
+          'from fastapi import FastAPI\n\napp = FastAPI(title="CodeArena FastAPI")\n\n\n@app.get("/")\ndef read_root():\n    return {"ok": True, "message": "Hello from CodeArena FastAPI!", "docs": "/docs"}\n'
       },
       {
         path: 'README.md',
@@ -565,7 +565,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'app.py',
         content:
-          'from flask import Flask, jsonify\n\napp = Flask(__name__)\n\n\n@app.route("/")\ndef index():\n    return jsonify(ok=True, message="Hello from CodeOrbit Flask!")\n\n\nif __name__ == "__main__":\n    app.run(host="0.0.0.0", port=8000, debug=True)\n'
+          'from flask import Flask, jsonify\n\napp = Flask(__name__)\n\n\n@app.route("/")\ndef index():\n    return jsonify(ok=True, message="Hello from CodeArena Flask!")\n\n\nif __name__ == "__main__":\n    app.run(host="0.0.0.0", port=8000, debug=True)\n'
       }
     ]
   },
@@ -591,7 +591,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
         content:
           JSON.stringify(
             {
-              name: 'codeorbit-fullstack',
+              name: 'codearena-fullstack',
               private: true,
               version: '0.1.0',
               type: 'module',
@@ -622,7 +622,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n  <head><meta charset="UTF-8" /><title>CodeOrbit Fullstack</title></head>\n  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n  <head><meta charset="UTF-8" /><title>CodeArena Fullstack</title></head>\n  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>\n'
       },
       {
         path: 'src/main.jsx',
@@ -657,7 +657,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
     files: [
       {
         path: 'index.js',
-        content: "console.log('Hello from CodeOrbit!');\n"
+        content: "console.log('Hello from CodeArena!');\n"
       }
     ]
   },
@@ -675,7 +675,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
     files: [
       {
         path: 'src/index.js',
-        content: "import { greet } from './greet.js';\n\nconsole.log(greet('CodeOrbit'));\n"
+        content: "import { greet } from './greet.js';\n\nconsole.log(greet('CodeArena'));\n"
       },
       {
         path: 'src/greet.js',
@@ -683,7 +683,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       },
       {
         path: 'README.md',
-        content: '# Node.js Starter\n\nRun `src/index.js` in CodeOrbit.\n'
+        content: '# Node.js Starter\n\nRun `src/index.js` in CodeArena.\n'
       }
     ]
   },
@@ -702,7 +702,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'main.py',
         content:
-          'def solve():\n    print("Hello from CodeOrbit Python!")\n\nif __name__ == "__main__":\n    solve()\n'
+          'def solve():\n    print("Hello from CodeArena Python!")\n\nif __name__ == "__main__":\n    solve()\n'
       }
     ]
   },
@@ -721,7 +721,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'Main.java',
         content:
-          'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello from CodeOrbit Java!");\n    }\n}\n'
+          'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello from CodeArena Java!");\n    }\n}\n'
       }
     ]
   },
@@ -740,7 +740,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'main.cpp',
         content:
-          '#include <iostream>\n\nint main() {\n    std::cout << "Hello from CodeOrbit C++!" << std::endl;\n    return 0;\n}\n'
+          '#include <iostream>\n\nint main() {\n    std::cout << "Hello from CodeArena C++!" << std::endl;\n    return 0;\n}\n'
       }
     ]
   },
@@ -759,7 +759,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
       {
         path: 'index.html',
         content:
-          '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <title>CodeOrbit Web</title>\n  <link rel="stylesheet" href="styles.css" />\n</head>\n<body>\n  <h1>Hello CodeOrbit</h1>\n  <script src="app.js"></script>\n</body>\n</html>\n'
+          '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <title>CodeArena Web</title>\n  <link rel="stylesheet" href="styles.css" />\n</head>\n<body>\n  <h1>Hello CodeArena</h1>\n  <script src="app.js"></script>\n</body>\n</html>\n'
       },
       {
         path: 'styles.css',
