@@ -88,4 +88,25 @@ describe('Phase 10.1 Developer Theme Engine & Language Badges', () => {
     }
     expect(violations).toEqual([]);
   });
+
+  it('TC-P12-01 enforces responsive viewport guards, mobile nav drawer, and mobile IDE/DSA switchers', () => {
+    const srcRoot = path.resolve(__dirname, '../..');
+    const tokensCss = fs.readFileSync(path.join(srcRoot, 'styles/tokens.css'), 'utf8');
+    const layoutsTsx = fs.readFileSync(path.join(srcRoot, 'shared-ui/Layouts.tsx'), 'utf8');
+    const workspaceTsx = fs.readFileSync(
+      path.join(srcRoot, 'features/workspace/WorkspacePage.tsx'),
+      'utf8'
+    );
+    const problemTsx = fs.readFileSync(
+      path.join(srcRoot, 'features/practice/ProblemWorkspacePage.tsx'),
+      'utf8'
+    );
+
+    expect(tokensCss).toContain('overflow-x: clip;');
+    expect(tokensCss).toContain('100dvh');
+    expect(layoutsTsx).toContain('Mobile navigation');
+    expect(layoutsTsx).toContain('h-[100dvh]');
+    expect(workspaceTsx).toContain('Mobile workspace navigation');
+    expect(problemTsx).toContain('Workspace view switcher');
+  });
 });

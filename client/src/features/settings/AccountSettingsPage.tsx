@@ -126,13 +126,16 @@ export default function AccountSettingsPage(): ReactElement {
       onLogout={() => logoutMutation.mutate(false)}
     >
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
           <span className="co-section-tag">/01 USER_CONFIGURATION</span>
-          <h1 className="co-font-display mt-1 flex items-center gap-2.5 text-3xl font-bold uppercase tracking-tight text-white">
-            <Settings className="h-6 w-6 text-[var(--co-accent)]" aria-hidden="true" />
+          <h1 className="co-font-display mt-1 flex items-center gap-2.5 text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+            <Settings
+              className="h-5 w-5 shrink-0 text-[var(--co-accent)] sm:h-6 sm:w-6"
+              aria-hidden="true"
+            />
             <span>Account &amp; Privacy Settings</span>
           </h1>
-          <p className="mt-1.5 font-mono text-sm text-slate-300">
+          <p className="mt-1.5 font-mono text-xs text-slate-300 sm:text-sm">
             Manage profile, IANA timezone, color theme, editor preferences, GDPR export, and account
             deletion.
           </p>
@@ -269,7 +272,7 @@ export default function AccountSettingsPage(): ReactElement {
                     <option value="off">Off</option>
                   </select>
                 </label>
-                <label className="flex items-center gap-2 pt-6 text-slate-300">
+                <label className="flex items-center gap-2 pt-2 text-slate-300 sm:pt-6">
                   <input
                     type="checkbox"
                     checked={minimap}

@@ -126,12 +126,12 @@ export default function ExtensionsPage(): ReactElement {
   return (
     <AppLayout userName={user?.name} onLogout={() => logoutMutation.mutate(false)}>
       <div className="space-y-6">
-        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
           <span className="co-section-tag">/01 MODULAR_EXTENSIONS</span>
-          <h1 className="co-font-display mt-1 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+          <h1 className="co-font-display mt-1 text-2xl font-bold uppercase tracking-tight text-white sm:text-4xl">
             Declarative Extensions
           </h1>
-          <p className="mt-1.5 font-mono text-sm text-slate-300">
+          <p className="mt-1.5 font-mono text-xs text-slate-300 sm:text-sm">
             Safe v1 declarative extensions (snippets, themes, keybindings, settings — strictly zero
             arbitrary JS execution per ADR-007).
           </p>
@@ -149,7 +149,7 @@ export default function ExtensionsPage(): ReactElement {
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Marketplace Catalog */}
-          <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5 lg:col-span-2">
+          <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5 lg:col-span-2">
             <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-sm font-bold uppercase tracking-wider text-white">
               <Puzzle className="h-5 w-5 text-[var(--co-accent)]" aria-hidden="true" />
               <span>/02 Available Extensions</span>
@@ -250,7 +250,7 @@ export default function ExtensionsPage(): ReactElement {
           </section>
 
           {/* Declarative Manifest Builder */}
-          <aside className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+          <aside className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5">
             <span className="co-section-tag">/03 MANIFEST_LAB</span>
             <h2 className="mt-1 font-mono text-sm font-bold uppercase text-white">
               Manifest Builder (v1.0)

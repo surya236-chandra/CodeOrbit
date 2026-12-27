@@ -165,10 +165,17 @@ export default function WorkspacePage(): ReactElement {
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  const [isCompactDesktop, setIsCompactDesktop] = useState<boolean>(
+    typeof window !== 'undefined' ? window.innerWidth < 1280 : false
+  );
   const [siblingTabNotice, setSiblingTabNotice] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>('files');
-  const [runPanelCollapsed, setRunPanelCollapsed] = useState(false);
+  const [runPanelCollapsed, setRunPanelCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [showPreview, setShowPreview] = useState(false);
   const [showGitHubModal, setShowGitHubModal] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(false);
@@ -329,11 +336,12 @@ export default function WorkspacePage(): ReactElement {
     enabled: Boolean(projectId && workspace.activeTabId)
   });
 
-  // Viewport clamping & mobile detection (EC-086, EC-090)
+  // Viewport clamping & mobile/tablet detection (EC-086, EC-090)
   useEffect(() => {
     const applyClamp = () => {
       const w = window.innerWidth;
       setIsMobileViewport(w < 768);
+      setIsCompactDesktop(w < 1280);
       const savedWidth = Number(safeStorageGet('codeorbit:explorerWidth') ?? '250');
       dispatch(
         setExplorerWidth(clampExplorerWidth(Number.isFinite(savedWidth) ? savedWidth : 250, w))
@@ -727,7 +735,52 @@ export default function WorkspacePage(): ReactElement {
     } else {
       setSidebarMode(mode);
       setSidebarOpen(true);
+      if (isMobileViewport) {
+        setShowPreview(false);
+        setShowAiPanel(false);
+        setShowTerminal(false);
+      }
     }
+  };
+
+  const togglePreviewPanel = () => {
+    setShowPreview((prev) => {
+      const next = !prev;
+      if (next) {
+        if (isCompactDesktop) setShowAiPanel(false);
+        if (isMobileViewport) {
+          setSidebarOpen(false);
+          setShowTerminal(false);
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleAiPanel = () => {
+    setShowAiPanel((prev) => {
+      const next = !prev;
+      if (next) {
+        if (isCompactDesktop) setShowPreview(false);
+        if (isMobileViewport) {
+          setSidebarOpen(false);
+          setShowTerminal(false);
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleTerminalPanel = () => {
+    setShowTerminal((prev) => {
+      const next = !prev;
+      if (next && isMobileViewport) {
+        setSidebarOpen(false);
+        setShowPreview(false);
+        setShowAiPanel(false);
+      }
+      return next;
+    });
   };
 
   if (projectQuery.isLoading || filesQuery.isLoading) {
@@ -874,31 +927,41 @@ export default function WorkspacePage(): ReactElement {
     <WorkspaceLayout>
       <div className="flex h-full flex-col">
         {/* Top IDE Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3.5 py-2 font-mono text-xs">
-          <div className="flex items-center gap-2.5">
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-1.5 border border-transparent px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Dashboard</span>
-            </Link>
-            <button
-              type="button"
-              aria-label="Toggle sidebar"
-              title="Toggle Sidebar (Ctrl+B)"
-              onClick={() => setSidebarOpen((v) => !v)}
-              className="border border-transparent p-1.5 text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
-            >
-              <PanelLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="text-sm font-bold uppercase tracking-wide text-white">
-              {project.name}
-            </span>
-            <LanguageBadge language={activeLang} customLabel={formatLanguageLabel(activeLang)} />
+        <header className="flex flex-col gap-1.5 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2.5 py-2 font-mono text-xs md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-2 md:px-3.5">
+          <div className="flex min-w-0 items-center justify-between gap-2 md:justify-start md:gap-2.5">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+              <Link
+                to="/dashboard"
+                aria-label="Back to Dashboard"
+                className="inline-flex shrink-0 items-center gap-1.5 border border-transparent px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)] sm:px-2.5"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Dashboard</span>
+              </Link>
+              <button
+                type="button"
+                aria-label="Toggle sidebar"
+                title="Toggle Sidebar (Ctrl+B)"
+                onClick={() =>
+                  sidebarOpen ? setSidebarOpen(false) : openActivitySidebar(sidebarMode)
+                }
+                className="shrink-0 border border-transparent p-1.5 text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
+              >
+                <PanelLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="max-w-[130px] truncate text-xs font-bold uppercase tracking-wide text-white sm:max-w-[200px] sm:text-sm md:max-w-none">
+                {project.name}
+              </span>
+              <span className="hidden sm:inline-flex">
+                <LanguageBadge
+                  language={activeLang}
+                  customLabel={formatLanguageLabel(activeLang)}
+                />
+              </span>
+            </div>
             <span
               role="status"
-              className={`border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
+              className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:px-2.5 sm:text-xs ${
                 activeStatus === 'offline' || !isOnline
                   ? 'border-amber-500/60 bg-amber-950/60 text-amber-300'
                   : activeStatus === 'conflict' || activeStatus === 'error'
@@ -912,25 +975,25 @@ export default function WorkspacePage(): ReactElement {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="co-no-scrollbar flex items-center gap-1 overflow-x-auto md:flex-wrap md:gap-1.5 md:overflow-visible">
             {activeFile ? (
               <>
                 <Button
                   variant="ghost"
-                  className="px-2.5 py-1.5 text-xs"
+                  className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
                   onClick={() => void flushSaveFile(activeFile.id, activeContent)}
                   title="Save (Ctrl+S)"
                 >
-                  <Save className="h-4 w-4" aria-hidden="true" />
+                  <Save className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
                   <span>Save</span>
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2.5 py-1.5 text-xs"
+                  className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
                   onClick={handleFormatDocument}
                   title="Format Document"
                 >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <Sparkles className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
                   <span>Format</span>
                 </Button>
               </>
@@ -938,7 +1001,7 @@ export default function WorkspacePage(): ReactElement {
             {!isMobileViewport && activeFile ? (
               <Button
                 variant="ghost"
-                className="px-2.5 py-1.5 text-xs"
+                className="shrink-0 px-2.5 py-1.5 text-xs"
                 onClick={() => dispatch(setSplitTab(workspace.splitTabId ? null : activeFile.id))}
               >
                 <Columns2 className="h-4 w-4" aria-hidden="true" />
@@ -947,62 +1010,63 @@ export default function WorkspacePage(): ReactElement {
             ) : null}
             <Button
               variant={sidebarOpen && sidebarMode === 'docs' ? 'secondary' : 'ghost'}
-              className="px-2.5 py-1.5 text-xs"
+              className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
               onClick={() => openActivitySidebar('docs')}
               title="Open Official Documentation for this stack"
             >
-              <BookOpen className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
+              <BookOpen
+                className="h-3.5 w-3.5 text-[var(--co-accent)] md:h-4 md:w-4"
+                aria-hidden="true"
+              />
               <span>Docs</span>
             </Button>
             <Button
               variant={showPreview ? 'secondary' : 'ghost'}
-              className="px-2.5 py-1.5 text-xs"
-              onClick={() => setShowPreview((p) => !p)}
+              className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
+              onClick={togglePreviewPanel}
             >
-              <Eye className="h-4 w-4" aria-hidden="true" />
+              <Eye className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
               <span>Preview</span>
             </Button>
             <Button
               variant="ghost"
-              className="px-2.5 py-1.5 text-xs"
+              className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
               onClick={() => setShowGitHubModal(true)}
             >
-              <GitBranch className="h-4 w-4" aria-hidden="true" />
+              <GitBranch className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
               <span>GitHub</span>
             </Button>
             <Button
               variant={showAiPanel ? 'secondary' : 'ghost'}
-              className="px-2.5 py-1.5 text-xs"
-              onClick={() => setShowAiPanel((p) => !p)}
+              className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
+              onClick={toggleAiPanel}
             >
-              <Bot className="h-4 w-4" aria-hidden="true" />
+              <Bot className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
               <span>AI</span>
             </Button>
-            {!isMobileViewport ? (
-              <Button
-                variant={showTerminal ? 'secondary' : 'ghost'}
-                className="px-2.5 py-1.5 text-xs"
-                onClick={() => setShowTerminal((p) => !p)}
-                title="Toggle Terminal (Ctrl+`)"
-              >
-                <TerminalSquare className="h-4 w-4" aria-hidden="true" />
-                <span>Terminal</span>
-              </Button>
-            ) : null}
+            <Button
+              variant={showTerminal ? 'secondary' : 'ghost'}
+              className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
+              onClick={toggleTerminalPanel}
+              title="Toggle Terminal (Ctrl+`)"
+            >
+              <TerminalSquare className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
+              <span>Terminal</span>
+            </Button>
             <Button
               variant="ghost"
-              className="px-2.5 py-1.5 text-xs"
+              className="shrink-0 px-2 py-1 text-xs md:px-2.5 md:py-1.5"
               onClick={() => dispatch(setCommandPaletteOpen(true))}
               title="Command Palette & Quick Open (Ctrl+K / Ctrl+P)"
             >
-              <Command className="h-4 w-4" aria-hidden="true" />
-              <span>Ctrl+K</span>
+              <Command className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Ctrl+K</span>
             </Button>
             <a
               href={getProjectExportUrl(project.id)}
-              className="inline-flex items-center gap-1.5 border border-transparent px-2.5 py-1.5 text-xs font-semibold uppercase text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white"
+              className="inline-flex shrink-0 items-center gap-1.5 border border-transparent px-2 py-1 text-xs font-semibold uppercase text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white md:px-2.5 md:py-1.5"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 md:h-4 md:w-4" aria-hidden="true" />
               <span>ZIP</span>
             </a>
           </div>
@@ -1091,7 +1155,7 @@ export default function WorkspacePage(): ReactElement {
                   type="button"
                   title="Toggle Live Preview"
                   aria-label="Toggle Live Preview"
-                  onClick={() => setShowPreview((v) => !v)}
+                  onClick={togglePreviewPanel}
                   className={`flex h-10 w-10 items-center justify-center border ${
                     showPreview
                       ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
@@ -1104,7 +1168,7 @@ export default function WorkspacePage(): ReactElement {
                   type="button"
                   title="Toggle AI Assistant"
                   aria-label="Toggle AI Assistant"
-                  onClick={() => setShowAiPanel((v) => !v)}
+                  onClick={toggleAiPanel}
                   className={`flex h-10 w-10 items-center justify-center border ${
                     showAiPanel
                       ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
@@ -1117,7 +1181,7 @@ export default function WorkspacePage(): ReactElement {
                   type="button"
                   title="Toggle Live Terminal (Ctrl+`)"
                   aria-label="Toggle Terminal"
-                  onClick={() => setShowTerminal((v) => !v)}
+                  onClick={toggleTerminalPanel}
                   className={`flex h-10 w-10 items-center justify-center border ${
                     showTerminal
                       ? 'border-[var(--co-accent)]/50 bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
@@ -1130,63 +1194,125 @@ export default function WorkspacePage(): ReactElement {
             </nav>
           ) : null}
 
-          {/* Left Sidebar (Explorer / Search / Packages / History) */}
+          {/* Left Sidebar (Desktop docked panel / Mobile slide-over drawer) */}
           {sidebarOpen ? (
             <div
-              style={{ width: isMobileViewport ? '100%' : `${workspace.explorerWidth}px` }}
-              className={isMobileViewport && activeFile ? 'hidden' : 'h-full shrink-0'}
+              className={
+                isMobileViewport ? 'fixed inset-0 z-40 flex bg-black/75' : 'h-full shrink-0'
+              }
+              style={isMobileViewport ? undefined : { width: `${workspace.explorerWidth}px` }}
+              onClick={isMobileViewport ? () => setSidebarOpen(false) : undefined}
             >
-              {sidebarMode === 'packages' ? (
-                <ErrorBoundary label="Packages Manager">
-                  <PackagesPanel
-                    projectId={project.id}
-                    files={files}
-                    activeSession={activeTerminalSession}
-                    onSessionReady={(s) => setActiveTerminalSession(s)}
-                  />
-                </ErrorBoundary>
-              ) : sidebarMode === 'docs' ? (
-                <ErrorBoundary label="Official Docs">
-                  <WorkspaceDocsPanel
-                    projectLanguage={project.language}
-                    template={project.template}
-                    activeFilePath={activeFile?.path ?? null}
-                    files={files}
-                  />
-                </ErrorBoundary>
-              ) : sidebarMode === 'extensions' ? (
-                <ErrorBoundary label="Extensions">
-                  <WorkspaceExtensionsPanel
-                    catalog={extensionsCatalog}
-                    runtime={extRuntime}
-                    activeLanguage={activeLang}
-                    activeExtThemeSlug={activeExtTheme?.extensionSlug ?? null}
-                    onSelectExtTheme={selectExtTheme}
-                    onInsertSnippet={handleInsertExtensionSnippet}
-                    onRunCommand={handleRunExtensionCommand}
-                  />
-                </ErrorBoundary>
-              ) : (
-                <ErrorBoundary label="File Explorer">
-                  <FileExplorer
-                    files={files}
-                    activeFileId={workspace.activeTabId}
-                    dirtyMap={workspace.dirtyByFileId}
-                    revisions={revisionsQuery.data?.revisions ?? []}
-                    searchMatches={searchMatches}
-                    activeTab={sidebarMode}
-                    onTabChange={(t) => setSidebarMode(t)}
-                    onSelectFile={(id) => dispatch(openTab(id))}
-                    onCreateFile={(p) => createFileMutation.mutate(p)}
-                    onRenameFile={(id, p) => renameFileMutation.mutate({ fileId: id, newPath: p })}
-                    onDeleteFile={(id) => deleteFileMutation.mutate(id)}
-                    onRestoreRevision={(fileId, revisionId) =>
-                      restoreRevisionMutation.mutate({ fileId, revisionId })
-                    }
-                    onSearch={(q, regex) => void handleSearch(q, regex)}
-                  />
-                </ErrorBoundary>
-              )}
+              <div
+                className={
+                  isMobileViewport
+                    ? 'flex h-full w-[min(21rem,90vw)] flex-col border-r border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] shadow-2xl'
+                    : 'h-full w-full'
+                }
+                onClick={isMobileViewport ? (e) => e.stopPropagation() : undefined}
+              >
+                {isMobileViewport ? (
+                  <div className="flex items-center justify-between gap-1 border-b border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-2 font-mono text-[11px]">
+                    <div className="co-no-scrollbar flex items-center gap-1 overflow-x-auto">
+                      {(
+                        [
+                          ['files', 'Files'],
+                          ['search', 'Search'],
+                          ['packages', 'Pkgs'],
+                          ['extensions', 'Ext'],
+                          ['docs', 'Docs'],
+                          ['revisions', 'Hist']
+                        ] as const
+                      ).map(([mode, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setSidebarMode(mode)}
+                          className={`shrink-0 border px-2 py-1 font-bold uppercase ${
+                            sidebarMode === mode
+                              ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
+                              : 'border-[var(--co-border)] text-slate-300'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close sidebar drawer"
+                      onClick={() => setSidebarOpen(false)}
+                      className="shrink-0 border border-[var(--co-border-strong)] p-1 text-slate-300 hover:border-[var(--co-accent)] hover:text-white"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  {sidebarMode === 'packages' ? (
+                    <ErrorBoundary label="Packages Manager">
+                      <PackagesPanel
+                        projectId={project.id}
+                        files={files}
+                        activeSession={activeTerminalSession}
+                        onSessionReady={(s) => setActiveTerminalSession(s)}
+                      />
+                    </ErrorBoundary>
+                  ) : sidebarMode === 'docs' ? (
+                    <ErrorBoundary label="Official Docs">
+                      <WorkspaceDocsPanel
+                        projectLanguage={project.language}
+                        template={project.template}
+                        activeFilePath={activeFile?.path ?? null}
+                        files={files}
+                      />
+                    </ErrorBoundary>
+                  ) : sidebarMode === 'extensions' ? (
+                    <ErrorBoundary label="Extensions">
+                      <WorkspaceExtensionsPanel
+                        catalog={extensionsCatalog}
+                        runtime={extRuntime}
+                        activeLanguage={activeLang}
+                        activeExtThemeSlug={activeExtTheme?.extensionSlug ?? null}
+                        onSelectExtTheme={selectExtTheme}
+                        onInsertSnippet={(s) => {
+                          handleInsertExtensionSnippet(s);
+                          if (isMobileViewport) setSidebarOpen(false);
+                        }}
+                        onRunCommand={(c) => {
+                          handleRunExtensionCommand(c);
+                          if (isMobileViewport) setSidebarOpen(false);
+                        }}
+                      />
+                    </ErrorBoundary>
+                  ) : (
+                    <ErrorBoundary label="File Explorer">
+                      <FileExplorer
+                        files={files}
+                        activeFileId={workspace.activeTabId}
+                        dirtyMap={workspace.dirtyByFileId}
+                        revisions={revisionsQuery.data?.revisions ?? []}
+                        searchMatches={searchMatches}
+                        activeTab={sidebarMode}
+                        onTabChange={(t) => setSidebarMode(t)}
+                        onSelectFile={(id) => {
+                          dispatch(openTab(id));
+                          if (isMobileViewport) setSidebarOpen(false);
+                        }}
+                        onCreateFile={(p) => createFileMutation.mutate(p)}
+                        onRenameFile={(id, p) =>
+                          renameFileMutation.mutate({ fileId: id, newPath: p })
+                        }
+                        onDeleteFile={(id) => deleteFileMutation.mutate(id)}
+                        onRestoreRevision={(fileId, revisionId) =>
+                          restoreRevisionMutation.mutate({ fileId, revisionId })
+                        }
+                        onSearch={(q, regex) => void handleSearch(q, regex)}
+                      />
+                    </ErrorBoundary>
+                  )}
+                </div>
+              </div>
             </div>
           ) : null}
 
@@ -1335,8 +1461,16 @@ export default function WorkspacePage(): ReactElement {
                 collapsed={runPanelCollapsed}
                 onToggleCollapse={() => setRunPanelCollapsed((prev) => !prev)}
                 onOpenLivePreview={() => {
-                  setShowPreview(true);
-                  setShowTerminal(true);
+                  if (isMobileViewport) {
+                    setSidebarOpen(false);
+                    setShowAiPanel(false);
+                    setShowTerminal(false);
+                    setShowPreview(true);
+                  } else {
+                    if (isCompactDesktop) setShowAiPanel(false);
+                    setShowPreview(true);
+                    setShowTerminal(true);
+                  }
                 }}
                 onBeforeRun={async () => {
                   if (activeFile && activeFile.id in workspace.dirtyByFileId) {
@@ -1362,38 +1496,137 @@ export default function WorkspacePage(): ReactElement {
             ) : null}
           </div>
 
-          {!isMobileViewport && showPreview ? (
-            <ErrorBoundary label="Live Preview">
-              <PreviewPanel
-                projectId={project.id}
-                files={files}
-                activeSession={activeTerminalSession}
-                defaultPort={inferDefaultPort(project.template)}
-                onSessionReady={(s) => setActiveTerminalSession(s)}
-                onClose={() => setShowPreview(false)}
-              />
-            </ErrorBoundary>
+          {/* Mobile Full-Sheet Overlays for Terminal / Live Preview / AI */}
+          {isMobileViewport && showTerminal ? (
+            <div className="fixed inset-x-0 top-0 bottom-12 z-30 flex flex-col bg-[var(--co-bg-canvas)]">
+              <ErrorBoundary label="Workspace Terminal">
+                <TerminalPanel
+                  projectId={project.id}
+                  files={files}
+                  externalSession={activeTerminalSession}
+                  onSessionChange={(s) => setActiveTerminalSession(s)}
+                  onClose={() => setShowTerminal(false)}
+                />
+              </ErrorBoundary>
+            </div>
           ) : null}
 
-          {!isMobileViewport && showAiPanel ? (
-            <ErrorBoundary label="AI Assistant">
-              <AiAssistantPanel
-                projectId={project.id}
-                activeFile={
-                  activeFile
-                    ? { path: activeFile.path, content: activeContent, version: activeFile.version }
-                    : null
-                }
-                onClose={() => setShowAiPanel(false)}
-              />
-            </ErrorBoundary>
+          {showPreview ? (
+            <div
+              className={
+                isMobileViewport
+                  ? 'fixed inset-x-0 top-0 bottom-12 z-30 flex flex-col bg-[var(--co-bg-canvas)]'
+                  : 'h-full shrink-0'
+              }
+            >
+              <ErrorBoundary label="Live Preview">
+                <PreviewPanel
+                  projectId={project.id}
+                  files={files}
+                  activeSession={activeTerminalSession}
+                  defaultPort={inferDefaultPort(project.template)}
+                  onSessionReady={(s) => setActiveTerminalSession(s)}
+                  onClose={() => setShowPreview(false)}
+                />
+              </ErrorBoundary>
+            </div>
+          ) : null}
+
+          {showAiPanel ? (
+            <div
+              className={
+                isMobileViewport
+                  ? 'fixed inset-x-0 top-0 bottom-12 z-30 flex flex-col bg-[var(--co-bg-canvas)]'
+                  : 'h-full shrink-0'
+              }
+            >
+              <ErrorBoundary label="AI Assistant">
+                <AiAssistantPanel
+                  projectId={project.id}
+                  activeFile={
+                    activeFile
+                      ? {
+                          path: activeFile.path,
+                          content: activeContent,
+                          version: activeFile.version
+                        }
+                      : null
+                  }
+                  onClose={() => setShowAiPanel(false)}
+                />
+              </ErrorBoundary>
+            </div>
           ) : null}
         </div>
 
-        {/* VS Code Bottom Status Bar */}
+        {/* Mobile Bottom IDE Switcher Dock (< 768px) */}
+        <nav
+          aria-label="Mobile workspace navigation"
+          className="co-safe-bottom relative z-30 grid h-12 shrink-0 grid-cols-5 border-t border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] font-mono text-[10px] font-bold uppercase md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => openActivitySidebar('files')}
+            className={`flex flex-col items-center justify-center gap-0.5 border-r border-[var(--co-border)] ${
+              sidebarOpen ? 'bg-[var(--co-accent)]/12 text-[var(--co-accent)]' : 'text-slate-300'
+            }`}
+          >
+            <Files className="h-4 w-4" aria-hidden="true" />
+            <span>Files</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarOpen(false);
+              setShowTerminal(false);
+              setShowPreview(false);
+              setShowAiPanel(false);
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 border-r border-[var(--co-border)] ${
+              !sidebarOpen && !showTerminal && !showPreview && !showAiPanel
+                ? 'bg-[var(--co-accent)]/12 text-[var(--co-accent)]'
+                : 'text-slate-300'
+            }`}
+          >
+            <Columns2 className="h-4 w-4" aria-hidden="true" />
+            <span>Editor</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleTerminalPanel}
+            className={`flex flex-col items-center justify-center gap-0.5 border-r border-[var(--co-border)] ${
+              showTerminal ? 'bg-[var(--co-accent)]/12 text-[var(--co-accent)]' : 'text-slate-300'
+            }`}
+          >
+            <TerminalSquare className="h-4 w-4" aria-hidden="true" />
+            <span>Term</span>
+          </button>
+          <button
+            type="button"
+            onClick={togglePreviewPanel}
+            className={`flex flex-col items-center justify-center gap-0.5 border-r border-[var(--co-border)] ${
+              showPreview ? 'bg-[var(--co-accent)]/12 text-[var(--co-accent)]' : 'text-slate-300'
+            }`}
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            <span>Preview</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleAiPanel}
+            className={`flex flex-col items-center justify-center gap-0.5 ${
+              showAiPanel ? 'bg-[var(--co-accent)]/12 text-[var(--co-accent)]' : 'text-slate-300'
+            }`}
+          >
+            <Bot className="h-4 w-4" aria-hidden="true" />
+            <span>AI</span>
+          </button>
+        </nav>
+
+        {/* VS Code Bottom Status Bar (Tablet & Desktop) */}
         <footer
           aria-label="Editor status bar"
-          className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3.5 font-mono text-xs text-slate-300"
+          className="co-no-scrollbar hidden h-8 shrink-0 items-center justify-between gap-4 overflow-x-auto whitespace-nowrap border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3.5 font-mono text-xs text-slate-300 md:flex"
         >
           <div className="flex items-center gap-3">
             <button
@@ -1528,7 +1761,7 @@ export default function WorkspacePage(): ReactElement {
             role="dialog"
             aria-modal="true"
             aria-label="Command palette"
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 pt-20"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-3 pt-12 sm:pt-20"
             onClick={() => dispatch(setCommandPaletteOpen(false))}
           >
             <div

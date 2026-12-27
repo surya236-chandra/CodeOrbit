@@ -77,12 +77,12 @@ export default function DocsHubPage(): ReactElement {
   return (
     <AppLayout userName={user?.name} onLogout={() => logoutMutation.mutate(false)}>
       <div className="space-y-6">
-        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
           <span className="co-section-tag">/01 OFFICIAL_DOCUMENTATION</span>
-          <h1 className="co-font-display mt-1 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+          <h1 className="co-font-display mt-1 text-2xl font-bold uppercase tracking-tight text-white sm:text-4xl">
             Developer Docs Hub
           </h1>
-          <p className="mt-1.5 font-mono text-sm text-slate-300">
+          <p className="mt-1.5 font-mono text-xs text-slate-300 sm:text-sm">
             Curated official reference links with original summaries — always opens authoritative
             upstream documentation.
           </p>
@@ -90,8 +90,8 @@ export default function DocsHubPage(): ReactElement {
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Curated Catalog */}
-          <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5 lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5 lg:col-span-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative flex-1">
                 <Search
                   className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500"
@@ -109,7 +109,7 @@ export default function DocsHubPage(): ReactElement {
                 aria-label="Filter by topic"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3.5 py-2.5 font-mono text-sm uppercase text-slate-200"
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3.5 py-2.5 font-mono text-sm uppercase text-slate-200 sm:w-auto"
               >
                 <option value="">All languages &amp; topics</option>
                 {LANGUAGES.map((l) => (
@@ -185,7 +185,7 @@ export default function DocsHubPage(): ReactElement {
           </section>
 
           {/* Saved Bookmarks */}
-          <aside className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+          <aside className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5">
             <span className="co-section-tag">/02 SAVED</span>
             <h2 className="mt-1 font-mono text-sm font-bold uppercase text-white">
               Your Bookmarks

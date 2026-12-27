@@ -45,13 +45,13 @@ export default function PracticeDashboardPage(): ReactElement {
   return (
     <AppLayout userName={user?.name} onLogout={() => logoutMutation.mutate(false)}>
       <div className="space-y-6">
-        <div className="co-corner-frame flex flex-wrap items-center justify-between gap-4 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
-          <div>
+        <div className="co-corner-frame flex flex-wrap items-center justify-between gap-4 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
+          <div className="min-w-0">
             <span className="co-section-tag">/01 ALGORITHMIC_COMBAT</span>
-            <h1 className="co-font-display mt-1 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+            <h1 className="co-font-display mt-1 text-2xl font-bold uppercase tracking-tight text-white sm:text-4xl">
               DSA Practice Arena
             </h1>
-            <p className="mt-1.5 font-mono text-sm text-slate-300">
+            <p className="mt-1.5 font-mono text-xs text-slate-300 sm:text-sm">
               Original CC-BY-4.0 algorithmic challenges with deterministic sandbox judging.
             </p>
           </div>
@@ -89,7 +89,7 @@ export default function PracticeDashboardPage(): ReactElement {
         ) : dash ? (
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Daily Four Card */}
-            <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5 lg:col-span-2">
+            <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3">
                 <div>
                   <span className="co-section-tag">/02 DAILY_TARGETS</span>
@@ -143,7 +143,7 @@ export default function PracticeDashboardPage(): ReactElement {
             </section>
 
             {/* Progress Breakdown */}
-            <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+            <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5">
               <span className="co-section-tag">/03 METRICS</span>
               <h2 className="mt-1 font-mono text-sm font-bold uppercase text-white">
                 Progress Breakdown
@@ -203,8 +203,8 @@ export default function PracticeDashboardPage(): ReactElement {
         ) : null}
 
         {/* Filterable Problem Table */}
-        <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] pb-4">
+        <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-[var(--co-border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-3">
               <div>
                 <span className="co-section-tag">/04 PROBLEM_INDEX</span>
@@ -227,8 +227,8 @@ export default function PracticeDashboardPage(): ReactElement {
                 Beginner Real-World Track (12)
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <div className="relative">
+            <div className="grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-2 md:flex md:flex-wrap md:items-center">
+              <div className="relative sm:col-span-2 md:col-span-1">
                 <Search
                   className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"
                   aria-hidden="true"
@@ -238,14 +238,14 @@ export default function PracticeDashboardPage(): ReactElement {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="SEARCH..."
-                  className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-1.5 pl-8 pr-3 text-slate-100 focus:border-[var(--co-accent)] focus:outline-none"
+                  className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-1.5 pl-8 pr-3 text-slate-100 focus:border-[var(--co-accent)] focus:outline-none md:w-44"
                 />
               </div>
               <select
                 aria-label="Filter by topic"
                 value={topicFilter}
                 onChange={(e) => setTopicFilter(e.target.value as DsaTopic | '')}
-                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase"
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase md:w-auto"
               >
                 <option value="">All topics</option>
                 {DSA_TOPICS.map((t) => (
@@ -258,7 +258,7 @@ export default function PracticeDashboardPage(): ReactElement {
                 aria-label="Filter by difficulty"
                 value={difficultyFilter}
                 onChange={(e) => setDifficultyFilter(e.target.value as DsaDifficulty | '')}
-                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase"
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase md:w-auto"
               >
                 <option value="">All difficulties</option>
                 {DSA_DIFFICULTIES.map((d) => (
@@ -271,7 +271,7 @@ export default function PracticeDashboardPage(): ReactElement {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'solved' | 'unsolved')}
-                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase"
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase sm:col-span-2 md:col-span-1 md:w-auto"
               >
                 <option value="all">All status</option>
                 <option value="unsolved">Unsolved</option>
@@ -300,7 +300,7 @@ export default function PracticeDashboardPage(): ReactElement {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-sm">
+                <table className="w-full min-w-[540px] text-left font-mono text-sm">
                   <thead className="border-b border-[var(--co-border-strong)] text-xs uppercase tracking-[0.12em] text-slate-300">
                     <tr>
                       <th className="py-3 pr-3">Status</th>

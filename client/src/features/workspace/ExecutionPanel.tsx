@@ -281,13 +281,13 @@ export function ExecutionPanel({
   return (
     <section
       aria-label="Code execution panel"
-      className={`flex flex-col border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] font-mono text-sm ${
-        collapsed ? 'h-11' : 'h-64'
+      className={`flex shrink-0 flex-col border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] font-mono text-sm ${
+        collapsed ? 'h-11' : 'h-52 sm:h-64'
       }`}
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="co-no-scrollbar flex items-center justify-between gap-2 overflow-x-auto border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-2.5 py-2 sm:flex-wrap sm:overflow-visible sm:px-3.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:flex-wrap sm:gap-2">
           <button
             type="button"
             onClick={onToggleCollapse}
@@ -339,7 +339,7 @@ export function ExecutionPanel({
             aria-label="Entry file"
             value={selectedEntryFile}
             onChange={(e) => setSelectedEntryFile(e.target.value)}
-            className="max-w-[200px] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 text-xs text-slate-200"
+            className="max-w-[140px] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 text-xs text-slate-200 sm:max-w-[200px]"
           >
             {files.map((f) => (
               <option key={f.id} value={f.path}>

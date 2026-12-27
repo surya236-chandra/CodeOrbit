@@ -108,6 +108,7 @@ export default function ProblemWorkspacePage(): ReactElement {
   const [language, setLanguage] = useState<MvpLanguageId>('javascript');
   const [code, setCode] = useState<string>('');
   const [leftTab, setLeftTab] = useState<LeftTab>('description');
+  const [mobilePane, setMobilePane] = useState<'problem' | 'editor'>('problem');
   const [revealedHintCount, setRevealedHintCount] = useState<number>(0);
   const [lastSampleRun, setLastSampleRun] = useState<SampleRunResultDto | null>(null);
   const [lastSubmission, setLastSubmission] = useState<SubmissionDto | null>(null);
@@ -277,20 +278,24 @@ export default function ProblemWorkspacePage(): ReactElement {
     <WorkspaceLayout>
       <div className="flex h-full flex-col">
         {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-4 py-2.5 font-mono text-sm">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-col gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-3 py-2 font-mono text-sm lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-4 lg:py-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <Link
               to="/practice"
-              className="inline-flex items-center gap-1.5 border border-transparent px-2.5 py-1.5 text-xs uppercase text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)]"
+              className="inline-flex shrink-0 items-center gap-1.5 border border-transparent px-2 py-1 text-xs uppercase text-slate-200 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-[var(--co-accent)] sm:px-2.5 sm:py-1.5"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Problems</span>
+              <span className="hidden sm:inline">Problems</span>
             </Link>
-            <h1 className="text-base font-bold uppercase text-white">{problem.title}</h1>
-            <span className={`border px-2.5 py-0.5 text-xs uppercase ${diffChipClass}`}>
+            <h1 className="truncate text-sm font-bold uppercase text-white sm:text-base">
+              {problem.title}
+            </h1>
+            <span
+              className={`border px-2 py-0.5 text-[11px] uppercase sm:px-2.5 sm:text-xs ${diffChipClass}`}
+            >
               {problem.difficulty}
             </span>
-            <span className="border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-xs uppercase text-violet-200">
+            <span className="hidden border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-xs uppercase text-violet-200 sm:inline">
               {problem.topic}
             </span>
             {problem.solved ? (
@@ -301,8 +306,8 @@ export default function ProblemWorkspacePage(): ReactElement {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative">
+          <div className="co-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:gap-2 lg:overflow-visible lg:pb-0">
+            <div className="relative shrink-0">
               <Button
                 variant="ghost"
                 className="px-2 py-1 text-xs"
@@ -313,7 +318,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                 <span>Snippets ({matchingDsaSnippets.length})</span>
               </Button>
               {showSnippetsMenu ? (
-                <div className="absolute right-0 z-40 mt-1.5 w-72 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl">
+                <div className="fixed right-3 top-24 z-40 w-[min(18rem,calc(100vw-1.5rem))] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl lg:absolute lg:right-0 lg:top-auto lg:mt-1.5">
                   <div className="mb-1.5 flex items-center justify-between border-b border-[var(--co-border)] px-1 pb-1 text-[10px] font-bold uppercase text-slate-400">
                     <span>Extension Snippets ({language})</span>
                     <Link to="/extensions" className="text-[var(--co-accent)] hover:underline">
@@ -373,24 +378,64 @@ export default function ProblemWorkspacePage(): ReactElement {
             </Button>
             <Button
               variant="secondary"
-              className="px-2.5 py-1 text-xs"
+              className="shrink-0 px-2.5 py-1 text-xs"
               disabled={!canExecute}
-              onClick={() => runSampleMutation.mutate()}
+              onClick={() => {
+                setMobilePane('editor');
+                runSampleMutation.mutate();
+              }}
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{runSampleMutation.isPending ? 'Running...' : 'Run Samples'}</span>
             </Button>
             <Button
               variant="primary"
-              className="px-2.5 py-1 text-xs"
+              className="shrink-0 px-2.5 py-1 text-xs"
               disabled={!canExecute}
-              onClick={() => submitMutation.mutate()}
+              onClick={() => {
+                setMobilePane('editor');
+                submitMutation.mutate();
+              }}
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{submitMutation.isPending ? 'Judging...' : 'Submit'}</span>
             </Button>
           </div>
         </header>
+
+        {/* Mobile & Tablet Pane Switcher (< 1024px) */}
+        <div
+          role="tablist"
+          aria-label="Workspace view switcher"
+          className="grid shrink-0 grid-cols-2 border-b border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] font-mono text-xs font-bold uppercase lg:hidden"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'problem'}
+            onClick={() => setMobilePane('problem')}
+            className={`border-r border-[var(--co-border)] py-2.5 ${
+              mobilePane === 'problem'
+                ? 'border-b-2 border-b-[var(--co-accent)] bg-[var(--co-bg-canvas)] text-[var(--co-accent)]'
+                : 'text-slate-400'
+            }`}
+          >
+            Problem &amp; Study Docs
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'editor'}
+            onClick={() => setMobilePane('editor')}
+            className={`py-2.5 ${
+              mobilePane === 'editor'
+                ? 'border-b-2 border-b-[var(--co-accent)] bg-[var(--co-bg-canvas)] text-[var(--co-accent)]'
+                : 'text-slate-400'
+            }`}
+          >
+            Code Editor &amp; Judge
+          </button>
+        </div>
 
         {!executionEnabled || selectedRuntime?.status === 'unavailable' ? (
           <div className="flex items-center gap-2 bg-amber-950/60 px-4 py-1.5 text-xs text-amber-200">
@@ -404,11 +449,15 @@ export default function ProblemWorkspacePage(): ReactElement {
         ) : null}
 
         {/* Split Main Content */}
-        <div className="grid flex-1 overflow-hidden lg:grid-cols-2">
+        <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-2">
           {/* Left Panel: Statement / Hints / Editorial / Submissions */}
           <ErrorBoundary label="Problem Description">
-            <div className="flex h-full flex-col overflow-hidden border-r border-[var(--co-border)] bg-[var(--co-bg-surface)]">
-              <div className="flex items-center gap-1 border-b border-[var(--co-border)] px-3 font-mono text-xs uppercase">
+            <div
+              className={`${
+                mobilePane === 'problem' ? 'flex' : 'hidden lg:flex'
+              } h-full min-h-0 flex-col overflow-hidden border-r border-[var(--co-border)] bg-[var(--co-bg-surface)]`}
+            >
+              <div className="co-no-scrollbar flex shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-[var(--co-border)] px-3 font-mono text-xs uppercase">
                 {(
                   [
                     ['description', 'Description'],
@@ -422,7 +471,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                     key={key}
                     type="button"
                     onClick={() => setLeftTab(key)}
-                    className={`border-b-2 px-3 py-2 font-medium ${
+                    className={`shrink-0 border-b-2 px-3 py-2 font-medium ${
                       leftTab === key
                         ? 'border-[var(--co-accent)] text-white'
                         : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -433,7 +482,7 @@ export default function ProblemWorkspacePage(): ReactElement {
                 ))}
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 text-base leading-relaxed text-slate-200">
+              <div className="flex-1 overflow-y-auto p-4 text-sm leading-relaxed text-slate-200 sm:p-6 sm:text-base">
                 {leftTab === 'description' ? (
                   <div className="space-y-5">
                     <p>{renderInlineCode(problem.statement)}</p>
@@ -710,9 +759,13 @@ export default function ProblemWorkspacePage(): ReactElement {
           </ErrorBoundary>
 
           {/* Right Panel: Monaco Editor + Judge Results */}
-          <div className="flex h-full flex-col overflow-hidden">
+          <div
+            className={`${
+              mobilePane === 'editor' ? 'flex' : 'hidden lg:flex'
+            } h-full min-h-0 flex-col overflow-hidden`}
+          >
             <ErrorBoundary label="Solution Editor">
-              <div className="flex-1 overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-hidden">
                 <Editor
                   height="100%"
                   theme={effectiveMonacoTheme}
@@ -737,7 +790,7 @@ export default function ProblemWorkspacePage(): ReactElement {
             {/* Judge Verdict & Test Output Panel */}
             <section
               aria-label="Judge output"
-              className="h-56 overflow-y-auto border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4 font-mono text-xs"
+              className="h-44 shrink-0 overflow-y-auto border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-3 font-mono text-xs sm:h-56 sm:p-4"
             >
               {!activeResult ? (
                 <p className="text-slate-400">

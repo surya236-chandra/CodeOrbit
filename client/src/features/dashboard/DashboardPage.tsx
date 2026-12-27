@@ -251,9 +251,9 @@ export function DashboardPage(): ReactElement {
     >
       <div className="space-y-6">
         {/* /01 WORKSPACE CONTROL HEADER */}
-        <section className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
+        <section className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="co-section-tag">/01 WORKSPACE_CONTROL</span>
                 {user?.emailVerified ? (
@@ -263,16 +263,16 @@ export function DashboardPage(): ReactElement {
                   </span>
                 ) : null}
               </div>
-              <h1 className="co-font-display mt-2 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+              <h1 className="co-font-display mt-2 break-words text-2xl font-bold uppercase tracking-tight text-white sm:text-4xl">
                 WELCOME{user ? `, ${user.name}` : ''}
               </h1>
-              <p className="mt-1.5 font-mono text-sm text-slate-300">
+              <p className="mt-1.5 break-all font-mono text-xs text-slate-300 sm:text-sm">
                 {user?.email} · TZ: {user?.timezone ?? 'UTC'}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+              <div className="relative w-full sm:w-56 md:w-64">
                 <Search
                   className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
                   aria-hidden="true"
@@ -282,20 +282,30 @@ export function DashboardPage(): ReactElement {
                   placeholder="SEARCH_SANDBOXES..."
                   value={workspaceSearch}
                   onChange={(e) => setWorkspaceSearch(e.target.value)}
-                  className="w-56 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-2.5 pl-9 pr-3 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none sm:w-64"
+                  className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-2.5 pl-9 pr-3 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none"
                 />
               </div>
-              <Button onClick={() => setShowCreateModal(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>CREATE</span>
-              </Button>
-              <Button variant="secondary" onClick={() => setShowGitHubImport((v) => !v)}>
-                <GitBranch className="h-4 w-4" aria-hidden="true" />
-                <span>IMPORT GITHUB</span>
-              </Button>
-              <Button variant="ghost" onClick={() => void handleLogout(true)}>
-                SIGN OUT ALL
-              </Button>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+                <Button className="w-full sm:w-auto" onClick={() => setShowCreateModal(true)}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>CREATE</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="w-full sm:w-auto"
+                  onClick={() => setShowGitHubImport((v) => !v)}
+                >
+                  <GitBranch className="h-4 w-4" aria-hidden="true" />
+                  <span>IMPORT GITHUB</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="col-span-2 w-full sm:col-span-1 sm:w-auto"
+                  onClick={() => void handleLogout(true)}
+                >
+                  SIGN OUT ALL
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -477,7 +487,7 @@ export function DashboardPage(): ReactElement {
         <div className="grid gap-6 lg:grid-cols-3">
           {/* /03 RECENT SANDBOXES */}
           <ErrorBoundary label="Projects panel">
-            <Card className="lg:col-span-2">
+            <Card className="min-w-0 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3.5">
                 <div>
                   <span className="co-section-tag">/03 RECENT_SANDBOXES</span>
@@ -524,7 +534,7 @@ export function DashboardPage(): ReactElement {
                       return (
                         <div
                           key={proj.id}
-                          className="relative flex flex-col justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-5 transition hover:border-[var(--co-accent)]"
+                          className="relative flex min-w-0 flex-col justify-between border border-[var(--co-border)] bg-[var(--co-bg-canvas)] p-4 transition hover:border-[var(--co-accent)] sm:p-5"
                         >
                           <span
                             aria-hidden="true"
@@ -611,7 +621,7 @@ export function DashboardPage(): ReactElement {
 
           {/* /04 ACTIVE SESSIONS */}
           <ErrorBoundary label="Active sessions">
-            <Card>
+            <Card className="min-w-0">
               <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3.5">
                 <div>
                   <span className="co-section-tag">/04 TELEMETRY</span>

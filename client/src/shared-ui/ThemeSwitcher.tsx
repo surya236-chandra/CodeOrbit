@@ -57,7 +57,7 @@ export function ThemeSwitcher({
         <div
           role="menu"
           aria-label="Color theme options"
-          className={`absolute z-50 mt-2 w-80 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl ${
+          className={`absolute z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >

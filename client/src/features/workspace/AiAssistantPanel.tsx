@@ -161,7 +161,7 @@ export function AiAssistantPanel({
   return (
     <aside
       aria-label="AI coding assistant"
-      className="flex h-full w-96 shrink-0 flex-col border-l border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-sm"
+      className="flex h-full w-full shrink-0 flex-col border-l border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-sm md:w-[340px] xl:w-96"
     >
       <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2.5 font-mono">
         <div className="flex items-center gap-2">

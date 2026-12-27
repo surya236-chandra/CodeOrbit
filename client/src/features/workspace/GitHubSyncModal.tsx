@@ -172,11 +172,11 @@ export function GitHubSyncModal({
       role="dialog"
       aria-modal="true"
       aria-label="GitHub Sync"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="co-corner-frame w-full max-w-xl border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-5 text-sm shadow-2xl"
+        className="co-corner-frame max-h-[92dvh] w-full max-w-xl overflow-y-auto border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 text-sm shadow-2xl sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--co-border)] pb-3 font-mono">
@@ -288,7 +288,7 @@ export function GitHubSyncModal({
           {activeTab === 'push' ? (
             <div className="space-y-3">
               {/* Pre-Push Secret Scan */}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-slate-300">
                   Scan workspace for API keys, tokens, and private keys before pushing:
                 </span>
@@ -372,7 +372,7 @@ export function GitHubSyncModal({
                       ))}
                     </select>
                   ) : null}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
                       placeholder="GitHub owner"
                       value={owner}

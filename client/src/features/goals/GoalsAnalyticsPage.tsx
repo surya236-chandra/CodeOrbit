@@ -63,12 +63,12 @@ export default function GoalsAnalyticsPage(): ReactElement {
   return (
     <AppLayout userName={user?.name} onLogout={() => logoutMutation.mutate(false)}>
       <div className="space-y-6">
-        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+        <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
           <span className="co-section-tag">/01 TELEMETRY_ANALYTICS</span>
-          <h1 className="co-font-display mt-1 text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+          <h1 className="co-font-display mt-1 text-2xl font-bold uppercase tracking-tight text-white sm:text-4xl">
             Goals &amp; Coding Analytics
           </h1>
-          <p className="mt-1.5 font-mono text-sm text-slate-300">
+          <p className="mt-1.5 font-mono text-xs text-slate-300 sm:text-sm">
             Timezone-safe ({tz}) streaks, active-tab coding tracker, and versioned goals.
           </p>
         </div>
@@ -149,7 +149,7 @@ export default function GoalsAnalyticsPage(): ReactElement {
 
             <div className="grid gap-6 lg:grid-cols-3">
               {/* Goals Panel */}
-              <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5 lg:col-span-2">
+              <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5 lg:col-span-2">
                 <h2 className="flex items-center gap-2 border-b border-[var(--co-border)] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
                   <Target className="h-4 w-4 text-[var(--co-accent)]" aria-hidden="true" />
                   <span>/02 Active Goals</span>
@@ -227,13 +227,13 @@ export default function GoalsAnalyticsPage(): ReactElement {
                     e.preventDefault();
                     createGoalMutation.mutate({ goalType, target });
                   }}
-                  className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--co-border)] pt-4 font-mono text-xs"
+                  className="mt-5 flex flex-col gap-2 border-t border-[var(--co-border)] pt-4 font-mono text-xs sm:flex-row sm:flex-wrap sm:items-center"
                 >
                   <select
                     aria-label="Goal type"
                     value={goalType}
                     onChange={(e) => setGoalType(e.target.value as GoalType)}
-                    className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-slate-200"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-slate-200 sm:w-auto"
                   >
                     {GOAL_TYPES.map((gt) => (
                       <option key={gt} value={gt}>
@@ -248,16 +248,21 @@ export default function GoalsAnalyticsPage(): ReactElement {
                     aria-label="Goal target"
                     value={target}
                     onChange={(e) => setTarget(Number(e.target.value) || 1)}
-                    className="w-24 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-white"
+                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-white sm:w-24"
                   />
-                  <Button variant="primary" type="submit" disabled={createGoalMutation.isPending}>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    className="w-full sm:w-auto"
+                    disabled={createGoalMutation.isPending}
+                  >
                     Add Goal
                   </Button>
                 </form>
               </section>
 
               {/* Heatmap Panel */}
-              <section className="border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-5">
+              <section className="min-w-0 border border-[var(--co-border)] bg-[var(--co-bg-surface)] p-4 sm:p-5">
                 <span className="co-section-tag">/03 MATRIX</span>
                 <h2 className="mt-1 font-mono text-sm font-bold uppercase text-white">
                   Activity Heatmap

@@ -155,13 +155,16 @@ export default function AdminDashboardPage(): ReactElement {
         </Card>
       ) : (
         <div className="space-y-6">
-          <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-6">
+          <div className="co-corner-frame border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] p-4 sm:p-6">
             <span className="co-section-tag">/01 ROOT_GOVERNANCE</span>
-            <h1 className="co-font-display mt-1 flex items-center gap-2.5 text-3xl font-bold uppercase tracking-tight text-white">
-              <ShieldCheck className="h-6 w-6 text-[var(--co-accent)]" aria-hidden="true" />
+            <h1 className="co-font-display mt-1 flex items-center gap-2.5 text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+              <ShieldCheck
+                className="h-5 w-5 shrink-0 text-[var(--co-accent)] sm:h-6 sm:w-6"
+                aria-hidden="true"
+              />
               <span>Admin Governance Console</span>
             </h1>
-            <p className="mt-1.5 font-mono text-sm text-slate-300">
+            <p className="mt-1.5 font-mono text-xs text-slate-300 sm:text-sm">
               Every administrative mutation writes an append-only entry to AuditLogs and enforces
               last-admin safety (EC-050).
             </p>
@@ -210,7 +213,7 @@ export default function AdminDashboardPage(): ReactElement {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="SEARCH NAME OR EMAIL..."
-                className="w-64 border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-1.5 font-mono text-xs text-white"
+                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-1.5 font-mono text-xs text-white sm:w-64"
               />
             </div>
 
@@ -224,7 +227,7 @@ export default function AdminDashboardPage(): ReactElement {
                   onRetry={() => void usersQuery.refetch()}
                 />
               ) : (
-                <table className="w-full text-left font-mono text-xs">
+                <table className="w-full min-w-[600px] text-left font-mono text-xs">
                   <thead className="border-b border-[var(--co-border-strong)] text-[10px] uppercase text-slate-400">
                     <tr>
                       <th className="py-2 pr-3">User</th>

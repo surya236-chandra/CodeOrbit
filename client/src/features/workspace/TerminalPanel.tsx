@@ -461,7 +461,7 @@ export function TerminalPanel({
   return (
     <section
       aria-label="Isolated workspace terminal"
-      className="flex h-72 flex-col border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-sm"
+      className="flex h-full flex-col border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-sm md:h-72"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3.5 py-2 font-mono">
         <div className="flex flex-wrap items-center gap-2">
@@ -662,9 +662,9 @@ export function TerminalPanel({
 
           <form
             onSubmit={handleSubmitCommand}
-            className="flex items-center gap-2 border-t border-slate-800 px-3 py-1.5"
+            className="flex items-center gap-2 border-t border-slate-800 px-3 py-2"
           >
-            <span className="select-none text-emerald-400">
+            <span className="max-w-[120px] shrink-0 truncate select-none text-xs text-emerald-400 sm:max-w-none sm:text-sm">
               {isFirecracker ? cwd : '/workspace'} [shell-{activeShellIdx + 1}] $
             </span>
             <input
@@ -675,10 +675,10 @@ export function TerminalPanel({
               onKeyDown={handleKeyDown}
               placeholder={
                 isFirecracker
-                  ? 'Run npm install, pip3 install, node, python3, javac, g++, git...'
+                  ? 'npm install, pip3 install, node, python3, git...'
                   : 'Type "help", "ls", "cat index.js", or "clear"...'
               }
-              className="flex-1 bg-transparent text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-50"
+              className="min-w-0 flex-1 bg-transparent text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-50"
             />
           </form>
         </div>

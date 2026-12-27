@@ -112,6 +112,8 @@ html[data-theme='emerald-terminal'] {
 
 html {
   font-size: 16px;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -121,7 +123,23 @@ body {
   background-color: var(--co-bg-canvas);
   color: var(--co-text-primary);
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.co-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.co-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.co-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Custom razor-sharp scrollbars */

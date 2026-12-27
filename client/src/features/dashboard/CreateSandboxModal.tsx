@@ -220,21 +220,21 @@ export function CreateSandboxModal({
       role="dialog"
       aria-modal="true"
       aria-label="Create Sandbox"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 backdrop-blur-xs sm:p-4"
       onClick={onClose}
     >
       <div
-        className="co-corner-frame flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] shadow-2xl"
+        className="co-corner-frame flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] shadow-2xl sm:max-h-[88vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-6 py-4">
-          <div>
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-4 py-3 sm:items-center sm:px-6 sm:py-4">
+          <div className="min-w-0">
             <p className="co-section-tag">// PROVISION_MICROVM</p>
-            <h2 className="co-font-display mt-1 text-2xl font-bold uppercase text-white">
+            <h2 className="co-font-display mt-1 text-xl font-bold uppercase text-white sm:text-2xl">
               Create Sandbox
             </h2>
-            <p className="font-mono text-sm text-slate-300">
+            <p className="font-mono text-xs text-slate-300 sm:text-sm">
               Pick a framework, backend API, or language runtime — boots live in Firecracker VM
             </p>
           </div>
@@ -242,15 +242,15 @@ export function CreateSandboxModal({
             type="button"
             aria-label="Close create modal"
             onClick={onClose}
-            className="border border-[var(--co-border-strong)] p-2 text-slate-300 hover:border-[var(--co-accent)] hover:text-[var(--co-accent)]"
+            className="shrink-0 border border-[var(--co-border-strong)] p-2 text-slate-300 hover:border-[var(--co-accent)] hover:text-[var(--co-accent)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Category Tabs + Search */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--co-border)] px-6 py-3.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col gap-2.5 border-b border-[var(--co-border)] px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="co-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0">
             {FILTER_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -259,7 +259,7 @@ export function CreateSandboxModal({
                   setActiveTab(tab.id);
                   setSearch('');
                 }}
-                className={`inline-flex items-center gap-1.5 border px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition sm:px-3.5 ${
                   activeTab === tab.id && !search
                     ? 'border-[var(--co-accent)] bg-[var(--co-accent)] text-[var(--co-accent-contrast)]'
                     : 'border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-slate-200 hover:border-[var(--co-border-strong)] hover:text-white'
@@ -271,7 +271,7 @@ export function CreateSandboxModal({
             ))}
           </div>
 
-          <div className="relative min-w-[230px] flex-1 sm:max-w-xs">
+          <div className="relative w-full sm:min-w-[230px] sm:max-w-xs sm:flex-1">
             <Search
               className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
               aria-hidden="true"
@@ -288,7 +288,7 @@ export function CreateSandboxModal({
         </div>
 
         {/* Scrollable Gallery Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {!search && recentTemplates.length > 0 ? (
             <div>
               <h3 className="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--co-accent)]">
@@ -331,9 +331,9 @@ export function CreateSandboxModal({
         {/* Bottom Launch Bar */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-6 py-3.5"
+          className="flex flex-col gap-2.5 border-t border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-3.5"
         >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
             <input
               aria-label="Workspace name"
               placeholder={
@@ -341,24 +341,29 @@ export function CreateSandboxModal({
               }
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              className="min-w-[220px] flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3.5 py-2 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none"
+              className="w-full min-w-0 flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3.5 py-2 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none sm:min-w-[200px]"
             />
             <select
               aria-label="Visibility"
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as 'private' | 'public')}
-              className="border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono text-sm text-slate-200 uppercase"
+              className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono text-sm text-slate-200 uppercase sm:w-auto"
             >
               <option value="private">Private</option>
               <option value="public">Public</option>
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={!selectedTemplate || isSubmitting}>
+            <Button
+              type="submit"
+              variant="primary"
+              className="flex-1 sm:flex-none"
+              disabled={!selectedTemplate || isSubmitting}
+            >
               {isSubmitting
                 ? 'PROVISIONING...'
                 : selectedTemplate

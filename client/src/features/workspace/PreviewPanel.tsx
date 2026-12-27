@@ -241,7 +241,7 @@ export function PreviewPanel({
   return (
     <aside
       aria-label="Isolated live preview"
-      className="flex h-full w-[420px] shrink-0 flex-col border-l border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-xs"
+      className="flex h-full w-full shrink-0 flex-col border-l border-[var(--co-border)] bg-[var(--co-bg-canvas)] text-xs md:w-[360px] xl:w-[420px]"
     >
       <div className="flex items-center justify-between border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono">
         <div className="flex items-center gap-2">
