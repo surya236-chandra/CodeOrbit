@@ -146,7 +146,7 @@ function HeroClock(): ReactElement {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <div className="hidden items-center gap-3 border-l border-[var(--co-border)] pl-4 font-mono text-xs tracking-[0.12em] text-slate-400 uppercase md:flex">
+    <div className="hidden shrink-0 items-center gap-3 whitespace-nowrap border-l border-[var(--co-border)] pl-4 font-mono text-xs tracking-[0.12em] text-slate-400 uppercase xl:flex">
       <div>
         <div className="text-[10px] text-slate-500">SYS_TIME</div>
         <div className="text-slate-100">{timeStr}</div>
@@ -415,7 +415,7 @@ export function LandingPage(): ReactElement {
             </Link>
             <nav
               aria-label="Landing sections"
-              className="hidden items-center gap-6 font-mono text-xs font-semibold tracking-[0.12em] text-slate-300 uppercase lg:flex"
+              className="hidden shrink-0 items-center gap-5 whitespace-nowrap font-mono text-xs font-semibold tracking-[0.12em] text-slate-300 uppercase lg:flex xl:gap-6"
             >
               <a href="#principles" className="hover:text-[var(--co-accent)]">
                 PRINCIPLES

@@ -8,6 +8,7 @@ import { Box, Code2, Cpu, Globe, Layers, Search, Server, Sparkles, X } from 'luc
 import { type FormEvent, type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { safeStorageGet, safeStorageSet } from '../../lib/offlineBuffer';
 import { Button } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 
 type FilterTab = 'popular' | TemplateCategory;
 
@@ -343,15 +344,17 @@ export function CreateSandboxModal({
               onChange={(e) => setProjectName(e.target.value)}
               className="w-full min-w-0 flex-1 border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3.5 py-2 font-mono text-sm text-white placeholder:text-slate-500 focus:border-[var(--co-accent)] focus:outline-none sm:min-w-[200px]"
             />
-            <select
-              aria-label="Visibility"
+            <Select
+              ariaLabel="Visibility"
               value={visibility}
-              onChange={(e) => setVisibility(e.target.value as 'private' | 'public')}
-              className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3 py-2 font-mono text-sm text-slate-200 uppercase sm:w-auto"
-            >
-              <option value="private">Private</option>
-              <option value="public">Public</option>
-            </select>
+              onChange={(v) => setVisibility(v as 'private' | 'public')}
+              className="w-full bg-[var(--co-bg-surface)] text-sm uppercase sm:w-36"
+              menuMinWidth={140}
+              options={[
+                { value: 'private', label: 'Private' },
+                { value: 'public', label: 'Public' }
+              ]}
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2">

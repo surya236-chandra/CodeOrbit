@@ -27,6 +27,7 @@ import {
   terminateTerminalSession
 } from '../../services/phase7Api';
 import { Button } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 interface ConsoleEntry {
@@ -303,18 +304,17 @@ export function PreviewPanel({
           {/* Address & Port Bar (TC-SEC-P9-03: origin strictly locked to verified *.vercel.run VM port) */}
           {verifiedPorts.length > 0 ? (
             <div className="flex items-center gap-1.5 border-b border-[var(--co-border)] bg-[var(--co-bg-surface)] px-2.5 py-1.5">
-              <select
-                aria-label="Preview port"
-                value={selectedPort}
-                onChange={(e) => setSelectedPort(Number(e.target.value))}
-                className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-1 font-mono text-[11px] text-[var(--co-accent)]"
-              >
-                {verifiedPorts.map((p) => (
-                  <option key={p.port} value={p.port}>
-                    :{p.port} {p.listening ? '■ LIVE' : '(idle)'}
-                  </option>
-                ))}
-              </select>
+              <Select
+                ariaLabel="Preview port"
+                value={String(selectedPort)}
+                onChange={(v) => setSelectedPort(Number(v))}
+                className="shrink-0 px-2 py-1 text-[11px] text-[var(--co-accent)]"
+                menuMinWidth={140}
+                options={verifiedPorts.map((p) => ({
+                  value: String(p.port),
+                  label: `:${p.port} ${p.listening ? '■ LIVE' : '(idle)'}`
+                }))}
+              />
               <input
                 aria-label="Preview path"
                 value={livePath}

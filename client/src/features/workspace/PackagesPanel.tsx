@@ -12,6 +12,7 @@ import {
   terminateTerminalSession
 } from '../../services/phase7Api';
 import { Button } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 const POPULAR_JS_PACKAGES = ['axios', 'lucide-react', 'zod', 'lodash', 'clsx', 'zustand'];
@@ -195,16 +196,19 @@ export function PackagesPanel({
           <Package className="h-3.5 w-3.5 text-[var(--co-accent)]" aria-hidden="true" />
           <span>Packages</span>
         </span>
-        <select
-          aria-label="Package manager"
+        <Select
+          ariaLabel="Package manager"
           value={manager}
-          onChange={(e) => setManager(e.target.value as PackageManagerId)}
-          className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-1.5 py-0.5 text-[11px] text-slate-200"
-        >
-          <option value="npm">npm</option>
-          <option value="pnpm">pnpm</option>
-          <option value="pip">pip3</option>
-        </select>
+          onChange={(v) => setManager(v as PackageManagerId)}
+          className="px-2 py-1 text-[11px]"
+          menuMinWidth={110}
+          align="right"
+          options={[
+            { value: 'npm', label: 'npm' },
+            { value: 'pnpm', label: 'pnpm' },
+            { value: 'pip', label: 'pip3' }
+          ]}
+        />
       </div>
 
       {!parsed.hasPackageJson && manager !== 'pip' ? (

@@ -29,6 +29,7 @@ import {
 } from '../../services/executionApi';
 import { subscribeToExecutionJob } from '../../services/socketClient';
 import { Button } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 export interface ExecutionPanelProps {
@@ -304,22 +305,21 @@ export function ExecutionPanel({
           </button>
 
           {/* Language + Runtime Version Selector (EC-098) */}
-          <select
-            aria-label="Execution language"
+          <Select
+            ariaLabel="Execution language"
             value={selectedLanguage}
-            onChange={(e) => setSelectedLanguage(e.target.value as MvpLanguageId)}
-            className="border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 text-xs text-slate-200"
-          >
-            {languages.length > 0 ? (
-              languages.map((lang) => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.displayName} ({lang.runtimeVersion})
-                </option>
-              ))
-            ) : (
-              <option value={selectedLanguage}>{selectedLanguage}</option>
-            )}
-          </select>
+            onChange={(v) => setSelectedLanguage(v as MvpLanguageId)}
+            className="max-w-[175px] shrink-0 px-2 py-1 text-xs sm:max-w-[230px]"
+            menuMinWidth={210}
+            options={
+              languages.length > 0
+                ? languages.map((lang) => ({
+                    value: lang.id,
+                    label: `${lang.displayName} (${lang.runtimeVersion})`
+                  }))
+                : [{ value: selectedLanguage, label: selectedLanguage }]
+            }
+          />
           {selectedRuntime ? (
             <span
               className={`border px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -335,18 +335,14 @@ export function ExecutionPanel({
           ) : null}
 
           {/* Entrypoint Selector (EC-097) */}
-          <select
-            aria-label="Entry file"
+          <Select
+            ariaLabel="Entry file"
             value={selectedEntryFile}
-            onChange={(e) => setSelectedEntryFile(e.target.value)}
-            className="max-w-[140px] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2 py-1 text-xs text-slate-200 sm:max-w-[200px]"
-          >
-            {files.map((f) => (
-              <option key={f.id} value={f.path}>
-                {f.path}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedEntryFile}
+            className="max-w-[145px] shrink-0 px-2 py-1 text-xs sm:max-w-[200px]"
+            menuMinWidth={190}
+            options={files.map((f) => ({ value: f.path, label: f.path }))}
+          />
 
           {!isRunning ? (
             <Button

@@ -9,6 +9,7 @@ import { fetchPracticeDashboard, fetchPracticeProblems } from '../../services/pr
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { AppLayout } from '../../shared-ui/Layouts';
 import { EmptyState, ErrorState } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 
 function difficultyBadge(diff: DsaDifficulty): string {
   if (diff === 'easy') return 'bg-emerald-950/60 text-emerald-300 border-emerald-500/60';
@@ -241,42 +242,41 @@ export default function PracticeDashboardPage(): ReactElement {
                   className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-1.5 pl-8 pr-3 text-slate-100 focus:border-[var(--co-accent)] focus:outline-none md:w-44"
                 />
               </div>
-              <select
-                aria-label="Filter by topic"
+              <Select
+                ariaLabel="Filter by topic"
                 value={topicFilter}
-                onChange={(e) => setTopicFilter(e.target.value as DsaTopic | '')}
-                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase md:w-auto"
-              >
-                <option value="">All topics</option>
-                {DSA_TOPICS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Filter by difficulty"
+                onChange={(v) => setTopicFilter(v as DsaTopic | '')}
+                className="w-full py-1.5 uppercase md:w-auto"
+                menuMinWidth={160}
+                options={[
+                  { value: '', label: 'All topics' },
+                  ...DSA_TOPICS.map((t) => ({ value: t, label: t.toUpperCase() }))
+                ]}
+              />
+              <Select
+                ariaLabel="Filter by difficulty"
                 value={difficultyFilter}
-                onChange={(e) => setDifficultyFilter(e.target.value as DsaDifficulty | '')}
-                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase md:w-auto"
-              >
-                <option value="">All difficulties</option>
-                {DSA_DIFFICULTIES.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Filter by status"
+                onChange={(v) => setDifficultyFilter(v as DsaDifficulty | '')}
+                className="w-full py-1.5 uppercase md:w-auto"
+                menuMinWidth={160}
+                options={[
+                  { value: '', label: 'All difficulties' },
+                  ...DSA_DIFFICULTIES.map((d) => ({ value: d, label: d.toUpperCase() }))
+                ]}
+              />
+              <Select
+                ariaLabel="Filter by status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'solved' | 'unsolved')}
-                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-slate-200 uppercase sm:col-span-2 md:col-span-1 md:w-auto"
-              >
-                <option value="all">All status</option>
-                <option value="unsolved">Unsolved</option>
-                <option value="solved">Solved</option>
-              </select>
+                onChange={(v) => setStatusFilter(v as 'all' | 'solved' | 'unsolved')}
+                className="w-full py-1.5 uppercase sm:col-span-2 md:col-span-1 md:w-auto"
+                menuMinWidth={150}
+                align="right"
+                options={[
+                  { value: 'all', label: 'All status' },
+                  { value: 'unsolved', label: 'Unsolved' },
+                  { value: 'solved', label: 'Solved' }
+                ]}
+              />
             </div>
           </div>
 

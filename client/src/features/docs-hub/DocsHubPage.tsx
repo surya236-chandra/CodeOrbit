@@ -13,6 +13,7 @@ import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { LanguageBadge } from '../../shared-ui/LanguageBadge';
 import { AppLayout } from '../../shared-ui/Layouts';
 import { EmptyState, ErrorState } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 const LANGUAGES = [
@@ -105,19 +106,18 @@ export default function DocsHubPage(): ReactElement {
                   className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] py-2.5 pl-9 pr-3 font-mono text-sm text-white focus:border-[var(--co-accent)] focus:outline-none"
                 />
               </div>
-              <select
-                aria-label="Filter by topic"
+              <Select
+                ariaLabel="Filter by topic"
                 value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3.5 py-2.5 font-mono text-sm uppercase text-slate-200 sm:w-auto"
-              >
-                <option value="">All languages &amp; topics</option>
-                {LANGUAGES.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
+                onChange={setLanguage}
+                className="w-full px-3.5 py-2.5 text-sm uppercase sm:w-56"
+                menuMinWidth={210}
+                align="right"
+                options={[
+                  { value: '', label: 'All languages & topics' },
+                  ...LANGUAGES.map((l) => ({ value: l, label: l.toUpperCase() }))
+                ]}
+              />
             </div>
 
             <div className="mt-4">

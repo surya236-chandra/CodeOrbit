@@ -24,8 +24,8 @@ function LiveSysClock(): ReactElement {
   }, []);
   const formatted = now.toTimeString().slice(0, 8);
   return (
-    <span className="hidden items-center gap-2 border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 font-mono text-xs tracking-widest text-slate-300 xl:inline-flex">
-      <span className="h-2 w-2 bg-[var(--co-accent)]" aria-hidden="true" />
+    <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap border border-[var(--co-border)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 font-mono text-xs tracking-widest text-slate-300 2xl:inline-flex">
+      <span className="h-2 w-2 shrink-0 bg-[var(--co-accent)]" aria-hidden="true" />
       <span>SYS {formatted}</span>
     </span>
   );
@@ -109,21 +109,21 @@ export function AppLayout({
     <div className="co-app-canvas flex min-h-[100dvh] flex-col text-[var(--co-text-primary)]">
       <header className="co-header-bar sticky top-0 z-30 border-b backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <Link
               to="/dashboard"
-              className="flex items-center gap-2 font-mono text-sm font-bold tracking-wider text-white uppercase sm:gap-2.5 sm:text-base"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-sm font-bold tracking-wider text-white uppercase sm:gap-2.5 sm:text-base"
             >
               <span className="co-brand-pill flex h-8 w-8 shrink-0 items-center justify-center sm:h-9 sm:w-9">
                 <Code2 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
-              <span className="truncate">CODEARENA_</span>
+              <span>CODEARENA_</span>
             </Link>
             <LiveSysClock />
           </div>
 
-          {/* Desktop Navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          {/* Desktop Navigation — strictly single-line with zero overlap across 1024px–4K */}
+          <nav aria-label="Primary" className="hidden shrink-0 items-center gap-1 lg:flex">
             {NAV_ITEMS.map(({ to, label, icon: Icon, color }) => {
               const active = pathname === to || pathname.startsWith(`${to}/`);
               return (
@@ -131,14 +131,14 @@ export function AppLayout({
                   key={to}
                   to={to}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 border px-2.5 py-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] transition xl:gap-2 xl:px-3 ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.05em] transition xl:px-2.5 xl:text-xs ${
                     active
                       ? 'co-nav-active'
                       : 'border-transparent text-slate-300 hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)] hover:text-white'
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${active ? color : 'text-slate-400'}`}
+                    className={`h-3.5 w-3.5 shrink-0 xl:h-4 xl:w-4 ${active ? color : 'text-slate-400'}`}
                     aria-hidden="true"
                   />
                   <span>{label}</span>
@@ -149,33 +149,33 @@ export function AppLayout({
               <Link
                 to="/admin"
                 aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 border px-2.5 py-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] transition xl:gap-2 xl:px-3 ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.05em] transition xl:px-2.5 xl:text-xs ${
                   pathname.startsWith('/admin')
                     ? 'co-nav-active'
                     : 'border-transparent text-[var(--co-accent-secondary)] hover:border-[var(--co-border-strong)] hover:bg-[var(--co-bg-elevated)]'
                 }`}
               >
-                <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Shield className="h-3.5 w-3.5 shrink-0 xl:h-4 xl:w-4" aria-hidden="true" />
                 <span>Admin</span>
               </Link>
             ) : null}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeSwitcher compact />
             {userName ? (
-              <span className="hidden max-w-[140px] truncate border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-200 xl:inline">
+              <span className="hidden max-w-[130px] shrink-0 truncate whitespace-nowrap border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-200 xl:inline">
                 {userName}
               </span>
             ) : null}
             {onLogout ? (
               <Button
                 variant="ghost"
-                className="px-2.5 py-1.5 text-xs sm:px-3"
+                className="shrink-0 whitespace-nowrap px-2.5 py-1.5 text-xs"
                 onClick={onLogout}
                 aria-label="Sign out"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Exit</span>
               </Button>
             ) : null}

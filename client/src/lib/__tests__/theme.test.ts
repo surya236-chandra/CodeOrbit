@@ -3,6 +3,7 @@ import path from 'node:path';
 import { PROJECT_LANGUAGES, TEMPLATE_IDS } from '@codeorbit/shared';
 import { describe, expect, it } from 'vitest';
 import { getLanguageColorStyle, getTemplateColorStyle } from '../../shared-ui/LanguageBadge';
+import { computePopoverPosition } from '../../shared-ui/Select';
 import {
   DEFAULT_THEME_ID,
   THEME_DEFINITIONS,
@@ -106,7 +107,51 @@ describe('Phase 10.1 Developer Theme Engine & Language Badges', () => {
     expect(tokensCss).toContain('100dvh');
     expect(layoutsTsx).toContain('Mobile navigation');
     expect(layoutsTsx).toContain('h-[100dvh]');
+    expect(layoutsTsx).toContain('whitespace-nowrap');
     expect(workspaceTsx).toContain('Mobile workspace navigation');
     expect(problemTsx).toContain('Workspace view switcher');
+  });
+
+  it('TC-P12-02 clamps floating popovers and filter dropdowns strictly inside mobile and desktop viewports', () => {
+    // Reproduces 360px phone where ThemeSwitcher sits left of START + menu button
+    const mobileThemeMenu = computePopoverPosition({
+      anchor: { top: 10, bottom: 42, left: 145, right: 235, width: 90 },
+      viewportWidth: 360,
+      viewportHeight: 740,
+      preferredWidth: 320,
+      estimatedHeight: 330,
+      align: 'right',
+      fullWidthOnMobile: true
+    });
+    expect(mobileThemeMenu.left).toBeGreaterThanOrEqual(12);
+    expect(mobileThemeMenu.left + mobileThemeMenu.width).toBeLessThanOrEqual(360 - 12);
+
+    // Filter dropdown near bottom of mobile screen flips upward instead of clipping off bottom
+    const bottomFilter = computePopoverPosition({
+      anchor: { top: 680, bottom: 716, left: 20, right: 340, width: 320 },
+      viewportWidth: 360,
+      viewportHeight: 740,
+      preferredWidth: 320,
+      estimatedHeight: 240,
+      align: 'left'
+    });
+    expect(bottomFilter.top).toBeLessThan(680);
+    expect(bottomFilter.top).toBeGreaterThanOrEqual(12);
+    expect(bottomFilter.left).toBeGreaterThanOrEqual(12);
+    expect(bottomFilter.left + bottomFilter.width).toBeLessThanOrEqual(360 - 12);
+
+    // Desktop right-aligned menu stays clamped inside 1440px viewport
+    const desktopMenu = computePopoverPosition({
+      anchor: { top: 12, bottom: 44, left: 1050, right: 1140, width: 90 },
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      preferredWidth: 320,
+      estimatedHeight: 330,
+      align: 'right',
+      fullWidthOnMobile: true
+    });
+    expect(desktopMenu.width).toBe(320);
+    expect(desktopMenu.left).toBe(1140 - 320);
+    expect(desktopMenu.top).toBe(50);
   });
 });

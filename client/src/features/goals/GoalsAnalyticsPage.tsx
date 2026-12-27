@@ -8,6 +8,7 @@ import { createGoal, fetchAnalyticsSummary, updateGoal } from '../../services/go
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { AppLayout } from '../../shared-ui/Layouts';
 import { Button, ErrorState } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 const GOAL_LABELS: Record<GoalType, string> = {
@@ -229,18 +230,14 @@ export default function GoalsAnalyticsPage(): ReactElement {
                   }}
                   className="mt-5 flex flex-col gap-2 border-t border-[var(--co-border)] pt-4 font-mono text-xs sm:flex-row sm:flex-wrap sm:items-center"
                 >
-                  <select
-                    aria-label="Goal type"
+                  <Select
+                    ariaLabel="Goal type"
                     value={goalType}
-                    onChange={(e) => setGoalType(e.target.value as GoalType)}
-                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-2 text-slate-200 sm:w-auto"
-                  >
-                    {GOAL_TYPES.map((gt) => (
-                      <option key={gt} value={gt}>
-                        {GOAL_LABELS[gt]}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setGoalType(v as GoalType)}
+                    className="w-full sm:w-60"
+                    menuMinWidth={220}
+                    options={GOAL_TYPES.map((gt) => ({ value: gt, label: GOAL_LABELS[gt] }))}
+                  />
                   <input
                     type="number"
                     min={1}

@@ -25,6 +25,7 @@ import {
 } from '../../services/devtoolsApi';
 import { fetchFeatureFlags } from '../../services/executionApi';
 import { Button } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 type ModalTab = 'push' | 'import';
@@ -358,19 +359,21 @@ export function GitHubSyncModal({
               ) : (
                 <div className="space-y-2.5 font-mono text-xs">
                   {conn?.connected && repos.length > 0 ? (
-                    <select
-                      aria-label="Pick target GitHub repository"
+                    <Select
+                      ariaLabel="Pick target GitHub repository"
                       value={owner && repo ? `${owner}/${repo}` : ''}
-                      onChange={(e) => handleSelectPushRepo(e.target.value)}
-                      className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-2.5 py-1.5 text-white"
-                    >
-                      <option value="">Select one of your GitHub repositories...</option>
-                      {repos.map((r) => (
-                        <option key={r.id} value={r.fullName}>
-                          {r.fullName} ({r.defaultBranch}){r.private ? ' · Private' : ''}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={handleSelectPushRepo}
+                      placeholder="Select one of your GitHub repositories..."
+                      className="w-full py-2 text-white"
+                      menuMinWidth={240}
+                      options={[
+                        { value: '', label: 'Select one of your GitHub repositories...' },
+                        ...repos.map((r) => ({
+                          value: r.fullName,
+                          label: `${r.fullName} (${r.defaultBranch})${r.private ? ' · Private' : ''}`
+                        }))
+                      ]}
+                    />
                   ) : null}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input

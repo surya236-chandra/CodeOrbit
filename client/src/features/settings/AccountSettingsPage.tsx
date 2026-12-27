@@ -24,6 +24,7 @@ import {
 import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { AppLayout } from '../../shared-ui/Layouts';
 import { Button, Card, ErrorState, Input } from '../../shared-ui/Primitives';
+import { Select } from '../../shared-ui/Select';
 import { useToast } from '../../shared-ui/ToastProvider';
 
 export default function AccountSettingsPage(): ReactElement {
@@ -261,17 +262,20 @@ export default function AccountSettingsPage(): ReactElement {
                     className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
                   />
                 </label>
-                <label className="space-y-1.5 text-slate-300">
-                  <span className="uppercase">Word Wrap</span>
-                  <select
+                <div className="space-y-1.5 text-slate-300">
+                  <span className="block uppercase">Word Wrap</span>
+                  <Select
+                    ariaLabel="Word wrap"
                     value={wordWrap}
-                    onChange={(e) => setWordWrap(e.target.value as 'on' | 'off')}
-                    className="w-full border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] px-3 py-2 text-white"
-                  >
-                    <option value="on">On</option>
-                    <option value="off">Off</option>
-                  </select>
-                </label>
+                    onChange={(v) => setWordWrap(v as 'on' | 'off')}
+                    className="w-full py-2 text-sm text-white"
+                    menuMinWidth={160}
+                    options={[
+                      { value: 'on', label: 'On' },
+                      { value: 'off', label: 'Off' }
+                    ]}
+                  />
+                </div>
                 <label className="flex items-center gap-2 pt-2 text-slate-300 sm:pt-6">
                   <input
                     type="checkbox"

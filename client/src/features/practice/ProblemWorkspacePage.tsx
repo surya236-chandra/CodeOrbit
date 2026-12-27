@@ -21,7 +21,16 @@ import {
   RotateCcw,
   Send
 } from 'lucide-react';
-import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { resolveActiveExtensionState, useActiveExtensionTheme } from '../../lib/extensionRuntime';
 import {
@@ -46,6 +55,7 @@ import { DelayedSkeleton } from '../../shared-ui/DelayedSkeleton';
 import { ErrorBoundary } from '../../shared-ui/ErrorBoundary';
 import { WorkspaceLayout } from '../../shared-ui/Layouts';
 import { Button, ErrorState } from '../../shared-ui/Primitives';
+import { type PopoverRect, Select, computePopoverPosition } from '../../shared-ui/Select';
 import { ThemeSwitcher } from '../../shared-ui/ThemeSwitcher';
 import { useToast } from '../../shared-ui/ToastProvider';
 
@@ -113,7 +123,58 @@ export default function ProblemWorkspacePage(): ReactElement {
   const [lastSampleRun, setLastSampleRun] = useState<SampleRunResultDto | null>(null);
   const [lastSubmission, setLastSubmission] = useState<SubmissionDto | null>(null);
   const [showSnippetsMenu, setShowSnippetsMenu] = useState(false);
+  const [snippetsPos, setSnippetsPos] = useState<PopoverRect | null>(null);
+  const snippetsTriggerRef = useRef<HTMLDivElement | null>(null);
+  const snippetsMenuRef = useRef<HTMLDivElement | null>(null);
   const dsaEditorRef = useRef<Parameters<OnMount>[0] | null>(null);
+
+  const updateSnippetsPos = useCallback(() => {
+    const el = snippetsTriggerRef.current;
+    if (!el) return;
+    setSnippetsPos(
+      computePopoverPosition({
+        anchor: el.getBoundingClientRect(),
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        preferredWidth: 288,
+        estimatedHeight: 260,
+        align: 'right',
+        fullWidthOnMobile: true
+      })
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!showSnippetsMenu) return;
+    updateSnippetsPos();
+  }, [showSnippetsMenu, updateSnippetsPos]);
+
+  useEffect(() => {
+    if (!showSnippetsMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        snippetsTriggerRef.current?.contains(target) ||
+        snippetsMenuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setShowSnippetsMenu(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSnippetsMenu(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', updateSnippetsPos);
+    window.addEventListener('scroll', updateSnippetsPos, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', updateSnippetsPos);
+      window.removeEventListener('scroll', updateSnippetsPos, true);
+    };
+  }, [showSnippetsMenu, updateSnippetsPos]);
 
   const extensionsQuery = useQuery({
     queryKey: ['extensions-catalog'],
@@ -307,7 +368,7 @@ export default function ProblemWorkspacePage(): ReactElement {
           </div>
 
           <div className="co-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:gap-2 lg:overflow-visible lg:pb-0">
-            <div className="relative shrink-0">
+            <div ref={snippetsTriggerRef} className="relative shrink-0">
               <Button
                 variant="ghost"
                 className="px-2 py-1 text-xs"
@@ -317,61 +378,74 @@ export default function ProblemWorkspacePage(): ReactElement {
                 <Puzzle className="h-3.5 w-3.5 text-pink-400" aria-hidden="true" />
                 <span>Snippets ({matchingDsaSnippets.length})</span>
               </Button>
-              {showSnippetsMenu ? (
-                <div className="fixed right-3 top-24 z-40 w-[min(18rem,calc(100vw-1.5rem))] border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl lg:absolute lg:right-0 lg:top-auto lg:mt-1.5">
-                  <div className="mb-1.5 flex items-center justify-between border-b border-[var(--co-border)] px-1 pb-1 text-[10px] font-bold uppercase text-slate-400">
-                    <span>Extension Snippets ({language})</span>
-                    <Link to="/extensions" className="text-[var(--co-accent)] hover:underline">
-                      Install more ↗
-                    </Link>
-                  </div>
-                  {matchingDsaSnippets.length === 0 ? (
-                    <p className="px-1 py-2 text-[11px] text-slate-400">
-                      No {language} snippets active. Install{' '}
-                      <strong>DSA Competitive Snippets</strong> or{' '}
-                      <strong>C++ 17 &amp; Java 21 DSA Snippets</strong> in Extensions!
-                    </p>
-                  ) : (
-                    <div className="max-h-56 space-y-1 overflow-y-auto">
-                      {matchingDsaSnippets.map((snip) => (
-                        <button
-                          key={snip.id}
-                          type="button"
-                          onClick={() => {
-                            insertTextAtEditorCursor(dsaEditorRef.current, snip.body);
-                            setShowSnippetsMenu(false);
-                            pushToast(`Inserted "${snip.prefix}" snippet.`, 'success');
-                          }}
-                          className="w-full border border-[var(--co-border)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 text-left hover:border-[var(--co-accent)]"
-                        >
-                          <div className="font-mono text-[11px] font-bold text-[var(--co-accent)]">
-                            {snip.prefix}
-                          </div>
-                          <div className="text-[10px] text-slate-400">{snip.description}</div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : null}
+              {showSnippetsMenu && snippetsPos && typeof document !== 'undefined'
+                ? createPortal(
+                    <div
+                      ref={snippetsMenuRef}
+                      style={{
+                        position: 'fixed',
+                        top: `${snippetsPos.top}px`,
+                        left: `${snippetsPos.left}px`,
+                        width: `${snippetsPos.width}px`,
+                        maxHeight: `${snippetsPos.maxHeight}px`
+                      }}
+                      className="z-[70] overflow-y-auto border border-[var(--co-border-strong)] bg-[var(--co-bg-canvas)] p-2 shadow-2xl"
+                    >
+                      <div className="mb-1.5 flex items-center justify-between border-b border-[var(--co-border)] px-1 pb-1 text-[10px] font-bold uppercase text-slate-400">
+                        <span>Extension Snippets ({language})</span>
+                        <Link to="/extensions" className="text-[var(--co-accent)] hover:underline">
+                          Install more ↗
+                        </Link>
+                      </div>
+                      {matchingDsaSnippets.length === 0 ? (
+                        <p className="px-1 py-2 text-[11px] text-slate-400">
+                          No {language} snippets active. Install{' '}
+                          <strong>DSA Competitive Snippets</strong> or{' '}
+                          <strong>C++ 17 &amp; Java 21 DSA Snippets</strong> in Extensions!
+                        </p>
+                      ) : (
+                        <div className="max-h-56 space-y-1 overflow-y-auto">
+                          {matchingDsaSnippets.map((snip) => (
+                            <button
+                              key={snip.id}
+                              type="button"
+                              onClick={() => {
+                                insertTextAtEditorCursor(dsaEditorRef.current, snip.body);
+                                setShowSnippetsMenu(false);
+                                pushToast(`Inserted "${snip.prefix}" snippet.`, 'success');
+                              }}
+                              className="w-full border border-[var(--co-border)] bg-[var(--co-bg-surface)] px-2.5 py-1.5 text-left hover:border-[var(--co-accent)]"
+                            >
+                              <div className="font-mono text-[11px] font-bold text-[var(--co-accent)]">
+                                {snip.prefix}
+                              </div>
+                              <div className="text-[10px] text-slate-400">{snip.description}</div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>,
+                    document.body
+                  )
+                : null}
             </div>
             <ThemeSwitcher compact />
-            <select
-              aria-label="Solution language"
+            <Select
+              ariaLabel="Solution language"
               value={language}
-              onChange={(e) => setLanguage(e.target.value as MvpLanguageId)}
-              className="border border-[var(--co-border-strong)] bg-[var(--co-bg-surface)] px-2.5 py-1 text-xs text-slate-200"
-            >
-              {languages.length > 0 ? (
-                languages.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.displayName} ({l.runtimeVersion})
-                  </option>
-                ))
-              ) : (
-                <option value={language}>{language}</option>
-              )}
-            </select>
+              onChange={(v) => setLanguage(v as MvpLanguageId)}
+              className="max-w-[175px] shrink-0 bg-[var(--co-bg-surface)] px-2.5 py-1 text-xs sm:max-w-[230px]"
+              menuMinWidth={210}
+              align="right"
+              options={
+                languages.length > 0
+                  ? languages.map((l) => ({
+                      value: l.id,
+                      label: `${l.displayName} (${l.runtimeVersion})`
+                    }))
+                  : [{ value: language, label: language }]
+              }
+            />
             <Button variant="ghost" className="px-2 py-1 text-xs" onClick={handleResetStarter}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Reset</span>
